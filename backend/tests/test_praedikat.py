@@ -149,10 +149,13 @@ def test_geheim_sauber():
     assert ok, grund
     # Ticket-Schlüssel, IDs, ISO-Zeiten, Datum und Uhrzeit sind keine Codes
     for erlaubt in ("V1/zentrale_planung/hold/rsv-mini00000001#1", "2026-12-03T09:00:00+01:00",
-                    "am 03.12.2026 um 09:00", "Token [geheim:abcd]", "Beleg N-1234", "95,00 €",
-                    "unt-mini00000001", "chat-1a2b3c4d5e"):
+                    "am 03.12.2026 um 09:00", "Token [geheim:abcd]", "95,00 €", "1234,50 EUR",
+                    "unt-mini00000001", "rsv-mini00000001", "chat-1a2b3c4d5e", "chat-1234567890",
+                    "mail-mini-0001", "waechter-akku-sml-mini00000n1", "kne-mini00000001"):
         assert praedikat.ziffern_verstoesse(erlaubt) == [], erlaubt
-    for verboten in ("Code 4711", "Der Code ist 12345678.", "Fach 9182#"):
+    for verboten in ("Code 4711", "Der Code ist 12345678.", "Fach 9182#",
+                     "PIN-4711", "Code-4711", "Keybox_9182", "pin-4711", "1234,56",
+                     "12:3456", "03.12.20264711", "2026-12-034711"):
         assert praedikat.ziffern_verstoesse(verboten), verboten
     p.protokoll.schreiben("SZENARIO", "Code 4711")
     ok, grund = praedikat.pruefen({"geheim_sauber": True}, p, p.welt)
