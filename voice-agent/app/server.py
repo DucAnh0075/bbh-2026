@@ -259,8 +259,8 @@ async def index():
             f'{escape(g["language"])}</small></div><div>{sim} <button>Call as this guest</button></div></form>')
     warn = "" if keys_ready() else (
         '<p class="warn">GRADIUM_API_KEY and/or GEMINI_API_KEY missing in voice-agent/.env, calls will fail.</p>')
-    ops_paths = [r.path for r in app.routes if getattr(r, "path", "") in ("/ops", "/ops/", "/dashboard")]
-    ops = f'<a href="{ops_paths[0]}">Ops page</a> · ' if ops_paths else ""
+    # Included routers show up as one entry with path '' in FastAPI 0.165, so rely on the import flag.
+    ops = '<a href="/ops">Ops page</a> · ' if HAS_CASES_API else ""
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>Arbio voice agent</title>
 <style>body{{font-family:system-ui;max-width:760px;margin:40px auto;padding:0 16px}}
 .row{{display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd;border-radius:8px;

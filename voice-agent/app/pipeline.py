@@ -352,6 +352,11 @@ async def run_call(transport: Any, ctx: CallContext, *, call_sid: str | None = N
 
     require_keys("gradium", "gemini")
     system_prompt = await prepare_call(ctx)
+    try:  # announce the call and stream transcript lines live to /ops (Team C), after identify so the guest shows
+        from app.cases.store import watch_call
+        watch_call(ctx)
+    except Exception:  # noqa: BLE001  the ops page must never break a call
+        logger.exception("watch_call failed")
     cfg = voice.load_voice_config()  # re-read per call so /voice-settings changes apply
 
     stt = make_stt(ctx.language)
