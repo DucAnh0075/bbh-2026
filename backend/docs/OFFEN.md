@@ -14,7 +14,7 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 
 ## Bedarf an `pipeline/kern.py` (andere Sessions tragen hier ein)
 
-(leer)
+- **Session 2, R41 (Scan-Nacharbeit, Task 18):** `eingang.scan` legt unklare Räume in `signal.daten["nachscan_raeume"]` und `aufgenommen_um` ab, aber der Kern wertet beides nicht aus. Gebraucht: (1) unklare Räume als Fakt in den Vorgang (dann baut `nicht_sauber` `reinigung/nachscan/<raum>#r`); (2) Scan mit `aufgenommen_um` vor `reinigung_ende` -> `IGNORIERT … veraltet`, kein `bezugsfertig`. Danach schreibt Session 2 `test_unklar_fordert_nach` und `test_alter_scan_zaehlt_nicht` nach.
 
 ## Zurückgestellt
 
