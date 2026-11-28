@@ -14,7 +14,8 @@ def test_gewerk_tabelle():
     erwartet = {
         "dusche_defekt": "sanitaer", "kein_wc": "sanitaer", "abfluss": "sanitaer",
         "therme_stoerung": "heizung", "keine_heizung": "heizung", "kein_warmwasser": "heizung",
-        "kein_strom": "elektro", "geraet_defekt": "geraete", "kein_internet": "elektro",
+        "kein_strom": "elektro", "geraet_defekt": "geraete", "kein_internet": "objektbetreuung",  # R52: Router/Objektbetreuung, nicht elektro
+       
         "schaedlinge": "schaedlinge", "zugang_fehlgeschlagen": "objektbetreuung",
         "schloss_akku": "objektbetreuung", "abfluss_verstopft": "reinigung",
         "unsauber": "reinigung", "unsauber_verdacht": "reinigung",

@@ -5,8 +5,8 @@ Task 24 füllt sie (ein Block je Tabelle).
 """
 
 # Symptom → Gewerk (heizung sanitaer elektro geraete schaedlinge schloss reinigung objektbetreuung).
-# Quelle: Spec §17.12, R42; Einträge aus Task 9, ergänzt und korrigiert durch Brief Task 24
-# (`kein_internet` → elektro). Jedes Symptom aus `modell.SYMPTOME` hat einen Eintrag.
+# Quelle: Spec §17.12, R42; Einträge aus Task 9, ergänzt durch Brief Task 24.
+# R52: `kein_internet` → objektbetreuung (Router, sonst externer Anbieter). Jedes Symptom aus `modell.SYMPTOME` hat einen Eintrag.
 GEWERK: dict[str, str] = {
     # sanitaer
     "dusche_defekt": "sanitaer",
@@ -20,7 +20,6 @@ GEWERK: dict[str, str] = {
     "gasgeruch": "heizung",
     # elektro
     "kein_strom": "elektro",
-    "kein_internet": "elektro",
     # geraete
     "geraet_defekt": "geraete",
     # schaedlinge (Familie `schaedlinge`, V9)
@@ -32,6 +31,7 @@ GEWERK: dict[str, str] = {
     "zugang_fehlgeschlagen": "objektbetreuung",
     "schloss_akku": "objektbetreuung",
     "rauchmelder": "objektbetreuung",
+    "kein_internet": "objektbetreuung",  # R52
     "schaden": "objektbetreuung",
     "schimmel": "objektbetreuung",
     "fehlt": "objektbetreuung",
