@@ -5,8 +5,8 @@ solves the problem during the call and does the background work itself: it opens
 technician and sends codes by SMS. It follows [AI_POLICY.md](../AI_POLICY.md), [PLAYBOOKS.md](../PLAYBOOKS.md) and
 [GUEST_GUIDELINES.md](../GUEST_GUIDELINES.md).
 
-- Phone: Twilio Media Streams, then Pipecat with Gradium speech-to-text and text-to-speech, and Gemini as the brain with tools.
-- Text mode: the same brain and tools, typed on the keyboard. It uses no audio and no Gradium credits.
+- Phone: Twilio Media Streams, then Pipecat with ElevenLabs speech-to-text and text-to-speech, and Gemini as the brain with tools.
+- Text mode: the same brain and tools, typed on the keyboard. It uses no audio and no ElevenLabs credits.
 - Ops page `/ops`: shows live what the agent does in the background (call, transcript, cases, actions).
 
 Plan and ownership: [PLAN.md](PLAN.md). Rules for coding here: [CLAUDE.md](CLAUDE.md). Voice details: [docs/voice.md](docs/voice.md).
@@ -26,15 +26,15 @@ The `.env` settings:
 | Setting | Needed for | Notes |
 |---|---|---|
 | `GEMINI_API_KEY` | everything with the agent | `LLM_MODEL` picks the model (default `gemini-4-neon`) |
-| `GRADIUM_API_KEY` | voice (browser or phone) | not needed in text mode |
+| `ELEVENLABS_API_KEY` | voice (browser or phone) | not needed in text mode. Key permissions: text_to_speech, speech_to_text, voices_read |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | real phone calls and SMS | a trial account is enough |
 | `PUBLIC_URL` | phone and live outbound calls | your ngrok URL, e.g. `https://xxxx.ngrok-free.app` |
 | `OUTBOUND_MODE` | SMS and calls to people | `simulated` (default, only logs) or `live` |
 | `DEMO_CONTACT_CLEANING`, `_FIELD_OPS`, `_TECHNICIAN`, `_HUMAN` | `OUTBOUND_MODE=live` | your team's verified numbers. Any role can be added as `DEMO_CONTACT_<ROLE>` |
 | `DEMO_CALLER_OVERRIDE` | phone demo | `+49your-phone=rsv-198d6c3f0eda`: your phone "is" that guest |
 | `SIM_NOW` | everything | simulated time. The data is a snapshot of Sat 2026-11-28 10:00 |
-| `VOICE_DE`, `VOICE_EN`, `VOICE_SPEED`, `VOICE_TEMP` | voice | see [docs/voice.md](docs/voice.md#voices) |
-| `TURN_DETECTION`, `STT_LANGUAGE_MODE`, `STT_DELAY_FRAMES` | voice | turn-taking and speech recognition, see [docs/voice.md](docs/voice.md#turn-taking-and-latency) |
+| `VOICE_DE`, `VOICE_EN`, `VOICE_SPEED`, `VOICE_STABILITY`, `TTS_MODEL` | voice | see [docs/voice.md](docs/voice.md#voices) |
+| `VAD_STOP_SECS`, `STT_LANGUAGE_MODE` | voice | turn-taking and speech recognition, see [docs/voice.md](docs/voice.md#turn-taking-and-latency) |
 
 ## Text chat (start here, it costs no voice credits)
 
@@ -129,9 +129,8 @@ See [docs/voice.md](docs/voice.md).
 
 ## Costs
 
-- **Gradium**: the free plan is small (20k credits a month). Speech-to-text costs 2 credits per second and
-  text-to-speech 1 credit per character, so a 5-minute test call costs about 2–3k. **Develop in text mode** and use
-  voice only for end-to-end tests and the demo.
+- **ElevenLabs**: text-to-speech costs credits per character (Flash models half), realtime speech-to-text is
+  billed per minute of audio. **Develop in text mode** and use voice only for end-to-end tests and the demo.
 - **Gemini**: the team's existing key.
 - **Twilio**: the trial account (about $15 credit) is enough. Do not top it up. It only calls and texts **verified
   numbers**, so add your own phone and the team's demo numbers as Verified Caller IDs. A short trial announcement
@@ -143,7 +142,7 @@ See [docs/voice.md](docs/voice.md).
 .venv\Scripts\python -m pytest -q
 ```
 
-No network calls: Gemini, Twilio and Gradium are mocked.
+No network calls: Gemini, Twilio and ElevenLabs are mocked.
 - `tests/test_cases_*.py`: store, events, close rule, API.
 - `tests/test_notify_*.py`: routing. Live mode never dials a non-demo number.
 - `tests/test_textmode_*.py`: tool loop, scenario checks.

@@ -136,7 +136,7 @@ def twiml_say_hangup(text: str) -> str:
 
 
 def keys_ready() -> bool:
-    return bool(settings.gradium_api_key and settings.gemini_api_key)
+    return bool(settings.elevenlabs_api_key and settings.gemini_api_key)
 
 
 async def read_twilio_start(websocket: WebSocket, max_messages: int = 10) -> dict[str, Any]:
@@ -239,7 +239,7 @@ except Exception as e:
 
 @app.get("/health")
 async def health():
-    return {"ok": True, "keys": {"gradium": bool(settings.gradium_api_key), "gemini": bool(settings.gemini_api_key),
+    return {"ok": True, "keys": {"elevenlabs": bool(settings.elevenlabs_api_key), "gemini": bool(settings.gemini_api_key),
                                  "twilio": bool(settings.twilio_account_sid and settings.twilio_auth_token)},
             "public_url": settings.public_url or None, "cases_api": HAS_CASES_API, "prebuilt_ui": HAS_PREBUILT}
 
@@ -258,7 +258,7 @@ async def index():
             f'{escape(g["listing"] or "no reservation")} · caller ID {escape(g["phone"] or "none")} · '
             f'{escape(g["language"])}</small></div><div>{sim} <button>Call as this guest</button></div></form>')
     warn = "" if keys_ready() else (
-        '<p class="warn">GRADIUM_API_KEY and/or GEMINI_API_KEY missing in voice-agent/.env, calls will fail.</p>')
+        '<p class="warn">ELEVENLABS_API_KEY and/or GEMINI_API_KEY missing in voice-agent/.env, calls will fail.</p>')
     # Included routers show up as one entry with path '' in FastAPI 0.165, so rely on the import flag.
     ops = '<a href="/ops">Ops page</a> · ' if HAS_CASES_API else ""
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>Arbio voice agent</title>
@@ -294,7 +294,7 @@ async def status():
 async def start(request: Request):
     """Prebuilt UI start: register a session; the call starts when the WebRTC offer arrives."""
     if not keys_ready():
-        raise HTTPException(503, "Missing GRADIUM_API_KEY / GEMINI_API_KEY in voice-agent/.env")
+        raise HTTPException(503, "Missing ELEVENLABS_API_KEY / GEMINI_API_KEY in voice-agent/.env")
     try:
         data = await request.json()
     except Exception:
@@ -362,7 +362,7 @@ async def session_patch(session_id: str, request: Request):
 async def offer(request: Request):
     """Direct offer (clients that skip /start). Guest from ?guest= or the demo cookie."""
     if not keys_ready():
-        raise HTTPException(503, "Missing GRADIUM_API_KEY / GEMINI_API_KEY in voice-agent/.env")
+        raise HTTPException(503, "Missing ELEVENLABS_API_KEY / GEMINI_API_KEY in voice-agent/.env")
     guest = request.query_params.get("guest") or request.cookies.get(DEMO_COOKIE) or ""
     return await _handle_offer(request, guest)
 
@@ -463,10 +463,19 @@ async def ws_twilio_outbound(websocket: WebSocket):
 # ---- voice settings
 
 @app.get("/api/voice")
-async def get_voice():
-    return {"config": voice.load_voice_config(), "known_voices": voice.known_voices_for_ui(),
+async def get_voice(account: bool = True):
+    """Voice config plus the voices to pick from: premade voices, and the account's own voices if the
+    ElevenLabs key may read them (free call). account_error says why the account list is missing."""
+    known, account_error = voice.known_voices_for_ui(), None
+    if account and settings.elevenlabs_api_key:
+        try:
+            seen = {v["id"] for v in known}
+            known = known + [v for v in await voice.account_voices() if v["id"] not in seen]
+        except Exception as e:  # noqa: BLE001  the page must work without the account list
+            account_error = str(e)
+    return {"config": voice.load_voice_config(), "known_voices": known, "account_error": account_error,
             "languages": list(SUPPORTED_LANGUAGES), "speed_range": voice.SPEED_RANGE,
-            "temp_range": voice.TEMP_RANGE}
+            "stability_range": voice.STABILITY_RANGE, "tts_model": voice.tts_model()}
 
 
 @app.post("/api/voice")
@@ -481,7 +490,7 @@ async def post_voice(request: Request):
 
 @app.post("/api/voice/preview")
 async def preview_voice(request: Request):
-    """Synthesize a short sample with Gradium (costs credits; only on explicit click)."""
+    """Synthesize a short sample with ElevenLabs (costs credits; only on explicit click)."""
     data = await request.json()
     lang = data.get("language", "en")
     try:
@@ -497,33 +506,40 @@ async def preview_voice(request: Request):
 VOICE_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Arbio voice settings</title>
 <style>body{font-family:system-ui;max-width:760px;margin:40px auto;padding:0 16px}
 fieldset{border:1px solid #ddd;border-radius:8px;margin:10px 0}label{display:block;margin:6px 0}
-input[type=text]{width:16em}#msg{margin-left:10px}</style></head><body>
-<h1>Voice settings</h1><p>Applies from the next call. <a href="/">Back</a></p>
+input[type=text]{width:18em}#msg{margin-left:10px}.warn{color:#a40}</style></head><body>
+<h1>Voice settings</h1><p>ElevenLabs voices. Applies from the next call. <a href="/">Back</a></p>
+<p id="acct" class="warn"></p>
 <div id="langs"></div>
 <fieldset><legend>Delivery</legend>
-<label>Speed (Gradium padding_bonus, left = faster): <input id="speed" type="range" step="0.1">
+<label>Speed (ElevenLabs speed, 1.0 = normal): <input id="speed" type="range" step="0.05">
 <span id="speedv"></span></label>
-<label>Expressiveness (Gradium temp): <input id="temp" type="range" step="0.05"> <span id="tempv"></span></label>
+<label>Stability (left = more expressive, right = calmer): <input id="stability" type="range" step="0.05">
+<span id="stabilityv"></span></label>
+<p><small>Model: <span id="model"></span> (set TTS_MODEL in .env)</small></p>
 </fieldset>
 <button id="save">Save</button><span id="msg"></span>
-<p><small>Preview calls Gradium and costs credits (about 1 per character).</small></p>
+<p><small>Preview calls ElevenLabs and costs credits (about 1 per character, Flash models half).</small></p>
 <script>
 const NAMES = {de:"German",en:"English",fr:"French",es:"Spanish",pt:"Portuguese"};
 let state;
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function load(){
   state = await (await fetch('/api/voice')).json();
+  document.getElementById('acct').textContent = state.account_error
+    ? 'Only premade voices listed. Account voices unavailable: ' + state.account_error : '';
+  document.getElementById('model').textContent = state.tts_model;
   const box = document.getElementById('langs'); box.innerHTML='';
   for (const lang of state.languages){
     const cur = state.config.voices[lang] || '';
-    const opts = state.known_voices.map(v=>`<option value="${v.id}" ${v.id===cur?'selected':''}>${v.name} (${v.language}, ${v.gender})</option>`).join('');
+    const opts = state.known_voices.map(v=>`<option value="${esc(v.id)}" ${v.id===cur?'selected':''}>${esc(v.name)} (${esc([v.language,v.gender,v.category].filter(Boolean).join(', '))})</option>`).join('');
     const known = state.known_voices.some(v=>v.id===cur);
     box.insertAdjacentHTML('beforeend', `<fieldset><legend>${NAMES[lang]||lang}</legend>
-      <label>Voice: <select id="sel-${lang}"><option value="">default${lang==='es'||lang==='pt'?' (English voice)':''}</option>${opts}
+      <label>Voice: <select id="sel-${lang}"><option value="">default</option>${opts}
       <option value="__custom" ${cur&&!known?'selected':''}>custom voice_id</option></select>
-      <input type="text" id="cus-${lang}" placeholder="Gradium voice_id" value="${cur&&!known?cur:''}"></label>
+      <input type="text" id="cus-${lang}" placeholder="ElevenLabs voice_id" value="${cur&&!known?esc(cur):''}"></label>
       <button data-lang="${lang}" class="prev">Preview</button></fieldset>`);
   }
-  for (const k of ['speed','temp']){
+  for (const k of ['speed','stability']){
     const el = document.getElementById(k), r = state[k+'_range'];
     el.min=r[0]; el.max=r[1]; el.value=state.config[k];
     const show=()=>document.getElementById(k+'v').textContent=el.value; el.oninput=show; show();
@@ -537,7 +553,8 @@ function chosen(lang){
 async function save(){
   const voices={}; for (const l of state.languages) voices[l]=chosen(l);
   const r = await fetch('/api/voice',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({voices, speed:+document.getElementById('speed').value, temp:+document.getElementById('temp').value})});
+    body:JSON.stringify({voices, speed:+document.getElementById('speed').value,
+                         stability:+document.getElementById('stability').value})});
   const j = await r.json(); document.getElementById('msg').textContent = r.ok ? 'Saved.' : ('Error: '+j.detail);
   if (r.ok) load();
 }

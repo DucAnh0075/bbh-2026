@@ -326,7 +326,7 @@ def test_confirm_resolution_close_rules(at, spy):
 def test_switch_language(at):
     ctx = hoffmann_call(at)
     assert call("switch_language", {"language": "en"}, ctx)["language"] == "en"
-    assert call("switch_language", {"language": "it"}, ctx)["language"] == "en"  # Gradium has no Italian
+    assert call("switch_language", {"language": "it"}, ctx)["language"] == "en"  # the agent speaks de/en/fr/es/pt only
 
 
 def test_availability_tool(at):

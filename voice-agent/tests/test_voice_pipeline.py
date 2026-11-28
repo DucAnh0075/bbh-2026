@@ -1,6 +1,6 @@
 """Pipeline wiring without network: tool conversion, fillers, language switch, transfer, transcript.
 
-Gradium STT/TTS are replaced by pass-through processors; the Gemini service is real but never receives an
+ElevenLabs STT/TTS are replaced by pass-through processors; the Gemini service is real but never receives an
 LLM context frame, so it makes no request.
 """
 
@@ -59,19 +59,45 @@ def test_outbound_prompt():
 
 
 def test_require_keys(monkeypatch):
-    monkeypatch.setattr(pl, "settings", type("S", (), {"gradium_api_key": "", "gemini_api_key": "x",
+    monkeypatch.setattr(pl, "settings", type("S", (), {"elevenlabs_api_key": "", "gemini_api_key": "x",
                                                      "twilio_account_sid": "", "twilio_auth_token": ""})())
-    with pytest.raises(pl.MissingKeyError, match="GRADIUM_API_KEY"):
-        pl.require_keys("gradium", "gemini")
+    with pytest.raises(pl.MissingKeyError, match="ELEVENLABS_API_KEY"):
+        pl.require_keys("elevenlabs", "gemini")
 
 
 def test_knobs(monkeypatch):
-    monkeypatch.setenv("TURN_DETECTION", "silero")
-    assert pl.turn_detection_mode() == "silero"
-    monkeypatch.setenv("TURN_DETECTION", "nonsense")
-    assert pl.turn_detection_mode() == "gradium"
-    monkeypatch.setenv("STT_DELAY_FRAMES", "9")
-    assert pl.stt_delay_frames() == 8
+    monkeypatch.setenv("VAD_STOP_SECS", "0.4")
+    assert pl.vad_stop_secs() == 0.4
+    monkeypatch.setenv("VAD_STOP_SECS", "9")
+    assert pl.vad_stop_secs() == 1.5
+    monkeypatch.setenv("VAD_STOP_SECS", "nonsense")
+    assert pl.vad_stop_secs() == 0.2
+    monkeypatch.setenv("STT_LANGUAGE_MODE", "any")
+    assert pl.stt_language_mode() == "any"
+
+
+def test_make_services(monkeypatch, tmp_path):
+    """Real ElevenLabs services are built with our settings (no connection until the pipeline starts)."""
+    import dataclasses
+
+    from app import voice
+    from pipecat.transcriptions.language import Language
+
+    monkeypatch.setattr(pl, "settings", dataclasses.replace(pl.settings, elevenlabs_api_key="xi"))
+    monkeypatch.setenv("STT_LANGUAGE_MODE", "fixed")
+    stt = pl.make_stt("de")
+    assert isinstance(stt, pl.ElevenLabsRealtimeSTTService)
+    assert stt._commit_strategy == pl.CommitStrategy.MANUAL
+    assert stt._settings.language in (Language.DE, "de", "deu")
+    monkeypatch.setenv("STT_LANGUAGE_MODE", "any")
+    assert pl.make_stt("de")._settings.language is None
+
+    cfg = voice.save_voice_config({"voices": {"fr": "frVoice1234"}, "speed": 0.9, "stability": 0.7},
+                                  tmp_path / "v.json")
+    tts = pl.make_tts("fr", cfg)
+    assert isinstance(tts, pl.ElevenLabsTTSService)
+    assert tts._settings.voice == "frVoice1234" and tts._settings.model == voice.tts_model()
+    assert tts._settings.speed == 0.9 and tts._settings.stability == 0.7
 
 
 # ------------------------------------------------------------------------------------- integration with fakes
@@ -115,7 +141,7 @@ async def test_run_call_wiring(monkeypatch):
     monkeypatch.setenv("STT_LANGUAGE_MODE", "fixed")  # this test checks the STT language switch
     import dataclasses
 
-    s = dataclasses.replace(pl.settings, gradium_api_key="dummy", gemini_api_key="dummy")
+    s = dataclasses.replace(pl.settings, elevenlabs_api_key="dummy", gemini_api_key="dummy")
     monkeypatch.setattr(pl, "settings", s)
 
     stt, tts = Recorder("fake-stt"), Recorder("fake-tts")
@@ -158,7 +184,8 @@ async def test_run_call_wiring(monkeypatch):
     await _wait_for(lambda: any(isinstance(f, STTUpdateSettingsFrame) for f in stt.frames))
     await _wait_for(lambda: any(isinstance(f, TTSUpdateSettingsFrame) for f in tts.frames))
     upd = next(f for f in tts.frames if isinstance(f, TTSUpdateSettingsFrame))
-    assert upd.delta.voice == "0fvH6XAKvA748v2v"  # Tiphaine
+    from app import voice
+    assert upd.delta.voice == voice.voice_for("fr")
 
     # handover in browser mode: speaks the callback line, no Twilio
     await ctx.on_transfer("human")

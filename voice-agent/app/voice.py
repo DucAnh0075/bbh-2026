@@ -1,14 +1,15 @@
-"""Voice settings: which Gradium voice speaks which language, how fast and how expressive. Owner: Team A.
+"""Voice settings: which ElevenLabs voice speaks which language, how fast and how stable. Owner: Team A.
 
-Precedence (later wins): built-in defaults < VOICE_DE / VOICE_EN / VOICE_SPEED / VOICE_TEMP from .env
-< runtime/voice.json (written by the /voice-settings page). The file is re-read at the start of every call,
-so a change on the page applies to the next call without a restart.
+Precedence (later wins): built-in defaults < VOICE_DE / VOICE_EN / VOICE_SPEED / VOICE_STABILITY / TTS_MODEL
+from .env < runtime/voice_elevenlabs.json (written by the /voice-settings page). The file is re-read at the start
+of every call, so a change on the page applies to the next call without a restart.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -17,28 +18,35 @@ from app.context import SUPPORTED_LANGUAGES
 
 log = logging.getLogger(__name__)
 
-VOICE_FILE = RUNTIME_DIR / "voice.json"
+# New file name on purpose: the old runtime/voice.json holds Gradium voice ids and Gradium speed values.
+VOICE_FILE = RUNTIME_DIR / "voice_elevenlabs.json"
 
-# Gradium library voices we know the ids of (from the Gradium docs).
+ELEVENLABS_API = "https://api.elevenlabs.io"
+DEFAULT_TTS_MODEL = "eleven_flash_v2_5"  # lowest latency, multilingual (de, en, fr, es, pt, it, ...)
+
+# ElevenLabs premade voices (multilingual with the Flash / Multilingual models). The /voice-settings page also
+# lists the voices of your own account (incl. Voice Library voices you added) if the key may read voices.
 KNOWN_VOICES: dict[str, dict[str, str]] = {
-    "MxhgvuHuUER7qjmL": {"name": "Jule", "language": "de", "gender": "female"},
-    "SKaMrKh4pNVD5dLg": {"name": "Arne", "language": "de", "gender": "male"},
-    "Bla6SbVMczYnOhfK": {"name": "Marlowe", "language": "en", "gender": "female"},
-    "2rvLkgYrTjtRKncj": {"name": "Warren", "language": "en", "gender": "male"},
-    "0fvH6XAKvA748v2v": {"name": "Tiphaine", "language": "fr", "gender": "female"},
-    "F7Iib4MAyHIRed0x": {"name": "Armand", "language": "fr", "gender": "male"},
+    "EXAVITQu4vr4xnSDxMaL": {"name": "Sarah", "language": "multi", "gender": "female"},
+    "FGY2WhTYpPnrIDTdsKH5": {"name": "Laura", "language": "multi", "gender": "female"},
+    "Xb7hH8MSUJpSbSDYk0k2": {"name": "Alice", "language": "multi", "gender": "female"},
+    "XrExE9yKIg1WjnnlVkGX": {"name": "Matilda", "language": "multi", "gender": "female"},
+    "cgSgspJ2msm6clMCkdW9": {"name": "Jessica", "language": "multi", "gender": "female"},
+    "JBFqnCBsd6RMkjVDRZzb": {"name": "George", "language": "multi", "gender": "male"},
+    "nPczCjzI2devNBz1zQrb": {"name": "Brian", "language": "multi", "gender": "male"},
+    "onwK4e9ZLuTAKqWW03F9": {"name": "Daniel", "language": "multi", "gender": "male"},
+    "IKne3meq5aSn9XLyUdCD": {"name": "Charlie", "language": "multi", "gender": "male"},
 }
 
-# es / pt: no verified Gradium library ids yet, so they fall back to the English voice.
-# Paste a Spanish / Portuguese voice id on /voice-settings once known.
-DEFAULT_VOICES: dict[str, str] = {
-    "de": "MxhgvuHuUER7qjmL",  # Jule
-    "en": "Bla6SbVMczYnOhfK",  # Marlowe
-    "fr": "0fvH6XAKvA748v2v",  # Tiphaine
-}
+# One multilingual voice speaks every language. Override per language on /voice-settings
+# (e.g. a native German voice from the ElevenLabs Voice Library).
+DEFAULT_VOICE = "EXAVITQu4vr4xnSDxMaL"  # Sarah
+DEFAULT_VOICES: dict[str, str] = {lang: DEFAULT_VOICE for lang in SUPPORTED_LANGUAGES}
 
-SPEED_RANGE = (-2.0, 4.0)  # Gradium padding_bonus: negative = faster, positive = slower
-TEMP_RANGE = (0.0, 1.4)    # Gradium temp: higher = more expressive / varied
+SPEED_RANGE = (0.7, 1.2)      # ElevenLabs speed: 1.0 = normal, lower = slower, higher = faster
+STABILITY_RANGE = (0.0, 1.0)  # ElevenLabs stability: lower = more expressive / varied, higher = calmer
+DEFAULT_SPEED = 1.0
+DEFAULT_STABILITY = 0.5
 
 
 def _clamp(value: Any, lo: float, hi: float, default: float) -> float:
@@ -53,6 +61,10 @@ def _valid_voice_id(v: Any) -> bool:
     return isinstance(v, str) and 4 <= len(v.strip()) <= 64 and v.strip().replace("-", "").replace("_", "").isalnum()
 
 
+def tts_model() -> str:
+    return os.environ.get("TTS_MODEL", "").strip() or DEFAULT_TTS_MODEL
+
+
 def defaults() -> dict[str, Any]:
     voices = dict(DEFAULT_VOICES)
     if settings.voice_de:
@@ -61,13 +73,13 @@ def defaults() -> dict[str, Any]:
         voices["en"] = settings.voice_en
     return {
         "voices": voices,
-        "speed": _clamp(settings.voice_speed, *SPEED_RANGE, 0.0),
-        "temp": _clamp(settings.voice_temp, *TEMP_RANGE, 0.7),
+        "speed": _clamp(settings.voice_speed, *SPEED_RANGE, DEFAULT_SPEED),
+        "stability": _clamp(settings.voice_stability, *STABILITY_RANGE, DEFAULT_STABILITY),
     }
 
 
 def load_voice_config(path: Path | None = None) -> dict[str, Any]:
-    """Current voice config: {"voices": {lang: voice_id}, "speed": float, "temp": float}."""
+    """Current voice config: {"voices": {lang: voice_id}, "speed": float, "stability": float}."""
     cfg = defaults()
     path = path or VOICE_FILE
     if path.exists():
@@ -81,8 +93,8 @@ def load_voice_config(path: Path | None = None) -> dict[str, Any]:
                 cfg["voices"][lang] = vid.strip()
         if "speed" in saved:
             cfg["speed"] = _clamp(saved["speed"], *SPEED_RANGE, cfg["speed"])
-        if "temp" in saved:
-            cfg["temp"] = _clamp(saved["temp"], *TEMP_RANGE, cfg["temp"])
+        if "stability" in saved:
+            cfg["stability"] = _clamp(saved["stability"], *STABILITY_RANGE, cfg["stability"])
     return cfg
 
 
@@ -107,9 +119,9 @@ def save_voice_config(update: dict[str, Any], path: Path | None = None) -> dict[
             raise ValueError(f"invalid voice id for {lang}: {vid!r}")
     saved["voices"] = voices
     if "speed" in update:
-        saved["speed"] = _clamp(update["speed"], *SPEED_RANGE, 0.0)
-    if "temp" in update:
-        saved["temp"] = _clamp(update["temp"], *TEMP_RANGE, 0.7)
+        saved["speed"] = _clamp(update["speed"], *SPEED_RANGE, DEFAULT_SPEED)
+    if "stability" in update:
+        saved["stability"] = _clamp(update["stability"], *STABILITY_RANGE, DEFAULT_STABILITY)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(saved, indent=2), encoding="utf-8")
     return load_voice_config(path)
@@ -119,28 +131,61 @@ def voice_for(language: str, cfg: dict[str, Any] | None = None) -> str:
     """Voice id for a language; unknown or unconfigured languages fall back to the English voice."""
     cfg = cfg or load_voice_config()
     voices = cfg["voices"]
-    return voices.get(language) or voices.get("en") or DEFAULT_VOICES["en"]
-
-
-def json_config(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Gradium TTS json_config: tempo and expressiveness."""
-    cfg = cfg or load_voice_config()
-    return {"padding_bonus": cfg["speed"], "temp": cfg["temp"]}
+    return voices.get(language) or voices.get("en") or DEFAULT_VOICE
 
 
 def stt_language(language: str) -> str:
-    """Gradium STT language code. Gradium hears en, fr, es, pt, de; anything else -> en."""
+    """Language code for STT and TTS. The agent speaks the SUPPORTED_LANGUAGES; anything else -> en."""
     return language if language in SUPPORTED_LANGUAGES else "en"
 
 
-def tts_settings_kwargs(language: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Plain kwargs for GradiumTTSService.Settings (kept pipecat-free so it is easy to test)."""
+def voice_settings(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """ElevenLabs voice settings (same names in the websocket and the HTTP API)."""
     cfg = cfg or load_voice_config()
-    return {"voice": voice_for(language, cfg), "json_config": json_config(cfg)}
+    return {"speed": cfg["speed"], "stability": cfg["stability"]}
+
+
+def tts_settings_kwargs(language: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Plain kwargs for ElevenLabsTTSService.Settings (kept pipecat-free so it is easy to test).
+    `language` stays a plain code here; the pipeline turns it into a pipecat Language."""
+    cfg = cfg or load_voice_config()
+    return {"voice": voice_for(language, cfg), "model": tts_model(), "language": stt_language(language),
+            **voice_settings(cfg)}
 
 
 def known_voices_for_ui() -> list[dict[str, str]]:
     return [{"id": vid, **meta} for vid, meta in KNOWN_VOICES.items()]
+
+
+def _error_message(r: Any) -> str:
+    try:
+        detail = r.json().get("detail")
+    except ValueError:
+        return r.text[:200]
+    if isinstance(detail, dict):
+        return detail.get("message") or str(detail)
+    return str(detail)[:200]
+
+
+async def account_voices(timeout: float = 8.0) -> list[dict[str, str]]:
+    """Voices of the ElevenLabs account (premade, cloned, added from the Voice Library). Free, no credits.
+    Raises RuntimeError without a key or if the key may not read voices (permission voices_read)."""
+    import httpx
+
+    if not settings.elevenlabs_api_key:
+        raise RuntimeError("Missing ELEVENLABS_API_KEY in voice-agent/.env")
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        r = await client.get(f"{ELEVENLABS_API}/v1/voices", headers={"xi-api-key": settings.elevenlabs_api_key})
+    if r.status_code != 200:
+        raise RuntimeError(f"ElevenLabs {r.status_code}: {_error_message(r)}")
+    out = []
+    for v in r.json().get("voices") or []:
+        labels = v.get("labels") or {}
+        langs = sorted({x.get("language") for x in (v.get("verified_languages") or []) if x.get("language")})
+        out.append({"id": v["voice_id"], "name": v.get("name") or v["voice_id"],
+                    "language": ",".join(langs) or labels.get("language") or "multi",
+                    "gender": labels.get("gender") or "", "category": v.get("category") or ""})
+    return out
 
 
 PREVIEW_TEXT = {
@@ -150,11 +195,10 @@ PREVIEW_TEXT = {
     "es": "Hola, le habla Arbio. ¿En qué puedo ayudarle?",
     "pt": "Olá, aqui é a Arbio. Como posso ajudar?",
 }
-GRADIUM_TTS_URL = "wss://api.gradium.ai/api/speech/tts"
-GRADIUM_PCM_RATE = 48000  # "pcm" output format, same assumption as pipecat's GradiumTTSService
+PREVIEW_PCM_RATE = 24000  # output_format=pcm_24000: raw 16-bit mono PCM
 
 
-def pcm16_to_wav(pcm: bytes, sample_rate: int = GRADIUM_PCM_RATE) -> bytes:
+def pcm16_to_wav(pcm: bytes, sample_rate: int = PREVIEW_PCM_RATE) -> bytes:
     import io
     import wave
 
@@ -169,38 +213,23 @@ def pcm16_to_wav(pcm: bytes, sample_rate: int = GRADIUM_PCM_RATE) -> bytes:
 
 async def preview_wav(language: str, text: str | None = None, cfg: dict[str, Any] | None = None,
                       voice_id: str | None = None, timeout: float = 20.0) -> bytes:
-    """Synthesize a short sample over Gradium's TTS websocket (costs ~1 credit per character).
+    """Synthesize a short sample over ElevenLabs' HTTP TTS API (costs credits, about 1 per character,
+    Flash models half). Same model, language and voice settings as in a call."""
+    import httpx
 
-    Same message protocol as pipecat's GradiumTTSService: setup -> text -> end_of_stream, then read audio.
-    """
-    import asyncio
-    import base64
-    import uuid
-
-    from websockets.asyncio.client import connect
-
-    if not settings.gradium_api_key:
-        raise RuntimeError("Missing GRADIUM_API_KEY in voice-agent/.env")
+    if not settings.elevenlabs_api_key:
+        raise RuntimeError("Missing ELEVENLABS_API_KEY in voice-agent/.env")
     cfg = cfg or load_voice_config()
     text = (text or PREVIEW_TEXT.get(language) or PREVIEW_TEXT["en"])[:300]
-    req = uuid.uuid4().hex
-    setup = {"type": "setup", "output_format": "pcm", "voice_id": voice_id or voice_for(language, cfg),
-             "json_config": json.dumps(json_config(cfg)), "close_ws_on_eos": True, "client_req_id": req}
-    audio = bytearray()
-
-    async def _run():
-        async with connect(GRADIUM_TTS_URL, additional_headers={"x-api-key": settings.gradium_api_key}) as ws:
-            await ws.send(json.dumps(setup))
-            await ws.send(json.dumps({"type": "text", "text": text, "client_req_id": req}))
-            await ws.send(json.dumps({"type": "end_of_stream", "client_req_id": req}))
-            async for raw in ws:
-                msg = json.loads(raw)
-                if msg.get("type") == "audio":
-                    audio.extend(base64.b64decode(msg["audio"]))
-                elif msg.get("type") == "end_of_stream":
-                    break
-                elif msg.get("type") == "error":
-                    raise RuntimeError(f"Gradium error: {msg.get('message', msg)}")
-
-    await asyncio.wait_for(_run(), timeout)
-    return pcm16_to_wav(bytes(audio))
+    vid = (voice_id or voice_for(language, cfg)).strip()
+    if not _valid_voice_id(vid):
+        raise RuntimeError(f"invalid voice id {vid!r}")
+    body = {"text": text, "model_id": tts_model(), "language_code": stt_language(language),
+            "voice_settings": voice_settings(cfg)}
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        r = await client.post(f"{ELEVENLABS_API}/v1/text-to-speech/{vid}",
+                              params={"output_format": f"pcm_{PREVIEW_PCM_RATE}"},
+                              headers={"xi-api-key": settings.elevenlabs_api_key}, json=body)
+    if r.status_code != 200:
+        raise RuntimeError(f"ElevenLabs {r.status_code}: {_error_message(r)}")
+    return pcm16_to_wav(r.content)

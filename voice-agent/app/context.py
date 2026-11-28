@@ -14,7 +14,7 @@ from app.sim.clock import now_iso
 Channel = Literal["phone", "browser", "text"]
 Role = Literal["guest", "agent", "tool", "system"]
 
-# Languages Gradium can speak and hear. Anything else falls back to English.
+# Languages the agent speaks and hears. Anything else falls back to English.
 SUPPORTED_LANGUAGES = ("de", "en", "fr", "es", "pt")
 
 

@@ -1,6 +1,6 @@
 # Voice layer (Team A)
 
-Phone or browser audio goes in, the pipeline runs Gradium STT, then Gemini with Team B's tools, then Gradium TTS,
+Phone or browser audio goes in, the pipeline runs ElevenLabs STT (Scribe v2 Realtime), then Gemini with Team B's tools, then ElevenLabs TTS,
 and audio goes back out. Code: `app/server.py` (routes), `app/pipeline.py` (pipeline), `app/voice.py` (voices).
 
 ## Start the server
@@ -10,7 +10,7 @@ cd voice-agent
 .venv\Scripts\python -m app.server          # http://localhost:7860  (PORT=... to change)
 ```
 
-The server starts without keys. Without `GRADIUM_API_KEY` and `GEMINI_API_KEY` the browser client gets a clear
+The server starts without keys. Without `ELEVENLABS_API_KEY` and `GEMINI_API_KEY` the browser client gets a clear
 503, and phone callers hear a short Twilio `<Say>` apology. `GET /health` shows which keys are set.
 
 ## Browser test mode (free, no Twilio)
@@ -65,39 +65,42 @@ first and records the answer with a `confirm` tool, then hangs up after the good
 
 ## Voices
 
-- Defaults: de **Jule** `MxhgvuHuUER7qjmL`, en **Marlowe** `Bla6SbVMczYnOhfK`, fr **Tiphaine** `0fvH6XAKvA748v2v`.
-  Alternatives: Arne (de), Warren (en), Armand (fr).
-- es and pt fall back to the English voice. We have no verified Gradium IDs for them yet. You can paste one on the
-  settings page.
+- The ElevenLabs key needs the permissions **text_to_speech**, **speech_to_text** and (for the voice list on the
+  settings page) **voices_read**. Set them on the key in the ElevenLabs dashboard (*Developers > API keys*).
+- Default: one multilingual premade voice, **Sarah** `EXAVITQu4vr4xnSDxMaL`, for every language. TTS gets the
+  call language (`language_code`), so the same voice speaks German, English, French, Spanish and Portuguese.
+  Other premade voices: Laura, Alice, Matilda, Jessica (female), George, Brian, Daniel, Charlie (male).
+  For a native accent, add a voice from the ElevenLabs Voice Library to the account and pick it per language.
+- The settings page `http://localhost:7860/voice-settings` (API: `GET/POST /api/voice`) lists the premade voices
+  plus every voice of the account (free `GET /v1/voices`). Without `voices_read` it shows only the premade voices
+  and says why. Any voice id can also be pasted as "custom voice_id".
 - Settings are applied in this order, and each step overrides the one before:
   1. built-in defaults
-  2. `VOICE_DE`, `VOICE_EN`, `VOICE_SPEED`, `VOICE_TEMP` in `.env`
-  3. `runtime/voice.json`, which the page at `http://localhost:7860/voice-settings` writes (API: `GET/POST /api/voice`)
+  2. `VOICE_DE`, `VOICE_EN`, `VOICE_SPEED`, `VOICE_STABILITY`, `TTS_MODEL` in `.env`
+  3. `runtime/voice_elevenlabs.json`, which the settings page writes
 
   The file is read again for every call, so changes apply to the next call without a restart.
-- Speed is Gradium's `padding_bonus`, from -2 (faster) to 4 (slower). Expressiveness is `temp`, from 0 to 1.4.
-  Both go into the TTS `json_config`.
-- **Preview** synthesizes one sentence through Gradium's TTS websocket, only when you click it. It costs about
-  1 credit per character.
+- **Speed** is ElevenLabs `speed`, 0.7 (slower) to 1.2 (faster), 1.0 is normal. **Stability** is 0 (more
+  expressive, varies more) to 1 (calm, monotone), default 0.5.
+- **Model** (`TTS_MODEL`): `eleven_flash_v2_5` (default, about 75 ms model latency, multilingual).
+  `eleven_multilingual_v2` sounds richer but is slower. Eleven v3 does not work over the streaming websocket.
+- **Preview** synthesizes one sentence through the ElevenLabs HTTP API with the same model, language and voice
+  settings as a call, only when you click it. It costs credits (about 1 per character, Flash half).
 - If the guest switches language mid-call (Team B's `switch_language` tool, which calls `ctx.set_language`),
-  the STT language and the TTS voice switch too. This uses `STTUpdateSettingsFrame` and `TTSUpdateSettingsFrame`.
-  Both Gradium services reconnect once, which takes a moment.
+  the STT language and the TTS voice and language switch too (`STTUpdateSettingsFrame`, `TTSUpdateSettingsFrame`).
+  Both ElevenLabs websockets reconnect once, which takes a moment.
 
 ## Turn-taking and latency
 
-- **Default `TURN_DETECTION=gradium`.** `GradiumSTTService(enable_turn_detection=True)` uses Gradium's
-  end-of-turn signal, which comes in the `step` messages as an inactivity probability per horizon. As soon as
-  that signal crosses the threshold, the service flushes and the final transcript follows. With this setting
-  there is no local VAD silence window and no smart-turn model on top, so turn-taking is the fastest we have.
-  The aggregator then uses `ExternalUserTurnStrategies`, and barge-in is on: when a new turn starts while the
-  agent is talking, it interrupts the agent.
-- **`TURN_DETECTION=silero`** is the fallback if Gradium's signal cuts people off. It uses local Silero VAD with
-  `stop_secs=0.2`, plus Pipecat's default smart-turn v3 stop strategy.
-- **`STT_DELAY_FRAMES`** (default 8, which is 640 ms) is the Gradium decoder delay. Pipecat's default is 12.
-  Lower is faster but less accurate. Allowed values: 7, 8, 10, 12, 14, 16, 20, 24, 36, 48.
+- **Local Silero VAD + smart-turn.** The user aggregator runs Silero VAD (`stop_secs = VAD_STOP_SECS`, default
+  0.2) plus Pipecat's default smart-turn v3 stop strategy. The VAD frames are broadcast upstream, so
+  `ElevenLabsRealtimeSTTService` (`CommitStrategy.MANUAL`) commits the transcript the moment the guest stops
+  talking, and the final transcript arrives quickly. Barge-in is on: when the guest starts talking while the
+  agent speaks, the agent stops.
+- **`VAD_STOP_SECS`**: raise it (e.g. 0.4) if the agent cuts people off, lower it to answer sooner.
 - **`STT_LANGUAGE_MODE`**:
   - `fixed` (default) grounds STT to `ctx.language` and gives better accuracy.
-  - `any` lets Gradium detect the language. Use it if guests often switch language without the agent noticing.
+  - `any` lets ElevenLabs detect the language. Use it if guests often switch language without the agent noticing.
 - **Fillers:** when a tool call starts and `FILLER[tool][language]` exists, that sentence is spoken right away,
   so the guest never hears dead air. It is not added to the LLM context.
 - **Tool calls:** side effects (case, SMS) are shielded, so they still complete if the guest barges in.
@@ -107,13 +110,14 @@ first and records the answer with a `confirm` tool, then hangs up after the good
   - `latency user-end -> bot audible`
 
   When the call ends, it logs a summary (median, min and max). The target is under 1.5 s.
-- Audio rates: phone calls run at 8 kHz in and out. Browser calls take 16 kHz in and send 24 kHz out. Gradium
-  TTS always produces 48 kHz PCM, which Pipecat resamples.
+- Audio rates: phone calls run at 8 kHz in and out. Browser calls take 16 kHz in and send 24 kHz out.
+  ElevenLabs STT and TTS both take these rates natively (`pcm_8000`, `pcm_16000`, `pcm_24000`), no resampling.
 
 ## Pipecat classes used (pipecat-ai 1.17.0)
 
-`pipecat.services.gradium.stt.GradiumSTTService`, `pipecat.services.gradium.tts.GradiumTTSService`
-(`settings=…Settings(voice=…)`, `json_config` as a JSON string), `pipecat.services.google.llm.GoogleLLMService`
+`pipecat.services.elevenlabs.stt.ElevenLabsRealtimeSTTService` (`commit_strategy=CommitStrategy.MANUAL`,
+`settings=…Settings(language=…)`), `pipecat.services.elevenlabs.tts.ElevenLabsTTSService`
+(`settings=…Settings(voice, model, language, speed, stability)`), `pipecat.audio.vad.silero.SileroVADAnalyzer`, `pipecat.services.google.llm.GoogleLLMService`
 (`settings=GoogleLLMService.Settings(model, system_instruction)`),
 `pipecat.adapters.llm.schemas.function_schema.FunctionSchema`, `pipecat.adapters.llm.schemas.tools_schema.ToolsSchema`,
 `pipecat.processors.aggregators.llm_context.LLMContext`,
@@ -128,5 +132,5 @@ EndFrame, LLMRunFrame}`, `pipecat.observers.loggers.metrics_log_observer.Metrics
 
 ## Tests
 
-`.venv\Scripts\python -m pytest -q tests/test_voice_*.py`. The tests make no network calls. Gradium is replaced
-by pass-through processors, and Gemini never receives a request.
+`.venv\Scripts\python -m pytest -q tests/test_voice_*.py`. The tests make no network calls. ElevenLabs STT/TTS are
+replaced by pass-through processors, the HTTP calls (preview, voice list) by `httpx.MockTransport`, and Gemini never receives a request.

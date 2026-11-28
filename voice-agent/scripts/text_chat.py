@@ -1,4 +1,4 @@
-"""Talk to the agent with the keyboard: same brain and tools as the phone, no audio, no Gradium credits.
+"""Talk to the agent with the keyboard: same brain and tools as the phone, no audio, no ElevenLabs credits.
 
     .venv/Scripts/python scripts/text_chat.py --reservation rsv-198d6c3f0eda --sim-now 2026-11-28T23:50:00+01:00
     .venv/Scripts/python scripts/text_chat.py --phone "+49 171 39200 81" --lang de

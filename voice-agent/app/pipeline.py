@@ -1,4 +1,4 @@
-"""Voice pipeline: transport in -> Gradium STT -> Gemini (tools) -> Gradium TTS -> transport out. Owner: Team A.
+"""Voice pipeline: transport in -> ElevenLabs STT -> Gemini (tools) -> ElevenLabs TTS -> transport out. Owner: Team A.
 
 Entry points (called by app/server.py):
   run_call(transport, ctx, call_sid=None)   inbound guest call (phone or browser)
@@ -6,11 +6,9 @@ Entry points (called by app/server.py):
 
 Verified against pipecat-ai 1.17.0 (see docs/voice.md for the class list).
 
-Turn taking: by default Gradium's own end-pointing ("step" messages with inactivity probabilities) drives the
-turns (`GradiumSTTService(enable_turn_detection=True)`, which makes the user aggregator use
-ExternalUserTurnStrategies). The flush and the final transcript then follow the server's end-of-turn signal
-directly, with no local VAD silence window plus smart-turn model on top. Set TURN_DETECTION=silero to use local
-Silero VAD + Pipecat's default smart-turn stop strategy instead (fallback if Gradium's signal feels jumpy).
+Turn taking: local Silero VAD + Pipecat's default smart-turn stop strategy in the user aggregator. The VAD
+frames are broadcast upstream too, so ElevenLabsRealtimeSTTService (Scribe v2 Realtime, CommitStrategy.MANUAL)
+commits the transcript the moment the guest stops speaking. VAD_STOP_SECS tunes the silence window.
 """
 
 from __future__ import annotations
@@ -58,8 +56,8 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMUserAggregatorParams,
 )
 from pipecat.services.google.llm import GoogleLLMService
-from pipecat.services.gradium.stt import GradiumSTTService
-from pipecat.services.gradium.tts import GradiumTTSService
+from pipecat.services.elevenlabs.stt import CommitStrategy, ElevenLabsRealtimeSTTService
+from pipecat.services.elevenlabs.tts import ElevenLabsTTSService
 from pipecat.services.llm_service import FunctionCallParams
 from pipecat.transcriptions.language import Language
 from pipecat.workers.runner import WorkerRunner
@@ -70,10 +68,10 @@ class MissingKeyError(RuntimeError):
 
 
 def require_keys(*names: str) -> None:
-    """Raise MissingKeyError naming every missing key. names: 'gradium', 'gemini', 'twilio'."""
+    """Raise MissingKeyError naming every missing key. names: 'elevenlabs', 'gemini', 'twilio'."""
     missing = []
-    if "gradium" in names and not settings.gradium_api_key:
-        missing.append("GRADIUM_API_KEY")
+    if "elevenlabs" in names and not settings.elevenlabs_api_key:
+        missing.append("ELEVENLABS_API_KEY")
     if "gemini" in names and not settings.gemini_api_key:
         missing.append("GEMINI_API_KEY")
     if "twilio" in names and not (settings.twilio_account_sid and settings.twilio_auth_token):
@@ -84,37 +82,20 @@ def require_keys(*names: str) -> None:
 
 # --------------------------------------------------------------------------------------------- knobs (env)
 
-def turn_detection_mode() -> str:
-    """'gradium' (default, server end-pointing) or 'silero' (local VAD + smart-turn)."""
-    mode = os.environ.get("TURN_DETECTION", "gradium").strip().lower()
-    return mode if mode in ("gradium", "silero") else "gradium"
-
-
 def stt_language_mode() -> str:
-    """'fixed' (default): STT grounded to ctx.language and switched by tools. 'any': Gradium auto-detects."""
+    """'fixed' (default): STT grounded to ctx.language and switched by tools. 'any': ElevenLabs auto-detects."""
     mode = os.environ.get("STT_LANGUAGE_MODE", "fixed").strip().lower()
     return mode if mode in ("fixed", "any") else "fixed"
 
 
-def stt_delay_frames() -> int:
-    """Gradium decoder delay in 80 ms frames. Lower = faster, less context. Allowed: 7,8,10,12,14,16,20,24,36,48."""
-    allowed = (7, 8, 10, 12, 14, 16, 20, 24, 36, 48)
+def vad_stop_secs() -> float:
+    """Silence (s) before Silero VAD reports end of speech; smart-turn then decides if the turn is over.
+    Lower = answers sooner, higher = fewer cut-offs. Clamped to 0.1 .. 1.5."""
     try:
-        v = int(os.environ.get("STT_DELAY_FRAMES", "7"))
+        v = float(os.environ.get("VAD_STOP_SECS", "0.2"))
     except ValueError:
-        v = 8
-    return v if v in allowed else 8
-
-
-def eot_settings() -> dict[str, float]:
-    """Gradium end-of-turn tuning. A shorter horizon ends the turn sooner after the guest stops (Pipecat default 3.0 s
-    is cautious). Raise EOT_HORIZON_S or EOT_THRESHOLD if Clara cuts people off mid-sentence."""
-    def num(name: str, default: float) -> float:
-        try:
-            return float(os.environ.get(name, default))
-        except ValueError:
-            return default
-    return {"eot_horizon_s": num("EOT_HORIZON_S", 1.0), "eot_threshold": num("EOT_THRESHOLD", 0.5)}
+        v = 0.2
+    return max(0.1, min(1.5, v))
 
 
 # --------------------------------------------------------------------------------------------- pure helpers
@@ -194,8 +175,8 @@ def transcript_text(ctx: CallContext) -> str:
 class CallObserver(BaseObserver):
     """Logs per-turn latency (end of user speech -> first TTS audio / bot audible) and tracks bot speech.
 
-    The start mark is the earliest end-of-speech signal of the turn: VAD stop (minus stop_secs) in Silero mode,
-    Gradium's ProposedUserStoppedSpeakingFrame in Gradium mode, else the aggregator's UserStoppedSpeakingFrame.
+    The start mark is the earliest end-of-speech signal of the turn: VAD stop (minus stop_secs), else the
+    aggregator's UserStoppedSpeakingFrame.
     """
 
     def __init__(self, call_id: str):
@@ -258,22 +239,22 @@ class CallObserver(BaseObserver):
 
 # --------------------------------------------------------------------------------------------- services
 
-def make_stt(language: str) -> GradiumSTTService:
-    lang: Any = "any" if stt_language_mode() == "any" else Language(voice.stt_language(language))
-    return GradiumSTTService(
-        api_key=settings.gradium_api_key,
-        enable_turn_detection=turn_detection_mode() == "gradium",
-        settings=GradiumSTTService.Settings(language=lang, delay_in_frames=stt_delay_frames(),
-                                            **(eot_settings() if turn_detection_mode() == "gradium" else {})),
+def make_stt(language: str) -> ElevenLabsRealtimeSTTService:
+    lang: Any = None if stt_language_mode() == "any" else Language(voice.stt_language(language))
+    return ElevenLabsRealtimeSTTService(
+        api_key=settings.elevenlabs_api_key,
+        commit_strategy=CommitStrategy.MANUAL,  # our Silero VAD commits, see the module docstring
+        settings=ElevenLabsRealtimeSTTService.Settings(language=lang),
     )
 
 
-def make_tts(language: str, cfg: dict[str, Any]) -> GradiumTTSService:
+def make_tts(language: str, cfg: dict[str, Any]) -> ElevenLabsTTSService:
     kw = voice.tts_settings_kwargs(language, cfg)
-    return GradiumTTSService(
-        api_key=settings.gradium_api_key,
-        json_config=json.dumps(kw["json_config"]),  # Pipecat sends it as a string in the setup message
-        settings=GradiumTTSService.Settings(voice=kw["voice"]),
+    return ElevenLabsTTSService(
+        api_key=settings.elevenlabs_api_key,
+        settings=ElevenLabsTTSService.Settings(
+            voice=kw["voice"], model=kw["model"], language=Language(kw["language"]),
+            speed=kw["speed"], stability=kw["stability"]),
     )
 
 
@@ -285,13 +266,10 @@ def make_llm(system_prompt: str) -> GoogleLLMService:
 
 
 def user_params() -> LLMUserAggregatorParams:
-    if turn_detection_mode() == "silero":
-        from pipecat.audio.vad.silero import SileroVADAnalyzer
-        from pipecat.audio.vad.vad_analyzer import VADParams
+    from pipecat.audio.vad.silero import SileroVADAnalyzer
+    from pipecat.audio.vad.vad_analyzer import VADParams
 
-        return LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=0.2)))
-    # Gradium mode: the STT's metadata frame installs ExternalUserTurnStrategies (interruptions on).
-    return LLMUserAggregatorParams()
+    return LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=vad_stop_secs())))
 
 
 def pipeline_params(channel: str) -> PipelineParams:
@@ -362,7 +340,7 @@ async def run_call(transport: Any, ctx: CallContext, *, call_sid: str | None = N
     from app.brain.prompt import greeting
     from app.brain.tools import TOOL_SCHEMAS, dispatch
 
-    require_keys("gradium", "gemini")
+    require_keys("elevenlabs", "gemini")
     system_prompt = await prepare_call(ctx)
     try:  # announce the call and stream transcript lines live to /ops (Team C), after identify so the guest shows
         from app.cases.store import watch_call
@@ -418,10 +396,13 @@ async def run_call(transport: Any, ctx: CallContext, *, call_sid: str | None = N
         logger.info(f"[{ctx.call_id}] language -> {lang}")
         if stt_language_mode() == "fixed":
             await worker.queue_frame(STTUpdateSettingsFrame(
-                delta=GradiumSTTService.Settings(language=Language(voice.stt_language(lang))), service=stt))
+                delta=ElevenLabsRealtimeSTTService.Settings(language=Language(voice.stt_language(lang))),
+                service=stt))
         # pushed from the LLM so it reaches TTS before the reply that follows the tool result
         await llm.push_frame(TTSUpdateSettingsFrame(
-            delta=GradiumTTSService.Settings(voice=voice.voice_for(lang, cfg)), service=tts))
+            delta=ElevenLabsTTSService.Settings(voice=voice.voice_for(lang, cfg),
+                                                language=Language(voice.stt_language(lang))),
+            service=tts))
 
     ctx.on_language_change = on_language_change
 
@@ -499,7 +480,8 @@ async def run_call(transport: Any, ctx: CallContext, *, call_sid: str | None = N
         await worker.cancel()
 
     logger.info(f"[{ctx.call_id}] call start channel={ctx.channel} caller={ctx.caller_number} lang={ctx.language} "
-                f"turns={turn_detection_mode()} stt_lang={stt_language_mode()} model={settings.llm_model}")
+                f"vad_stop={vad_stop_secs()}s stt_lang={stt_language_mode()} model={settings.llm_model} "
+                f"tts={voice.tts_model()}")
     try:
         await _run_worker(worker)
     finally:
@@ -537,7 +519,7 @@ async def run_outbound_call(transport: Any, job: dict[str, Any], *, call_sid: st
 
     outcome: "confirmed: <note>" | "declined: <note>" | "no_confirmation"
     """
-    require_keys("gradium", "gemini")
+    require_keys("elevenlabs", "gemini")
     token = job.get("token", "")
     ctx = CallContext(channel="phone", language=(job.get("language") or "de")[:2])
     cfg = voice.load_voice_config()
@@ -606,6 +588,6 @@ async def run_outbound_call(transport: Any, job: dict[str, Any], *, call_sid: st
 __all__ = [
     "MissingKeyError", "require_keys", "run_call", "run_outbound_call", "prepare_call",
     "tools_schema_from_neutral", "filler_for", "outbound_system_prompt", "transcript_text",
-    "CallObserver", "turn_detection_mode", "stt_language_mode",
+    "CallObserver", "vad_stop_secs", "stt_language_mode",
 ]
 
