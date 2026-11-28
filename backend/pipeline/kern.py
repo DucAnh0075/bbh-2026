@@ -518,16 +518,35 @@ class Pipeline:
             frist=self._geloest_um[v.id] + NACHFRAGEN_FRIST,
             details=(("res", self._nachfragen_res[v.id] or ""),), nachweis="gast_bestaetigt")]
 
+    def _runde_seit(self, v: Vorgang) -> datetime:
+        """Beginn der laufenden Runde: letzter Wechsel von `defekt` nein → ja (sonst Eröffnung)."""
+        beginn, vorher = v.eroeffnet_um, None
+        bezug = self._objekt_bezug(v)
+        for e in sorted((e for e in v.tagebuch if e.fakt == "defekt" and e.bezug == bezug),
+                        key=lambda e: (e.gemeldet_um, e.nr)):
+            if e.wert == "ja" and vorher == "nein":
+                beginn = e.gemeldet_um
+            vorher = e.wert
+        return beginn
+
     def _gast_bestaetigt(self, v: Vorgang) -> bool:
-        if any(f == "gast_bestaetigt" and wert == "ja" for (f, _), wert in v.stand.items()):
+        """Stufe 5 (R40), nur mit Aussagen aus der laufenden Runde."""
+        seit = self._runde_seit(v)
+        # Gleiche Bestätigung wiederholt ändert `geltend` nicht: deshalb im Tagebuch suchen.
+        if any(e.fakt == "gast_bestaetigt" and e.wert == "ja" and e.gemeldet_um >= seit
+               and v.wert("gast_bestaetigt", e.bezug) == "ja" for e in v.tagebuch):
             return True
-        key = self._nachfragen_schluessel(v)
+        key = self._nachfragen_schluessel(v)   # Schlüssel trägt die Runde
         if key and (v.wert("antwort", key) or v.wert("erledigt", key) == "ja"):
             return True
-        # Defekt kam nur vom Gast und der Gast entwarnt: Stufen 1, 2 und 5 (R40).
-        eintrag = v.geltend.get(("defekt", self._objekt_bezug(v)))
+        # Defekt kam in dieser Runde nur vom Gast und der Gast entwarnt: Stufen 1, 2 und 5.
+        bezug = self._objekt_bezug(v)
+        eintrag = v.geltend.get(("defekt", bezug))
         if (eintrag is not None and eintrag.wert == "nein" and eintrag.rolle == "gast"
-                and v.symptom not in modell.SICHERHEITSRELEVANT):
+                and v.symptom not in modell.SICHERHEITSRELEVANT
+                and not any(e.fakt == "defekt" and e.bezug == bezug and e.wert == "ja"
+                            and e.rolle != "gast" and e.gemeldet_um >= seit
+                            for e in v.tagebuch)):
             return True
         return False
 

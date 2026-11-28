@@ -356,6 +356,9 @@ def test_mensch_waehlt_weg():
     system_weg = [e for e in v.tagebuch if e.fakt == "weg" and e.rolle == "system"]
     assert len(system_weg) == 1
     assert v.wert("weg") == "reparatur_jetzt"
+    assert status(p, f"gaestekommunikation/info/{R1}/umzug_abgesagt#1") == "erledigt"
+    assert len(p.aw.gast_nachrichten[R1]) == 2
+    assert p.aw.gast_nachrichten[R1][-1]["ticket"].endswith("/umzug_abgesagt#1")
 
 
 def test_mensch_fakt_ueber_methode():
@@ -440,3 +443,42 @@ def test_vorspulen_rueckwaerts_ohne_wirkung(bis):
     p = neu()
     p.vorspulen(t(bis))
     assert p.uhr.jetzt() == t("2026-12-03T08:55")
+
+
+def test_bestaetigung_gilt_nur_fuer_ihre_runde():
+    """R40, Review Focus 3/13: eine Bestätigung aus Runde 1 schließt Runde 2 nicht."""
+    p = neu()
+    akt1(p)
+    sag(p, "2026-12-03T09:20", "handwerker", "Behoben", {"meldungen": [["defekt", "nein"]]},
+        vorgang=1)
+    sag(p, "2026-12-03T09:30", "gast", "Läuft", {"meldungen": [["gast_bestaetigt", "ja"]]},
+        vorgang=1)
+    v = p.vorgaenge[1]
+    assert v.status == "erledigt"
+    sag(p, "2026-12-03T15:00", "gast", "Wieder kaputt", DUSCHE)
+    assert (v.runde, v.status) == (2, "offen")
+    sag(p, "2026-12-03T16:00", "handwerker", "Behoben", {"meldungen": [["defekt", "nein"]]},
+        vorgang=1)
+    assert v.status == "geloest"
+    assert status(p, f"gaestekommunikation/nachfragen/{R1}#2") == "ausgefuehrt"
+    sag(p, "2026-12-03T16:30", "gast", "Läuft wieder", {"meldungen": [["gast_bestaetigt", "ja"]]},
+        vorgang=1)
+    assert v.status == "erledigt"
+    assert status(p, f"gaestekommunikation/nachfragen/{R1}#2") == "erledigt"
+
+
+def test_gast_entwarnung_zaehlt_nicht_nach_abteilungs_befund():
+    """R40: Das Nein des Gastes ersetzt die Bestätigung nur, wenn der Defekt in dieser Runde
+    allein vom Gast kam."""
+    from dataclasses import replace as ersetzen
+
+    p = neu()
+    akt1(p)
+    v = p.vorgaenge[1]
+    assert p._gast_bestaetigt(v) is False
+    ja = v.geltend[("defekt", M1)]
+    nein_gast = ersetzen(ja, nr=99, wert="nein", gemeldet_um=t("2026-12-03T09:30"))
+    v.geltend[("defekt", M1)] = nein_gast
+    assert p._gast_bestaetigt(v) is True
+    v.tagebuch.append(ersetzen(ja, nr=98, rolle="handwerker", gemeldet_um=t("2026-12-03T09:10")))
+    assert p._gast_bestaetigt(v) is False
