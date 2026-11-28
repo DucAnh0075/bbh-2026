@@ -1,0 +1,124 @@
+"""Brücke gegen die echte Ticket-Pipeline (backend/, ab Tag `faden`). Owner: Session 2.
+
+Läuft nur, wenn das Backend mit Kern installiert ist (`pip install -e ../backend`), sonst übersprungen.
+Welt ist das Datenpaket des Voice-Agents (wie im Gespräch); erwartete Werte kommen zur Laufzeit aus der Welt.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+pytest.importorskip("pipeline.kern")
+
+from fastapi import FastAPI  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import bruecke  # noqa: E402
+from app import bruecke_json as bj  # noqa: E402
+from app.bruecke_beispiel import BEISPIEL_DIR  # noqa: E402
+from app.bruecke_echt import Echt  # noqa: E402
+from app.brain import tools  # noqa: E402
+from app.cases import store as cases  # noqa: E402
+from app.context import CallContext  # noqa: E402
+from tests.arbio_fixtures import *  # noqa: F401,F403,E402
+from tests.arbio_fixtures import HOFFMANN_PHONE, OKAFOR_PHONE, S02_NOW, S06_NOW, run  # noqa: E402
+
+TICKET = {"id", "abteilung", "an", "aktion", "ergebnis", "frist", "status", "arbeitsstand", "rueckbau", "grund",
+          "betrag_eur", "freigabe", "geaendert", "kinder"}
+
+
+def _vorlage() -> dict:
+    return json.loads((BEISPIEL_DIR / "vorgang.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def echt_an(monkeypatch, spy, at):
+    monkeypatch.setenv("PIPELINE", "an")
+    at(S06_NOW)
+    e = Echt()
+    bruecke.setze_echt(e)
+    yield e
+    bruecke.setze_echt(None)
+    monkeypatch.setenv("PIPELINE", "aus")
+
+
+def _anruf(phone: str) -> CallContext:
+    ctx = CallContext(channel="phone", caller_number=phone)
+    run(tools.prepare_call(ctx))
+    return ctx
+
+
+def _job(ctx, kind, title, details="", priority="high"):
+    return run(tools.dispatch("create_job", {"kind": kind, "title": title, "priority": priority, "details": details},
+                              ctx))
+
+
+def test_bauen_auf_dem_paket(echt_an):
+    assert echt_an.p.uhr.jetzt() == echt_an.jetzt()
+    assert echt_an.vorgaenge() == []
+
+
+def test_rauchmelder_wird_vorgang_und_fall(echt_an):
+    ctx = _anruf(HOFFMANN_PHONE)
+    out = _job(ctx, "replace_item", "Replace smoke detector in the kids room", "beeps every few seconds")
+    assert "error" not in out
+    assert echt_an.p.vorgaenge, "kein Vorgang angelegt"
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    v = echt_an.p.vorgaenge[vid]
+    assert v.fallart == "defekt" and v.wohnung_ids == [ctx.unit_id]
+    case = cases.get_case(echt_an.spiegel.faelle[vid])
+    assert case["id"] in ctx.case_ids
+    assert any(a["kind"] == "job" for a in case["actions"]), case["actions"]
+    assert any("smoke" in a["text"].lower() for a in case["actions"])  # Titel aus dem Voice-Bericht
+
+
+def test_json_hat_die_form_der_beispieldatei(echt_an):
+    ctx = _anruf(HOFFMANN_PHONE)
+    _job(ctx, "repair", "Shower has no hot water", "since this morning")
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    vd = echt_an.vorgang(vid)
+    assert set(_vorlage()) <= set(vd), set(_vorlage()) - set(vd)
+    for t in bj.alle_tickets(vd["tickets"]):
+        assert TICKET <= set(t), t["id"]
+    liste = echt_an.vorgaenge()
+    assert liste[0]["id"] == vid and set(liste[0]["weg"]) == {"aktuell"}
+    json.dumps(vd)  # serialisierbar
+
+
+def test_batterie_landet_auf_dem_fall_des_anrufs(echt_an, at):
+    at(S02_NOW)
+    ctx = _anruf(OKAFOR_PHONE)
+    run(tools.dispatch("send_access_instructions_sms", {"what": "backup_key"}, ctx))
+    _job(ctx, "battery", "Replace lock battery Studio 11", "keypad offline, battery low")
+    assert len([c for c in ctx.case_ids if cases.get_case(c)]) == 1
+    texts = " ".join(a["text"] for a in cases.get_case(ctx.case_ids[0])["actions"]).lower()
+    assert "batter" in texts and "key" in texts
+
+
+def test_router_echt_und_klick(echt_an):
+    ctx = _anruf(HOFFMANN_PHONE)
+    _job(ctx, "repair", "Shower has no hot water")
+    app = FastAPI()
+    app.include_router(bruecke.router)
+    c = TestClient(app)
+    assert c.get("/api/pipeline").json()["modus"] == "echt"
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    vd = c.get(f"/api/pipeline/vorgang/{vid}").json()
+    offen = [t for t in bj.alle_tickets(vd["tickets"]) if t["status"] == "ausgefuehrt" and t["aktion"] == "auftrag"]
+    assert offen, vd["tickets"]
+    r = c.post("/api/pipeline/ticket/erledigt", json={"id": offen[0]["id"], "absender": "Handwerker"})
+    assert r.status_code == 200, r.json()
+    p = c.get("/api/pipeline/protokoll").json()
+    assert p["zeilen"] and p["zeilen"][0]["nr"] == 1
+
+
+def test_gast_entwarnt_zieht_zurueck(echt_an):
+    ctx = _anruf(HOFFMANN_PHONE)
+    _job(ctx, "repair", "TV does not work", "no picture")
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    echt_an.melden(ctx, {"fallart": "defekt", "meldungen": [["defekt", "nein"]], "_vorgang": vid}, "TV works again")
+    case = cases.get_case(echt_an.spiegel.faelle[vid])
+    failed = [a for a in case["actions"] if a["status"] == "failed"]
+    assert failed and all((a["result"] or "").startswith("zurückgezogen") for a in failed)
