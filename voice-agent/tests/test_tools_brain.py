@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
+from app import config
 from app.arbio import store
 from app.arbio.state import STATE
 from app.brain import prompt, tools
@@ -26,11 +29,20 @@ def hoffmann_call(at) -> CallContext:
     return ctx
 
 
-def okafor_call(at) -> CallContext:
+DEMO_PHONE = "+49 151 1234 5678"  # DEMO_CALLER_OVERRIDE style: a real phone mapped to Okafor's booking
+
+
+def okafor_call(at, phone: str = OKAFOR_PHONE) -> CallContext:
     at(S02_NOW)
-    ctx = CallContext(channel="phone", caller_number=OKAFOR_PHONE)
+    ctx = CallContext(channel="phone", caller_number=phone)
     run(tools.prepare_call(ctx))
     return ctx
+
+
+@pytest.fixture
+def demo_phone(monkeypatch):
+    monkeypatch.setitem(config.settings.caller_overrides, config.normalize_phone(DEMO_PHONE), OKAFOR)
+    return DEMO_PHONE
 
 
 # ------------------------------------------------------------------------------------------------ contract
@@ -108,24 +120,45 @@ def test_sms_needs_verification(at, spy):
     assert "error" in res and spy.sms == []
 
 
-def test_sms_only_to_caller_number_and_code_not_in_result(at, spy):
-    ctx = okafor_call(at)
+def test_sms_only_to_caller_number_and_code_not_in_result(at, spy, demo_phone):
+    ctx = okafor_call(at, demo_phone)
+    assert ctx.reservation_id == OKAFOR and ctx.verified
     res = call("send_access_instructions_sms", {"what": "door_code"}, ctx)
-    assert res["sent"] and res["to"] == "number ending 90"
-    assert spy.sms[0]["to"] == OKAFOR_PHONE and spy.sms[0]["to_role"] == "guest"
+    assert res["sent"] and res["to"] == "number ending 78"
+    assert spy.sms[0]["to"] == demo_phone and spy.sms[0]["to_role"] == "guest"
     assert "833445" in spy.sms[0]["text"]
     assert not secrets_in(res)
     case = cases.get_case(res["case_id"])
     assert not secrets_in(case)  # the case log is redacted too
 
 
-def test_sms_without_caller_number_is_refused(at, spy):
+def test_sms_never_goes_to_a_data_pack_number(at, spy):
+    ctx = okafor_call(at)  # phone call whose caller id is the (fake) number from the data pack
+    res = call("send_access_instructions_sms", {"what": "door_code"}, ctx)
+    assert res["sent"] and spy.sms[0]["to"] is None and spy.sms[0]["to_role"] == "guest"
+
+
+def test_sms_on_phone_without_caller_id_is_refused(at, spy):
     at(S02_NOW)
-    ctx = CallContext(channel="text")
+    ctx = CallContext(channel="phone")
     call("identify_caller", {"name": "Okafor", "booking_reference": store.reservation(OKAFOR)["externalId"]}, ctx)
     assert ctx.verified
     res = call("send_access_instructions_sms", {"what": "door_code"}, ctx)
     assert "error" in res and spy.sms == []
+
+
+def test_browser_demo_mode(at, spy):
+    """Team A: browser mode passes the demo guest's data-pack phone and sets ctx.demo_reservation_id."""
+    at(S06_NOW)
+    ctx = CallContext(channel="browser", caller_number="+49 171 39200 65")  # shared by Berger and Lukas Wolf
+    ctx.demo_reservation_id = "rsv-20bd6262100b"  # Lukas Wolf picked in the UI
+    res = call("identify_caller", {"phone": ctx.caller_number}, ctx)
+    assert res["verified"] and ctx.reservation_id == "rsv-20bd6262100b"
+    ctx = CallContext(channel="browser", caller_number=HOFFMANN_PHONE)
+    res = call("identify_caller", {"phone": HOFFMANN_PHONE}, ctx)  # pipeline passes caller id as phone
+    assert res["verified"] and ctx.reservation_id == HOFFMANN
+    res = call("send_access_instructions_sms", {"what": "wifi"}, ctx)
+    assert res["sent"] and spy.sms[0]["to"] is None  # routed by notify, never to the data-pack number
 
 
 def test_s02_backup_key_flow(at, spy):
@@ -248,7 +281,8 @@ def test_escalation_with_danger_and_transfer(at, spy):
     ctx.on_transfer = on_transfer
     res = call("escalate_to_human", {"reason": "smell of burning", "summary": "Guest smells smoke.", "danger": True,
                                      "transfer_call": True}, ctx)
-    assert "112" in res["say_first"] and res["transferred"] and transferred == ["Guest smells smoke."]
+    assert "112" in res["say_first"] and res["transferred"] and transferred == ["property_management"]
+    assert "Say nothing more" in res["say"]
     assert spy.calls[0]["to_role"] == "property_management" and spy.calls[0]["person_name"] == "Katharina Gruber"
 
 
@@ -305,3 +339,14 @@ def test_greetings(at):
 
 def test_state_reset_between_tests():
     assert STATE.log == []
+
+
+def test_end_call_uses_end_target(at):
+    ctx = hoffmann_call(at)
+    targets = []
+
+    async def on_transfer(t):
+        targets.append(t)
+
+    ctx.on_transfer = on_transfer
+    assert call("end_call", {}, ctx)["ending"] and targets == ["end"]

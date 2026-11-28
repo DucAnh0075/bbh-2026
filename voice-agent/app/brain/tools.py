@@ -9,13 +9,15 @@ CONTRACT (lead):
       return {"error": "..."} instead so the agent can say something sensible.
   FILLER: dict[tool name -> {lang: short sentence}] the voice says while a slow tool runs (optional).
 
-Extra helper for Team A (not part of the contract, optional):
-  await prepare_call(ctx)  identifies the caller from ctx.caller_number before the greeting, so the greeting and the
-                           system prompt are personal and the first answer needs no tool round-trip.
+Before the greeting the voice layer calls dispatch("identify_caller", {"phone": ctx.caller_number}, ctx) (or the
+helper `await prepare_call(ctx)`). A phone equal to ctx.caller_number counts as caller id (verified); in browser
+mode `ctx.demo_reservation_id` (optional attribute) wins. Then build_system_prompt(ctx) already holds the stay.
+`ctx.on_transfer("end")` hangs up (end_call), any other target hands over to a human (escalate_to_human).
 
 Rules built into the tools (not only into the prompt):
-  * No tool result ever contains an access code, key box code or door code. Codes only leave by SMS, only to
-    ctx.caller_number, only for ctx.reservation_id, only when ctx.verified.
+  * No tool result ever contains an access code, key box code or door code. Codes only leave by SMS, only for
+    ctx.reservation_id, only when ctx.verified, only to the live caller id of a phone call. In browser/text mode, or
+    if the caller id is a data-pack number, the SMS goes out with to=None, to_role="guest" and notify routes it.
   * Owners are never contacted. A request to reach the owner goes to property management.
   * Money, moves, hotels and refunds are never granted by a tool: they become an approval_request on the case.
   * Every action is logged on the call's case (app.cases.store).
@@ -25,7 +27,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Any, Awaitable, Callable
 
 from app.arbio import store
@@ -214,6 +216,13 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "required": ["reason", "summary"],
     },
     {
+        "name": "end_call",
+        "description": "End the call when the guest says goodbye or has nothing else. Call confirm_resolution first. "
+                       "The call ends right after your goodbye sentence.",
+        "properties": {},
+        "required": [],
+    },
+    {
         "name": "switch_language",
         "description": "Switch voice and speech recognition when the guest speaks another language.",
         "properties": {"language": _s("ISO 639-1 code, e.g. de, en, fr, es, pt")},
@@ -332,6 +341,26 @@ def _relevant_day(r: dict) -> str:
     return r["departureDate"] if r["departureDate"] >= today else today
 
 
+def _sms_target(ctx: CallContext) -> str | None:
+    """The only number a guest SMS may go to: the live caller id of a phone call. Never a number from the data pack.
+
+    In browser / text test mode (and if the caller id equals a data-pack number) this is None and the SMS is sent
+    with to=None, to_role="guest": app.cases.notify routes it (simulated log, or the verified demo phone).
+    """
+    if ctx.channel != "phone" or not ctx.caller_number:
+        return None
+    return None if normalize_phone(ctx.caller_number) in _datapack_phones() else ctx.caller_number
+
+
+def _datapack_phones() -> set[str]:
+    out = set()
+    for r in store.data().reservations_list:
+        for k in ("phone", "reservationPagePhone"):
+            if r["guest"].get(k):
+                out.add(normalize_phone(r["guest"][k]))
+    return out
+
+
 # --------------------------------------------------------------------------------------------------------- tools
 
 async def identify_caller(args: dict, ctx: CallContext) -> dict:
@@ -355,11 +384,17 @@ async def identify_caller(args: dict, ctx: CallContext) -> dict:
         elif hits:
             return {"found": False, "name_matches": len(hits),
                     "ask": "Name found. Ask for ONE detail to confirm: booking reference, arrival date or apartment."}
+    demo_rid = getattr(ctx, "demo_reservation_id", None)  # browser test mode: the guest picked in the UI
+    if match is None and not name and demo_rid and store.reservation(demo_rid):
+        match, verified, how = store.reservation(demo_rid), True, "browser demo guest"
     if match is None and not name:
         phone = spoken_phone or ctx.caller_number
+        # caller id counts (also when the pipeline passes it as `phone`); a number someone just says does not
+        is_caller_id = bool(ctx.caller_number) and (
+            not spoken_phone or normalize_phone(spoken_phone) == normalize_phone(ctx.caller_number))
         match, cands = store.find_by_phone(phone)
         if match:
-            verified = not spoken_phone  # caller id counts, a number someone just says does not
+            verified = is_caller_id
             how = "caller id" if verified else "spoken phone number (not verified)"
             others = len(cands) - 1
     if match is None:
@@ -519,15 +554,16 @@ def _sms_text(ctx: CallContext, what: str, r: dict) -> tuple[str | None, str, di
 async def send_access_instructions_sms(args: dict, ctx: CallContext) -> dict:
     if err := _need_verified(ctx):
         return err
-    if not ctx.caller_number:
-        return {"error": "no phone number on this call: codes can only go by SMS to the number the guest calls "
-                         "from. Ask them to call from their phone, or escalate."}
+    to = _sms_target(ctx)
+    if ctx.channel == "phone" and not ctx.caller_number:
+        return {"error": "no usable phone number on this call (number withheld): codes can only go by SMS to the "
+                         "number the guest calls from. Ask them to call from their phone, or escalate."}
     what = args.get("what") or "door_code"
     r = store.reservation(ctx.reservation_id)
     text, logged, extra = _sms_text(ctx, what, r)
     if text is None:
         return {"sent": False, "error": logged}
-    res = await notify.send_sms(to=ctx.caller_number, text=text, to_role="guest")
+    res = await notify.send_sms(to=to, text=text, to_role="guest")
     ok = bool(res.get("ok"))
     case = _act(ctx, "sms", f"guest {r['guest']['fullName']} (…{_tail(ctx.caller_number)})",
                 f"SMS {what}: {logged}", "done" if ok else "failed", res.get("error"),
@@ -864,15 +900,31 @@ async def escalate_to_human(args: dict, ctx: CallContext) -> dict:
     transferred = False
     if args.get("transfer_call") and ctx.on_transfer:
         try:
-            await ctx.on_transfer(summary)
+            await ctx.on_transfer("property_management" if danger else "human")
             transferred = True
         except Exception as e:  # never break the call because of the transfer hook
             log.warning("transfer failed: %s", e)
     out = {"handed_over_to": who.get("name"), "role": role, "reply": res.get("reply"), "transferred": transferred,
            "case_id": case["id"]}
+    if transferred:  # the voice layer already speaks the handover / call-back sentence
+        out["say"] = "Handover started and already announced to the guest. Say nothing more about it."
+    else:
+        out["say"] = ("Tell the guest in one sentence that a colleague has the details and will call back today, "
+                      "and when.")
     if danger:
         out["say_first"] = _t(ctx, "Bitte rufen Sie sofort den Notruf (112).", "Please call emergency services now (112).")
     return out
+
+
+async def end_call(args: dict, ctx: CallContext) -> dict:
+    """Hang up after the goodbye (the voice layer waits until the goodbye has been spoken)."""
+    if ctx.on_transfer:
+        try:
+            await ctx.on_transfer("end")
+        except Exception as e:
+            log.warning("end call failed: %s", e)
+            return {"ending": False, "error": str(e)}
+    return {"ending": True, "say": "Say a short, warm goodbye now (one sentence)."}
 
 
 async def switch_language(args: dict, ctx: CallContext) -> dict:
@@ -921,6 +973,7 @@ _HANDLERS: dict[str, Callable[[dict, CallContext], Awaitable[dict]]] = {
     "update_lexikon": update_lexikon,
     "escalate_to_human": escalate_to_human,
     "switch_language": switch_language,
+    "end_call": end_call,
     "confirm_resolution": confirm_resolution,
 }
 
@@ -934,10 +987,4 @@ async def dispatch(name: str, args: dict[str, Any], ctx: CallContext) -> dict[st
     except Exception as e:  # contract: never raise for expected problems
         log.exception("tool %s failed", name)
         return {"error": f"{name} failed: {type(e).__name__}: {e}"}
-    ctx.add_line("tool", f"{name}({_short(args)}) -> {_short(result)}")
     return result
-
-
-def _short(obj: Any, n: int = 300) -> str:
-    s = str(obj)
-    return s if len(s) <= n else s[: n - 1] + "…"
