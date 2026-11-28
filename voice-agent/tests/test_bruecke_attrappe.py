@@ -278,7 +278,7 @@ def test_uebernimmt_den_offenen_fall_des_anrufs(pipeline_an, at):
     assert len(ctx.case_ids) == 1
     case = cases.get_case(ctx.case_ids[0])
     texts = " ".join(f"{a['kind']} {a['target']} {a['text']}" for a in case["actions"])
-    assert "Replace lock battery" in texts           # Titel aus dem Voice-Bericht
+    assert "Batterie des Türschlosses leer" in texts  # deutscher Titel aus dem Symptom
     assert "sms" in texts and "key_return" not in fake.signale[-1].text
     # Schlüssel-Rückgabe ist vor Fassung 4 nicht abbildbar: alter Job auf demselben Fall
     assert [a for a in case["actions"] if a["kind"] == "job" and "key box" in a["text"].lower()]

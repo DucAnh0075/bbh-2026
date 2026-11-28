@@ -49,6 +49,7 @@ TITEL = {"dusche_defekt": "Dusche defekt", "kein_warmwasser": "Kein Warmwasser",
          "schaden": "Schaden", "schimmel": "Schimmel", "unsauber": "Nicht sauber", "fehlt": "Etwas fehlt",
          "rauchmelder": "Rauchmelder piept", "schloss_akku": "Batterie des Türschlosses leer",
          "zugang_fehlgeschlagen": "Zugang fehlgeschlagen", "schaedlinge": "Schädlinge", "laerm": "Lärm"}
+UNSPEZIFISCH = {None, "", "geraet_defekt", "sonstiges", "schaden", "fehlt"}  # dann Titel aus dem Gespräch
 _GEHEIM = re.compile(r"\{geheim:[^}]*\}")
 
 
@@ -126,16 +127,33 @@ def _baum(v: Any, zeilen: list[Any], gesendet: dict[str, Any]) -> list[dict[str,
     return [knoten(t) for t in kinder.get(None, [])]
 
 
+def _fakt_zeile(gruppe: str, x: Any) -> str:
+    """Ein Eintrag des Faktenblatts als lesbare Zeile (keine Rohdaten, keine IDs)."""
+    if isinstance(x, str):
+        return x
+    if isinstance(x, dict):
+        name = x.get("name") or x.get("titel") or x.get("text") or x.get("art") or x.get("kurz") or ""
+        zusatz = [str(x[k]) for k in ("status", "notiz", "zeit", "wert") if x.get(k) and str(x[k]) != str(name)]
+        return f"{name}: {', '.join(zusatz)}" if zusatz else str(name)
+    return f"{gruppe}: {x}"
+
+
 def _faktenblatt(fb: Any) -> list[str]:
     if isinstance(fb, list):
-        return [str(x) for x in fb]
-    out = []
+        return [_fakt_zeile("", x) for x in fb]
+    out: list[str] = []
     for k, wert in (fb or {}).items():
         if isinstance(wert, list):
-            out += [f"{k}: {x}" if not isinstance(x, str) else x for x in wert[:5]]
-        elif wert:
-            out.append(f"{k}: {wert}")
-    return out
+            zeilen = [_fakt_zeile(k, x) for x in wert][:3]
+        elif isinstance(wert, dict):
+            zeilen = [_fakt_zeile(k, wert)]
+        else:
+            zeilen = [f"{k}: {wert}"] if wert else []
+        for z in zeilen:
+            z = " ".join(str(z).split())  # eine Zeile, keine Umbrüche
+            if z and not z.startswith(":") and z not in out:
+                out.append(z if len(z) <= 100 else z[:99] + "…")
+    return [_sauber(z) for z in out[:12]]
 
 
 def eingang_zuordnung(zeilen: list[Any]) -> dict[int, int]:
@@ -202,7 +220,9 @@ def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = 
     fb = p.finanzbuch
     return {
         "id": v.id,
-        "titel": titel or TITEL.get(v.symptom or "", (v.symptom or v.fallart).replace("_", " ").capitalize()),
+        "titel": (TITEL.get(v.symptom or "") if v.symptom not in UNSPEZIFISCH else None) or titel
+                 or TITEL.get(v.symptom or "", (v.symptom or v.fallart).replace("_", " ").capitalize()),
+        "beschreibung": titel,
         "fallart": v.fallart, "objekt": getattr(v, "objekt", "wohnung"), "status": v.status,
         "stufe": getattr(v, "stufe", 0), "runde": v.runde, "wohnung": wohnung, "gast": gast,
         "dringlichkeit": ({"gast": d.gast, "reparatur": d.reparatur, "grund": _sauber(d.grund),

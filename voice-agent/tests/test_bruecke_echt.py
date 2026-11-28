@@ -71,7 +71,7 @@ def test_rauchmelder_wird_vorgang_und_fall(echt_an):
     case = cases.get_case(echt_an.spiegel.faelle[vid])
     assert case["id"] in ctx.case_ids
     assert any(a["kind"] == "job" for a in case["actions"]), case["actions"]
-    assert any("smoke" in a["text"].lower() for a in case["actions"])  # Titel aus dem Voice-Bericht
+    assert any("rauchmelder" in a["text"].lower() for a in case["actions"])  # Titel aus dem Symptom
 
 
 def test_json_hat_die_form_der_beispieldatei(echt_an):
