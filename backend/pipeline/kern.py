@@ -85,7 +85,7 @@ KERN_FAKTEN = frozenset({
     "symptom_beendet", "funktion_ok", "nachweis", "gast_bestaetigt", "eingezogen", "ausgezogen",
     "ankunft_eta", "gast_drin", "reinigung_start", "reinigung_ende", "akku_prozent",
     "zusage", "zusage_erfuellt", "behauptung", "anliegen", "gilt_fuer", "rueckbau_geklaert",
-    "fruehere_meldungen", "betrag_entschieden",
+    "fruehere_meldungen", "betrag_entschieden", "nachscan", "geraet_ereignis",
 })
 # Wer mit `defekt=nein` die Stufen 1–3 zugleich setzt (R40).
 BEHEBT_ROLLEN = frozenset({"handwerker", "objektbetreuung", "hausverwaltung", "scan", "mensch"})
@@ -99,12 +99,22 @@ ANLIEGEN_FALLART: dict[str, str | None] = {
 # Geräte-Ereignis → (Symptom, Objekt; None = Zugangspunkt des Schlosses)
 GERAET_PROBLEM: dict[str, tuple[str, str | None]] = {
     "akku": ("schloss_akku", None),
-    "offline": ("zugang_fehlgeschlagen", None),
+    "offline": ("schloss_akku", None),          # §23: offline zählt wie Akku
     "code_ohne_schloss": ("zugang_fehlgeschlagen", None),
     "tor": ("zugang_fehlgeschlagen", "zugang:main_gate"),
     "haustuer": ("zugang_fehlgeschlagen", "zugang:building_door"),
 }
 KALENDER_ARTEN = frozenset({"kalender", "hold", "sperre"})
+
+
+def _modul(name: str):
+    """Optionales Modul (andere Tasks liefern es); fehlt es, `None`."""
+    try:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as fehler:
+        if fehler.name != name:
+            raise
+        return None
 
 
 def _art(art: str) -> str:
@@ -157,6 +167,8 @@ class Pipeline:
         self._urheber: dict[int, int] = {}       # Index in aw.ressourcen → Vorgang, der sie erzeugte
         self._haus_fenster: dict[int, tuple[datetime | None, datetime | None]] = {}
         self._still = False                      # Wächter nicht in verschachtelten Aufrufen
+        self._scan_um: dict[str, datetime] = {}  # Wohnung → Aufnahmezeit des letzten gültigen Scans
+        self._in_runde = False                   # runde.planen nicht verschachtelt
 
     # ------------------------------------------------------------------ Hilfen
 
@@ -240,6 +252,10 @@ class Pipeline:
                      or (signal.reservierung_id or signal.res_bezug if signal else None) or "")
         elif art == "teil":
             bezug = v.wert("teil_noetig") or ""
+        elif art == "objekt":
+            bezug = self._objekt_bezug(v)
+        elif art == "ersatz":                       # Ersatzschlüssel der Wohnung (T30)
+            bezug = f"ersatz:{v.wohnung_ids[0]}" if v.wohnung_ids else ""
         return replace(m, bezug=bezug) if bezug else m
 
     def _system_signal(self, v: Vorgang, rolle: str = "system") -> Signal:
@@ -343,6 +359,14 @@ class Pipeline:
                 return
         else:
             vs = self._verstehen(signal)
+        if signal.quelle == "scan":
+            vs = self._scan_nacharbeit(signal, vs)
+            if vs is None:
+                return
+        if vs.ankunft_eta:                       # T30: ETA des Gastes als Fakt (Bezug res)
+            res, _ = self._res_und_wohnung(signal, vs)
+            vs = replace(vs, meldungen=[*vs.meldungen,
+                                        Meldung("ankunft_eta", vs.ankunft_eta, res or "")])
         self._postfach_merken(signal, vs)
         beruehrt: list[Vorgang] = []
 
@@ -564,6 +588,9 @@ class Pipeline:
         gf = vs.gilt_fuer
         if not gf:
             return
+        if gf.get("art") == "code_wechsel" and signal.text:    # T28: neuer Code in den Tresor
+            from pipeline.workflows import information
+            information.code_ablegen(signal.text, gf, self.tresor)
         bereich = self._bereich(gf) or ([signal.wohnung_id] if signal.wohnung_id else [])
         schluessel = f"{gf.get('ebene', '')}:{gf.get('id', '')}:{gf.get('art', '')}"
         wert = json.dumps(gf, sort_keys=True, ensure_ascii=False, default=str)
@@ -632,6 +659,46 @@ class Pipeline:
                                   "betreff": (signal.text or "").split("\n", 1)[0],
                                   "signal": signal.id, "wohnungen": wohnungen})
 
+    def _scan_stichtag(self, w: str, zeit: datetime) -> datetime | None:
+        """Späteste Zeit, nach der ein Scan der Wohnung aufgenommen sein muss (R41):
+        letzter gültiger Scan, letzter Befund (`defekt`) und letztes `reinigung_ende`
+        (Fakt oder Reinigungsplan), jeweils nicht nach `zeit`."""
+        zeiten = [self._scan_um[w]] if w in self._scan_um else []
+        for v in self.vorgaenge.values():
+            if w not in v.wohnung_ids:
+                continue
+            for e in v.tagebuch:
+                if e.bezug != w or e.rolle == "scan":
+                    continue
+                if e.fakt == "defekt" and e.wert == "ja":
+                    zeiten.append(e.gilt_ab or e.gemeldet_um)
+                elif e.fakt == "reinigung_ende":
+                    zeiten.append(eingang._zeit(e.wert) or e.gilt_ab or e.gemeldet_um)
+        zeiten += [j["fertig"] for j in self.reinigungsplan.alle()
+                   if j.get("wohnung") == w and j.get("fertig") is not None]
+        zeiten = [z for z in zeiten if z <= zeit]
+        return max(zeiten) if zeiten else None
+
+    def _scan_nacharbeit(self, signal: Signal, vs: Verstaendnis) -> Verstaendnis | None:
+        """R41: veralteter Scan zählt nicht (`IGNORIERT … veraltet`); unklare Räume werden
+        Fakten `nachscan=ja` je Raum (ohne Raum, aber mit Punkten: `allgemein`)."""
+        w = signal.wohnung_id or (vs.wohnung_ids[0] if vs.wohnung_ids else None)
+        um = signal.aufgenommen_um or signal.zeit
+        if w:
+            stichtag = self._scan_stichtag(w, signal.zeit)
+            if stichtag is not None and um < stichtag:
+                self._schreiben("IGNORIERT", f"Scan {self._ressource_name('', w)} aufgenommen "
+                                             f"{um:%d.%m. %H:%M}, vor {stichtag:%d.%m. %H:%M}: "
+                                             "veraltet, kein bezugsfertig")
+                return None
+            self._scan_um[w] = max(um, self._scan_um.get(w, um))
+        raeume = list(signal.daten.get("nachscan_raeume") or [])
+        if not raeume and signal.daten.get("nachscan_punkte"):
+            raeume = ["allgemein"]
+        if not raeume:
+            return vs
+        return replace(vs, meldungen=[*vs.meldungen, *(Meldung("nachscan", "ja", r) for r in raeume)])
+
     def _geraet_verstehen(self, signal: Signal) -> Verstaendnis | None:
         """Gerätemeldung → Problem ohne Gemini (Brief T25). Akku über der Schwelle ist nur Stand."""
         d = signal.daten
@@ -663,7 +730,7 @@ class Pipeline:
             return None
         symptom, objekt = GERAET_PROBLEM[ereignis]
         objekt = objekt or self._zugangspunkt(schloss, w)
-        meldungen = (Meldung("defekt", "ja"), *akku)
+        meldungen = (Meldung("defekt", "ja"), *akku, Meldung("geraet_ereignis", ereignis, schloss))
         return Verstaendnis(klar=True, fallart="zugang", symptom=symptom,
                             wohnung_ids=[w] if w else [],
                             probleme=[Problem("zugang", symptom, objekt, meldungen)])
@@ -844,6 +911,18 @@ class Pipeline:
                 self._rechnen(o, anlass)
                 fertig.add(o.id)
         self._fixpunkt(anlass)
+        self._runde_planen()
+
+    def _runde_planen(self) -> None:
+        """Task 38: nach dem Fixpunkt `runde.planen(p, jetzt)`, wenn es das Modul gibt."""
+        planen = getattr(_modul("pipeline.runde"), "planen", None)
+        if planen is None or self._in_runde:
+            return
+        self._in_runde = True
+        try:
+            planen(self, self.uhr.jetzt())
+        finally:
+            self._in_runde = False
 
     def _ressource_name(self, art: str, rid: str) -> str:
         if rid in getattr(self.welt, "wohnungen", {}):
@@ -1027,12 +1106,26 @@ class Pipeline:
 
         # 5. Soll und Abgleich
         soll = list(w.soll(v, k)) + self._kern_soll(v)
+        soll += self._sonderweg(v, k, soll)
         erledigt = set(w.erledigt(v, k)) | self._kern_erledigt(v)
         self._letztes_soll[v.id] = {s.schluessel for s in soll}
         self._letztes_erledigt[v.id] = erledigt
         abgleich.abgleichen(v, soll, erledigt, self.aw, self.protokoll, self.uhr.jetzt(),
                             self.schwelle, self.beruhigung_min, self._freigeber(v))
         v.abhaengig = self._abhaengig(v)
+
+    def _sonderweg(self, v: Vorgang, k: Kontext, soll: list[SollTicket]) -> list[SollTicket]:
+        """Task 20: `sonderweg.ergaenzen` ergänzt das Soll; Meldungen mit Rolle `gemini`,
+        Zeilen ins Protokoll. Fehlt Modul oder Funktion, passiert nichts."""
+        ergaenzen = getattr(_modul("pipeline.workflows.sonderweg"), "ergaenzen", None)
+        if ergaenzen is None:
+            return []
+        zusatz, meldungen, zeilen = ergaenzen(self, v, k, soll)
+        for m in meldungen:
+            self._eintragen(v, m, self._system_signal(v, "gemini"))
+        for art, text in zeilen:
+            self._schreiben(art, text, v.id)
+        return list(zusatz)
 
     def _abhaengig(self, v: Vorgang) -> set[tuple[str, str]]:
         """Ressourcen, die der Vorgang gelesen hat (§17.9): eigene Wohnung (Belegung,
@@ -1373,7 +1466,32 @@ def bauen(welt_name: Literal["mini", "paket"], start: datetime, einstellungen=No
     geheim.registrieren(welt.geheimnisse.values())
     uhr = Uhr(start)
     beispiel = REPO / "beispieldaten"
-    return Pipeline(welt=welt, uhr=uhr, protokoll=Protokoll(uhr), einstellungen=einstellungen,
-                    kalender=Kalender(welt.reservierungen), finanzbuch=Finanzbuch(),
-                    lager=lager_laden(beispiel / "lager.json"),
-                    preise=preise_laden(beispiel / "preise.json"), ki=ki, stufe2=stufe2)
+    p = Pipeline(welt=welt, uhr=uhr, protokoll=Protokoll(uhr), einstellungen=einstellungen,
+                 kalender=Kalender(welt.reservierungen), finanzbuch=Finanzbuch(),
+                 lager=lager_laden(beispiel / "lager.json"),
+                 preise=preise_laden(beispiel / "preise.json"), ki=ki, stufe2=stufe2)
+    _ersatz_ablegen(p, erfinden=welt_name == "mini")
+    return p
+
+
+def _ersatz_ablegen(p: Pipeline, erfinden: bool) -> None:
+    """T30: `ersatz:<wohnung>` im Tresor für Wohnungen mit Schlüsselbox. Hat die Box in der
+    Welt einen Code, gilt er; sonst erfindet die Miniwelt einen Platzhalterwert (die Notizen
+    dort widersprechen sich absichtlich, A14). Den Wert sieht nur der Tresor."""
+    finder = getattr(p.welt, "check_in_schritte", None)
+    if finder is None:
+        return
+    for w in getattr(p.welt, "wohnungen", {}) or {}:
+        schluessel = f"ersatz:{w}"
+        if p.tresor.hat(schluessel):
+            continue
+        boxen = [s.get("lock") or {} for s in finder(w)
+                 if (s.get("lock") or {}).get("type") == "keybox"]
+        if not boxen:
+            continue
+        wert = next((p.welt.geheimnisse[b["geheimnis"]] for b in boxen
+                     if b.get("geheimnis") in p.welt.geheimnisse), None)
+        if wert is None and erfinden:
+            wert = str(int(hashlib.sha256(schluessel.encode()).hexdigest(), 16) % 900000 + 100000)
+        if wert is not None:
+            p.tresor.ablegen(schluessel, wert)
