@@ -1,0 +1,576 @@
+"""Echtmodus der Brücke: die Ticket-Pipeline (backend/, Paket `pipeline`) am Voice-Server. Owner: Session 2.
+
+Vertrag: backend/docs/INTEGRATION.md §2 (Hinweg, Rückweg, Tool-Ergebnis) und §5 (JSON). Eine Pipeline je Prozess.
+
+* Hinweg: `melden(ctx, verstanden, text)` liefert ein vorverstandenes Signal ein (Quelle `voice`, Rolle `gast`,
+  Reservierung und Wohnung aus dem CallContext). Kein Gemini-Aufruf im Gespräch: gebaut wird mit `KeineKI` und
+  `stufe2=False`.
+* Rückweg: nach jedem Aufruf spiegelt `Spiegel` Vorgänge und Tickets in den Fall-Speicher (app.cases.store, Vertrag
+  unverändert): Vorgang -> Fall, Ticket -> Aktion (einmal anlegen, danach nur ändern). Zurückgezogene Tickets bleiben
+  als `failed` mit Grund sichtbar.
+* Eine Uhr: vor jedem Aufruf wird die Pipeline auf die Voice-Uhr (app.sim.clock) vorgespult; sie läuft nie zurück.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import logging
+import os
+import re
+import threading
+from datetime import datetime
+from typing import Any, Callable
+
+from app import bruecke_json as bj
+from app.bruecke_beispiel import Fehler
+from app.cases import store as cases
+from app.context import CallContext
+from app.sim import clock
+
+log = logging.getLogger(__name__)
+
+# Rückweg (INTEGRATION.md §2.2)
+PRIORITAET = {"dringend": "urgent", "hoch": "high", "mittel": "medium", "niedrig": "low"}
+STATUS = {"offen": "planned", "wartet_freigabe": "planned", "wartet_beruhigung": "planned", "blockiert": "planned",
+          "ausgefuehrt": "done", "erledigt": "confirmed", "zurueckgezogen": "failed", "gescheitert": "failed"}
+JOB = {"auftrag", "termin", "frage", "lageranfrage", "rueckgabe", "teilkauf", "kauf"}
+SMS = {"nachricht", "angebot", "zahlungslink"}
+FREIGABE = {"erstattung", "entschaedigung", "hotel", "kredit", "storno_kulanz"}
+
+WEG_NAME = {"storno": "storno_angebot"}  # Pipeline -> Vertrag §5
+WEG_SATZ = {"reparatur_jetzt": "repair today", "reparatur_spaeter": "repair is planned",
+            "umzug": "a move to another free flat is offered", "storno_angebot": "an early check-out with refund is offered",
+            "entschaedigen": "the guest's own costs are reviewed for a refund", "extern": "the cause is outside the flat "
+            "(building or provider); we follow up"}
+TITEL = {"dusche_defekt": "Dusche defekt", "kein_warmwasser": "Kein Warmwasser", "keine_heizung": "Heizung aus",
+         "kein_strom": "Kein Strom", "kein_wc": "WC defekt", "kein_zugang": "Kein Zugang",
+         "therme_stoerung": "Therme gestört", "kein_internet": "Kein Internet", "geraet_defekt": "Gerät defekt",
+         "abfluss_verstopft": "Abfluss verstopft", "gasgeruch": "Gasgeruch", "wasserschaden": "Wasserschaden",
+         "schaden": "Schaden", "schimmel": "Schimmel", "unsauber": "Nicht sauber", "fehlt": "Etwas fehlt",
+         "rauchmelder": "Rauchmelder piept", "schloss_akku": "Batterie des Türschlosses leer",
+         "zugang_fehlgeschlagen": "Zugang fehlgeschlagen", "schaedlinge": "Schädlinge", "laerm": "Lärm"}
+_GEHEIM = re.compile(r"\{geheim:[^}]*\}")
+
+
+def _iso(t: datetime | None) -> str | None:
+    return t.isoformat() if t else None
+
+
+def _sauber(text: str | None) -> str | None:
+    """Platzhalter für Codes nie nach außen (die Codes selbst stehen ohnehin nie in der Pipeline)."""
+    return _GEHEIM.sub("[per SMS]", text) if text else text
+
+
+# ---------------------------------------------------------------------------------------------------- Pipeline bauen
+
+def pipeline_bauen() -> Any:
+    """Eine Pipeline auf dem Datenpaket des Voice-Agents, Start = Voice-Uhr. Wirft ImportError ohne Backend/Kern."""
+    from app.config import DATA_DIR
+    from pipeline import einstellungen, kern  # noqa: PLC0415  Backend ist optional
+    from pipeline.ki import KeineKI
+
+    os.environ["ARBIO_PACK_DIR"] = str(DATA_DIR)  # eine Welt: immer das Paket des Voice-Agents
+    return kern.bauen("paket", clock.now(), einstellungen=einstellungen.laden(), ki=KeineKI(), stufe2=False)
+
+
+# ---------------------------------------------------------------------------------------------------- Vorgang -> JSON
+
+def _weg_name(name: str | None) -> str | None:
+    return WEG_NAME.get(name, name) if name else None
+
+
+def _grund(t: Any, zeilen: list[Any], weg: Any) -> str:
+    """Grund eines Tickets: letzte Protokollzeile, die es nennt ('…, weil X'), sonst Detail oder Weg."""
+    schluessel = t.soll.schluessel
+    for z in reversed(zeilen):
+        if schluessel in z.text:
+            if " weil " in z.text:
+                return z.text.split(" weil ", 1)[1].strip()
+            if z.art in ("ZURÜCK", "GEGENZUG"):
+                return z.text
+            break
+    return t.soll.detail("grund") or (weg.grund if weg else "")
+
+
+def _ticket(t: Any, kinder: list[dict], zeilen: list[Any], v: Any, gesendet: dict[str, Any]) -> dict[str, Any]:
+    s = t.soll
+    fg = t.freigabe
+    out = {
+        "id": t.id, "abteilung": s.abteilung, "an": s.detail("an") or s.abteilung, "aktion": s.aktion,
+        "ergebnis": _sauber(s.ergebnis), "frist": _iso(s.frist), "status": t.status, "arbeitsstand": t.arbeitsstand,
+        "rueckbau": None if getattr(t, "rueckbau", "keiner") in ("keiner", "", None) else t.rueckbau,
+        "grund": _grund(t, zeilen, v.weg), "betrag_eur": s.betrag_eur,
+        "freigabe": ({"von": fg.von, "zeit": _iso(fg.zeit), "betrag_eur": fg.betrag, "umfang": fg.umfang}
+                     if fg else None),
+        "geaendert": t.letzte_art == "GEÄNDERT", "kinder": kinder,
+        # zusätzliche Felder (Vertrag erlaubt neue Felder)
+        "freigabe_bei": t.freigabe_bei, "betrag_offen": s.betrag_offen,
+    }
+    if s.aktion in SMS:
+        out["text"] = _sauber(s.detail("text")) or None
+        out["gesendet_um"] = _iso(gesendet.get(t.id))
+    return out
+
+
+def _baum(v: Any, zeilen: list[Any], gesendet: dict[str, Any]) -> list[dict[str, Any]]:
+    tickets = list(v.tickets.values())
+    kinder: dict[str | None, list[Any]] = {}
+    schluessel = {t.soll.schluessel for t in tickets}
+    for t in tickets:
+        eltern = t.soll.eltern if t.soll.eltern in schluessel else None
+        kinder.setdefault(eltern, []).append(t)
+
+    def knoten(t: Any) -> dict[str, Any]:
+        return _ticket(t, [knoten(k) for k in kinder.get(t.soll.schluessel, [])], zeilen, v, gesendet)
+
+    return [knoten(t) for t in kinder.get(None, [])]
+
+
+def _faktenblatt(fb: Any) -> list[str]:
+    if isinstance(fb, list):
+        return [str(x) for x in fb]
+    out = []
+    for k, wert in (fb or {}).items():
+        if isinstance(wert, list):
+            out += [f"{k}: {x}" if not isinstance(x, str) else x for x in wert[:5]]
+        elif wert:
+            out.append(f"{k}: {wert}")
+    return out
+
+
+def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = None) -> dict[str, Any]:
+    """Ein Pipeline-Vorgang in der Form von backend/docs/api-beispiel/vorgang.json."""
+    welt = p.welt
+    zeilen = [z for z in p.protokoll.zeilen if z.vorgang_id == v.id]
+    gesendet = {n["ticket"]: n.get("zeit") for msgs in getattr(p.aw, "gast_nachrichten", {}).values() for n in msgs}
+    wohnung = None
+    if v.wohnung_ids:
+        try:
+            w = welt.wohnung(v.wohnung_ids[0])
+            wohnung = {"id": w.id, "name": w.name, "haus": w.haus}
+        except KeyError:
+            wohnung = {"id": v.wohnung_ids[0], "name": None, "haus": v.haus_id}
+    elif v.haus_id:
+        wohnung = {"id": None, "name": None, "haus": v.haus_id}
+    d = v.dringlichkeit
+    res_id = (d.reservierung_id if d else None) or res_id
+    gast = None
+    if res_id:
+        try:
+            r = welt.reservierung(res_id)
+            gast = {"reservierung_id": r.id, "name": r.gast_name, "sprache": r.sprache}
+        except KeyError:
+            gast = {"reservierung_id": res_id, "name": None, "sprache": None}
+    wege = [e.wert for e in v.tagebuch if e.fakt == "weg"]
+    vorher = next((w for w in reversed(wege[:-1]) if w != (v.weg.name if v.weg else None)), None)
+    weg = None
+    if v.weg:
+        weg = {"aktuell": _weg_name(v.weg.name), "vorher": _weg_name(vorher), "grund": v.weg.grund,
+               "kostenkarte": [{"weg": _weg_name(k.name), "betrag_eur": round(sum(b for _, b in k.kosten), 2),
+                                "posten": ", ".join(t for t, _ in k.kosten), "entscheider": k.entscheider,
+                                "gewaehlt": k.name == v.weg.name} for k in v.karte]}
+    k = v.kette
+    tickets = _baum(v, zeilen, gesendet)
+    abgelehnt = {id(b) for _, b in v.widersprueche}
+    fb = p.finanzbuch
+    return {
+        "id": v.id,
+        "titel": titel or TITEL.get(v.symptom or "", (v.symptom or v.fallart).replace("_", " ").capitalize()),
+        "fallart": v.fallart, "objekt": getattr(v, "objekt", "wohnung"), "status": v.status,
+        "stufe": getattr(v, "stufe", 0), "runde": v.runde, "wohnung": wohnung, "gast": gast,
+        "dringlichkeit": ({"gast": d.gast, "reparatur": d.reparatur, "grund": _sauber(d.grund),
+                           "quelle": "lage" if v.wert("lage") else "regel"} if d else None),
+        "weg": weg,
+        "kette": ({"gast_bis": _iso(k.gast_bis), "luecke_tage": k.luecke_tage,
+                   "naechste_anreise": _iso(k.naechste_anreise), "anreise_gefaehrdet": k.gefaehrdet} if k else None),
+        "faktenblatt": _faktenblatt(getattr(v, "faktenblatt", [])),
+        "tickets": tickets,
+        "freigaben_offen": [{"ticket_id": t["id"], "betrag_eur": t["betrag_eur"], "wofuer": t["ergebnis"],
+                             "bei": t.get("freigabe_bei"), "seit": None, "grund": t["grund"]}
+                            for t in bj.alle_tickets(tickets) if t["status"] == "wartet_freigabe"],
+        "finanzen": {"zugesagt_eur": fb.zugesagt(v.id), "gebucht_eur": fb.gebucht(v.id),
+                     "buchungen": [{"zeit": _iso(b.zeit), "art": b.art, "betrag_eur": b.betrag, "ticket": b.ticket_id,
+                                    "bezug": b.bezug} for b in fb.alle() if b.vorgang_id == v.id]},
+        "tagebuch": [{"nr": e.nr, "zeit": _iso(e.gemeldet_um), "rolle": e.rolle, "absender": e.absender,
+                      "fakt": e.fakt, "wert": _sauber(e.wert), "bezug": e.bezug,
+                      "wirkung": "widerspruch" if id(e) in abgelehnt else "uebernommen"}
+                     for e in v.tagebuch if e.fakt not in ("lage", "lage_schluessel")],
+        "protokoll": [p.protokoll.als_text(z) for z in zeilen],
+        # zusätzlich
+        "eroeffnet_um": _iso(v.eroeffnet_um), "umfang": v.umfang, "ursache": v.ursache,
+    }
+
+
+# ---------------------------------------------------------------------------------------------------- Rückweg
+
+class Spiegel:
+    """Vorgang -> Fall, Ticket -> Aktion im Fall-Speicher. Idempotent: legt jedes nur einmal an."""
+
+    def __init__(self) -> None:
+        self.faelle: dict[int, str] = {}                       # vorgang_id -> case_id
+        self.fall_stand: dict[int, tuple] = {}                 # vorgang_id -> (priority, summary, team, status)
+        self.aktionen: dict[str, tuple[str, str, str, str | None]] = {}  # ticket -> (case, action, status, result)
+
+    def gespiegelt(self, case_id: str) -> bool:
+        return case_id in self.faelle.values()
+
+    def _fall(self, vd: dict[str, Any], ctx: CallContext | None) -> str:
+        vid = vd["id"]
+        if vid in self.faelle and cases.get_case(self.faelle[vid]):
+            return self.faelle[vid]
+        prio = PRIORITAET.get((vd.get("dringlichkeit") or {}).get("reparatur"), "medium")
+        summary = self._summary(vd)
+        team = self._team(vd)
+        if ctx is not None:  # ein offener Fall des Anrufs, der noch keinem Vorgang gehört, wird übernommen
+            for cid in ctx.case_ids:
+                c = cases.get_case(cid)
+                if c and c["status"] != "closed" and not self.gespiegelt(cid):
+                    self.faelle[vid] = cid
+                    cases.update_case(cid, priority=prio, summary=summary, team=team)
+                    self.fall_stand[vid] = (prio, summary, team, vd["status"])
+                    return cid
+        if ctx is None:
+            g = vd.get("gast") or {}
+            ctx = CallContext(channel="text", language=(g.get("sprache") or "de")[:2] or "de",
+                              call_id=f"pipeline-V{vid}")
+            ctx.reservation_id = g.get("reservierung_id")
+            ctx.unit_id = (vd.get("wohnung") or {}).get("id")
+            ctx.guest_name = g.get("name")
+        c = cases.create_case(ctx, vd["fallart"], prio, summary, team)
+        self.faelle[vid] = c["id"]
+        self.fall_stand[vid] = (prio, summary, team, vd["status"])
+        return c["id"]
+
+    @staticmethod
+    def _summary(vd: dict[str, Any]) -> str:
+        weg = (vd.get("weg") or {}).get("aktuell")
+        return f"{vd['titel']} · Weg: {weg}" if weg else vd["titel"]
+
+    @staticmethod
+    def _team(vd: dict[str, Any]) -> str:
+        """Führende Abteilung: die des ersten offenen Wurzel-Tickets, sonst die des ersten Tickets."""
+        wurzeln = vd.get("tickets") or []
+        offen = [t for t in wurzeln if t["status"] in bj.OFFEN]
+        return (offen or wurzeln or [{"abteilung": "gaestekommunikation"}])[0]["abteilung"]
+
+    @staticmethod
+    def _aktion(t: dict[str, Any], titel: str) -> tuple[str, str, str]:
+        if t["aktion"] in FREIGABE or t["status"] == "wartet_freigabe":
+            kind = "approval_request"
+        elif t["aktion"] in JOB:
+            kind = "job"
+        elif t["aktion"] in SMS:
+            kind = "sms"
+        else:
+            kind = "note"
+        target = t["abteilung"] if t["an"] in (None, "", t["abteilung"]) else f"{t['abteilung']}: {t['an']}"
+        text = t["ergebnis"] or t["aktion"]
+        if t.get("betrag_eur"):
+            text += f" · {t['betrag_eur']:.0f} €"
+        if t.get("frist"):
+            text += f" (bis {t['frist'][11:16]})"
+        return kind, target, f"{text} · {titel}"
+
+    def spiegeln(self, vorgaenge: list[dict[str, Any]], ctx_fuer: Callable[[int], CallContext | None]
+                 ) -> list[dict[str, Any]]:
+        """Gibt die Änderungen als Ereignisse für /strom zurück."""
+        ereignisse: list[dict[str, Any]] = []
+        for vd in vorgaenge:
+            vid = vd["id"]
+            neu_fall = vid not in self.faelle
+            cid = self._fall(vd, ctx_fuer(vid))
+            stand = (PRIORITAET.get((vd.get("dringlichkeit") or {}).get("reparatur"), "medium"), self._summary(vd),
+                     self._team(vd), vd["status"])
+            if not neu_fall and stand != self.fall_stand.get(vid):
+                alt = self.fall_stand.get(vid)
+                if alt is None or stand[:3] != alt[:3]:
+                    cases.update_case(cid, priority=stand[0], summary=stand[1], team=stand[2])
+                self.fall_stand[vid] = stand
+                ereignisse.append({"art": "vorgang", "vorgang_id": vid, "status": vd["status"]})
+            elif neu_fall:
+                ereignisse.append({"art": "vorgang", "vorgang_id": vid, "status": vd["status"]})
+            for t in bj.alle_tickets(vd.get("tickets") or []):
+                status = STATUS.get(t["status"], "planned")
+                result = f"zurückgezogen: {t['grund']}" if t["status"] == "zurueckgezogen" else None
+                bekannt = self.aktionen.get(t["id"])
+                if bekannt is None:
+                    kind, target, text = self._aktion(t, vd["titel"])
+                    a = cases.add_action(cid, kind, target, text, status, result)
+                    self.aktionen[t["id"]] = (cid, a["id"], status, result)
+                    ereignisse.append({"art": "ticket", "vorgang_id": vid, "ticket_id": t["id"], "status": t["status"],
+                                       "neu": True})
+                elif (status, result) != bekannt[2:]:
+                    cases.update_action(bekannt[0], bekannt[1], status=status, result=result)
+                    self.aktionen[t["id"]] = (bekannt[0], bekannt[1], status, result)
+                    ereignisse.append({"art": "ticket", "vorgang_id": vid, "ticket_id": t["id"], "status": t["status"]})
+                if t["status"] == "wartet_freigabe" and (bekannt is None or bekannt[2] != status):
+                    ereignisse.append({"art": "freigabe", "vorgang_id": vid, "ticket_id": t["id"]})
+            if vd["status"] == "erledigt":
+                c = cases.get_case(cid)
+                if c and c["status"] != "closed":
+                    cases.close_case(cid, fix_confirmed=True, guest_confirmed=True)
+        return ereignisse
+
+
+# ---------------------------------------------------------------------------------------------------- Quelle
+
+class Echt:
+    """Quelle für den Router (gleiche Methoden wie `Beispiel`) und Hinweg für die Tools."""
+
+    modus = "echt"
+
+    def __init__(self, p: Any = None, fabrik: Callable[[], Any] = pipeline_bauen):
+        self._fabrik = fabrik
+        self.lock = threading.RLock()
+        self.p = p if p is not None else fabrik()
+        self._neu_anfangen()
+
+    def _neu_anfangen(self) -> None:
+        self.spiegel = Spiegel()
+        self.titel: dict[int, str] = {}           # Vorgang -> Titel aus dem ersten Voice-Bericht
+        self.res: dict[int, str] = {}             # Vorgang -> Reservierung des Anrufs
+        self.ctx: dict[int, CallContext] = {}     # Vorgang -> Anruf, der ihn eröffnet hat
+        self.anrufe: dict[str, list[int]] = {}    # call_id -> Vorgänge
+        self._n = 0
+
+    # ------------------------------------------------------------------ Uhr
+
+    def jetzt(self) -> datetime:
+        return self.p.uhr.jetzt()
+
+    def _uhr_nachziehen(self) -> list[Any]:
+        """Pipeline auf die Voice-Uhr vorspulen (nie zurück). Gibt die neuen Zeilen zurück."""
+        jetzt = clock.now()
+        if jetzt > self.p.uhr.jetzt():
+            return list(self.p.vorspulen(jetzt) or [])
+        return []
+
+    # ------------------------------------------------------------------ lesen
+
+    def _dicts(self) -> list[dict[str, Any]]:
+        return [vorgang_dict(v, self.p, self.titel.get(vid), self.res.get(vid)) for vid, v in self.p.vorgaenge.items()]
+
+    def vorgaenge(self) -> list[dict[str, Any]]:
+        with self.lock:
+            return [bj.listeneintrag(d) for d in self._dicts()]
+
+    def vorgang(self, vid: int) -> dict[str, Any]:
+        with self.lock:
+            v = self.p.vorgaenge.get(vid)
+            if v is None:
+                raise Fehler(f"Vorgang {vid} gibt es nicht", 404)
+            return vorgang_dict(v, self.p, self.titel.get(vid), self.res.get(vid))
+
+    def abteilung(self, name: str) -> list[dict[str, Any]]:
+        with self.lock:
+            return bj.abteilung(self._dicts(), name)
+
+    def gast(self, reservierung_id: str) -> dict[str, Any]:
+        with self.lock:
+            return bj.gast(self._dicts(), reservierung_id)
+
+    def finanzen(self) -> dict[str, Any]:
+        with self.lock:
+            return bj.finanzen(self._dicts())
+
+    def lager(self) -> dict[str, Any]:
+        with self.lock:
+            bewegungen = []
+            for b in self.p.lager.bewegungen():
+                m = re.match(r"V(\d+)/", b.get("ticket_id") or "")
+                bewegungen.append({"zeit": _iso(b.get("zeit")), "art": b.get("art"), "teil": b.get("teil"),
+                                   "menge": b.get("menge"), "ticket": b.get("ticket_id"),
+                                   "vorgang_id": int(m.group(1)) if m else None})
+            return {"bestand": self.p.lager.bestaende(), "bewegungen": bewegungen}
+
+    def waechter(self) -> list[dict[str, Any]]:
+        with self.lock:
+            funde = getattr(self.p, "waechter_funde", None)
+            return list(funde() if callable(funde) else funde or [])
+
+    def protokoll(self, seit: int = 0) -> dict[str, Any]:
+        with self.lock:
+            zeilen = [{"nr": z.nr, "zeit": f"{z.zeit:%H:%M}", "art": z.art, "text": _sauber(z.text),
+                       "vorgang_id": z.vorgang_id, "zeitpunkt": _iso(z.zeit)} for z in self.p.protokoll.zeilen]
+            return bj.protokoll(zeilen, seit)
+
+    # ------------------------------------------------------------------ Rückweg + Ereignisse
+
+    def _nach(self, zeilen: list[Any]) -> list[dict[str, Any]]:
+        ereignisse = self.spiegel.spiegeln(self._dicts(), self.ctx.get)
+        ereignisse += [{"art": "protokoll", "vorgang_id": z.vorgang_id, "nr": z.nr} for z in zeilen]
+        return ereignisse
+
+    @staticmethod
+    def _zeilen_json(zeilen: list[Any]) -> list[dict[str, Any]]:
+        return [{"nr": z.nr, "zeit": f"{z.zeit:%H:%M}", "art": z.art, "text": _sauber(z.text),
+                 "vorgang_id": z.vorgang_id} for z in zeilen]
+
+    def spiegeln(self) -> list[dict[str, Any]]:
+        with self.lock:
+            return self._nach([])
+
+    # ------------------------------------------------------------------ Hinweg (Tools)
+
+    def melden(self, ctx: CallContext, verstanden: dict[str, Any], text: str,
+               ereignisse_senden: Callable[[list[dict]], None] | None = None) -> dict[str, Any]:
+        """Vorverstandenes Signal aus einem Tool einliefern, spiegeln, Ergebnis für den Agenten liefern."""
+        from pipeline import eingang  # noqa: PLC0415
+
+        with self.lock:
+            zeilen = self._uhr_nachziehen()
+            self._n += 1
+            zeit = max(clock.now(), self.p.uhr.jetzt())
+            sig = eingang.nachricht(zeit, "gast", ctx.guest_name or "Gast", text, self.p.welt,
+                                    wohnung=ctx.unit_id, reservierung=ctx.reservation_id,
+                                    vorgang=verstanden.pop("_vorgang", None), verstanden=verstanden, quelle="voice")
+            sig = dataclasses.replace(sig, id=f"voice-{ctx.call_id}-{self._n}")
+            neu = list(self.p.einliefern(sig) or [])
+            zeilen += neu
+            vids = []
+            for z in neu:
+                if z.vorgang_id is not None and z.vorgang_id not in vids:
+                    vids.append(z.vorgang_id)
+            for vid in vids:
+                self.ctx.setdefault(vid, ctx)
+                if ctx.reservation_id:
+                    self.res.setdefault(vid, ctx.reservation_id)
+                self.titel.setdefault(vid, text.split(". ")[0][:80])
+                if vid not in self.anrufe.setdefault(ctx.call_id, []):
+                    self.anrufe[ctx.call_id].append(vid)
+            ereignisse = self._nach(zeilen)
+            if ereignisse_senden:
+                ereignisse_senden(ereignisse)
+            haupt = vids[0] if vids else None
+            if haupt is None:
+                return {"abgebildet": False}
+            vd = vorgang_dict(self.p.vorgaenge[haupt], self.p, self.titel.get(haupt), self.res.get(haupt))
+            offen = [t for t in bj.alle_tickets(vd["tickets"]) if t["status"] in bj.OFFEN]
+            return {"abgebildet": bool(offen), "vorgang_id": haupt, "case_id": self.spiegel.faelle.get(haupt),
+                    **antwort(vd)}
+
+    def vorgaenge_des_anrufs(self, call_id: str) -> list[int]:
+        return list(self.anrufe.get(call_id, []))
+
+    def offen(self, vid: int) -> bool:
+        with self.lock:
+            v = self.p.vorgaenge.get(vid)
+            return bool(v) and v.status != "erledigt"
+
+    # ------------------------------------------------------------------ Router: ändern
+
+    def _ein(self, sig: Any) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        zeilen = self._uhr_nachziehen()
+        neu = list(self.p.einliefern(sig) or [])
+        zeilen += neu
+        vids = sorted({z.vorgang_id for z in neu if z.vorgang_id is not None})
+        return {"ok": True, "zeilen": self._zeilen_json(zeilen), "vorgang_ids": vids}, self._nach(zeilen)
+
+    def signal(self, body: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        from pipeline import eingang  # noqa: PLC0415
+
+        fehlt = [k for k in ("quelle", "absender", "rolle") if not body.get(k)]
+        if fehlt:
+            raise Fehler("Felder fehlen: " + ", ".join(fehlt))
+        with self.lock:
+            zeit = max(clock.now(), self.p.uhr.jetzt())
+            if body.get("kalender"):
+                k = dict(body["kalender"])
+                sig = eingang.kalender(zeit, k.pop("art", "buchung"), **k)
+            elif body.get("scan"):
+                raise Fehler("Scan bitte als Datei-Signal über die Konsole einliefern (noch nicht über HTTP)")
+            else:
+                sig = eingang.nachricht(zeit, body["rolle"], body["absender"], body.get("text") or "", self.p.welt,
+                                        wohnung=body.get("wohnung_id"), reservierung=body.get("reservierung_id"),
+                                        vorgang=body.get("vorgang_id"), verstanden=body.get("verstanden"),
+                                        quelle=body["quelle"])
+            return self._ein(sig)
+
+    def ticket(self, aktion: str, body: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        tid = str(body.get("id") or "").strip()
+        if not tid:
+            raise Fehler("Feld id fehlt")
+        absender = body.get("absender") or "Oberfläche"
+        with self.lock:
+            if not any(t.id == tid for v in self.p.vorgaenge.values() for t in v.tickets.values()):
+                raise Fehler(f"Ticket {tid} gibt es nicht", 404)
+            zeilen = self._uhr_nachziehen()
+            if aktion == "erledigt":
+                neu = self.p.erledigt(tid, body.get("text") or "", absender)
+            elif aktion == "freigeben":
+                try:
+                    neu = self.p.freigeben(tid, absender, betrag=body.get("betrag_eur"))
+                except TypeError:  # Kern vor Fassung 4 kennt `betrag` noch nicht
+                    neu = self.p.freigeben(tid, absender)
+            elif aktion == "ablehnen":
+                neu = self.p.ablehnen(tid, body.get("text") or "abgelehnt", absender)
+            else:
+                raise Fehler(f"unbekannte Aktion {aktion}", 404)
+            zeilen += list(neu or [])
+            return {"ok": True, "zeilen": self._zeilen_json(zeilen)}, self._nach(zeilen)
+
+    def fakt(self, body: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        from pipeline import eingang  # noqa: PLC0415
+
+        fehlt = [k for k in ("vorgang_id", "fakt", "wert", "rolle", "absender") if body.get(k) in (None, "")]
+        if fehlt:
+            raise Fehler("Felder fehlen: " + ", ".join(fehlt))
+        with self.lock:
+            if int(body["vorgang_id"]) not in self.p.vorgaenge:
+                raise Fehler(f"Vorgang {body['vorgang_id']} gibt es nicht", 404)
+            zeit = max(clock.now(), self.p.uhr.jetzt())
+            sig = eingang.fakt(zeit, int(body["vorgang_id"]), body["fakt"], str(body["wert"]), body["rolle"],
+                               body["absender"], body.get("bezug") or "", body.get("gilt_ab"))
+            return self._ein(sig)
+
+    def uhr(self, body: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        with self.lock:
+            if body.get("auf"):
+                try:
+                    ziel = datetime.fromisoformat(str(body["auf"]))
+                except ValueError as e:
+                    raise Fehler(f"auf ist keine ISO-Zeit: {e}") from e
+                if ziel.tzinfo is None:
+                    ziel = ziel.replace(tzinfo=clock.TZ)
+            elif body.get("plus_minuten") is not None:
+                from datetime import timedelta  # noqa: PLC0415
+
+                ziel = max(clock.now(), self.p.uhr.jetzt()) + timedelta(minutes=float(body["plus_minuten"]))
+            else:
+                raise Fehler("plus_minuten oder auf angeben")
+            if ziel < self.p.uhr.jetzt():
+                raise Fehler("Die Uhr läuft nicht zurück")
+            clock.start_at(ziel)  # eine Uhr: erst die Voice-Uhr, dann die Pipeline
+            zeilen = list(self.p.vorspulen(ziel) or [])
+            return ({"ok": True, "jetzt": _iso(self.p.uhr.jetzt()), "zeilen": self._zeilen_json(zeilen)},
+                    self._nach(zeilen))
+
+    def zuruecksetzen(self) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        with self.lock:
+            clock.start_at(os.environ.get("SIM_NOW_START") or os.environ.get("SIM_NOW") or clock.now().isoformat())
+            self.p = self._fabrik()
+            self._neu_anfangen()
+            cases.reset(transcripts=False)
+            return {"ok": True, "jetzt": _iso(self.p.uhr.jetzt())}, [{"art": "vorgang", "vorgang_id": None}]
+
+
+# ---------------------------------------------------------------------------------------------------- Tool-Ergebnis
+
+def antwort(vd: dict[str, Any]) -> dict[str, Any]:
+    """Was der Agent dem Gast sagt (INTEGRATION.md §2.3): Weg, nächster Schritt, Uhrzeit. Nie: Fall/Auftrag/Ticket."""
+    weg = (vd.get("weg") or {}).get("aktuell")
+    tickets = list(bj.alle_tickets(vd.get("tickets") or []))
+    nachrichten = [t for t in tickets if t["aktion"] in SMS and t["status"] != "zurueckgezogen"]
+    schritt = (nachrichten[-1].get("text") or nachrichten[-1]["ergebnis"]) if nachrichten else None
+    fristen = sorted(t["frist"] for t in tickets
+                     if t.get("frist") and t["status"] in bj.OFFEN and t["aktion"] in JOB)
+    bis = None
+    if fristen:
+        f = datetime.fromisoformat(fristen[0])
+        bis = f"{f:%H:%M}" if f.date() == clock.now().date() else f"{f:%d.%m. %H:%M}"
+    plan = WEG_SATZ.get(weg or "", "a colleague takes care of it")
+    say = f"Tell the guest in their language what happens next: {plan}"
+    if bis:
+        say += f", follow-up by {bis}"
+    say += ". Do not mention internal cases, tickets or jobs."
+    return {"plan": {"weg": weg, "naechster_schritt": schritt, "bis": bis}, "say": say}

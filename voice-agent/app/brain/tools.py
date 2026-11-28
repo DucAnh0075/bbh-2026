@@ -31,6 +31,7 @@ import re
 from datetime import date, timedelta
 from typing import Any, Awaitable, Callable
 
+from app import bruecke  # Ticket-Pipeline (PIPELINE=an|aus, Standard aus = alter Weg)
 from app.arbio import store
 from app.arbio.state import STATE
 from app.cases import notify
@@ -880,6 +881,12 @@ def _create_job(ctx: CallContext, kind: str, title: str, priority: str, details:
                          "scheduledDate": due[:10], "scheduledTime": due[11:16], "priority": priority,
                          "assignees": [assignee] if assignee else [], "notes": details or None},
                         source=f"create_job {ctx.call_id}")
+    # PIPELINE=an: the pipeline turns the report into department tickets; they show up on the call's case (mirror).
+    plan = bruecke.auftrag(ctx, kind, title, priority, details, trade)
+    if plan is not None:
+        return {"job_id": job["jobId"], "title": title, "assigned_to": assignee, "role": role,
+                "due": (plan["plan"].get("bis") or due), "case_id": plan.get("case_id"), "plan": plan["plan"],
+                "say": plan["say"]}
     case = _act(ctx, "job", f"{role}: {assignee}", f"{title} (priority {priority}, due {due[:16]}). {details}",
                 "planned", type_=kind, priority=priority)
     return {"job_id": job["jobId"], "title": title, "assigned_to": assignee, "role": role, "due": due,
@@ -891,7 +898,7 @@ async def create_job(args: dict, ctx: CallContext) -> dict:
         return err
     out = _create_job(ctx, args.get("kind") or "repair", args.get("title") or "Repair",
                       args.get("priority") or "medium", args.get("details") or "", args.get("trade"))
-    if isinstance(out, dict) and "error" not in out:
+    if isinstance(out, dict) and "error" not in out and "say" not in out:
         out["say"] = ("Tell the guest a colleague takes care of it. Do not promise a time of day; any visit during "
                       "the stay is announced to the guest first, and nobody comes in if they say no.")
     return out
@@ -984,7 +991,8 @@ async def handle_emergency(args: dict, ctx: CallContext) -> dict:
                                       script=f"Emergency in the building of {flat}: {what}.",
                                       person_name=(bm or {}).get("name"), case_id=case["id"], language="de")
         calls.append({"who": (bm or {}).get("name") or "building management", "reply": res.get("reply")})
-    if uid:
+    plan = bruecke.notfall(ctx, args) if uid else None  # PIPELINE=an: Vorgang with danger flag in the pipeline
+    if uid and plan is None:
         _create_job(ctx, "repair", f"Emergency repair: {store._clip(what, 60)}", "urgent", what, trade)
     pm = store.responsible(uid, "property_management") if uid else None
     await notify.send_sms(to=None, text=f"FYI emergency in {flat}: {what}. Handled by the AI agent, technician "
@@ -995,6 +1003,8 @@ async def handle_emergency(args: dict, ctx: CallContext) -> dict:
         "say": "Tell the guest who is coming and when (only times from the replies). Give practical safety tips "
                "(keep away from sockets and lights near water, catch the water, move valuables). Ask whether the "
                "flat is still usable; if not, check_availability and offer relocate_guest. Stay on the line."}
+    if plan is not None:
+        out["plan"] = plan["plan"]
     if args.get("danger_to_life"):
         out["say_first"] = _t(ctx, "Bitte rufen Sie sofort den Notruf 112 und verlassen Sie die Wohnung.",
                               "Please call 112 now and leave the flat.")
@@ -1087,14 +1097,17 @@ async def confirm_resolution(args: dict, ctx: CallContext) -> dict:
     summary = args.get("summary") or ""
     if not ctx.case_ids:
         _act(ctx, "note", "call", f"Call summary: {summary}")
+    bruecke.abschluss(ctx, fix, guest, summary)  # PIPELINE=an: the guest's confirmation goes to the pipeline
     out = []
     for cid in list(ctx.case_ids):
         if not cases.get_case(cid):
             continue
         cases.add_action(cid, "note", "call", f"Call summary: {summary}")
         open_jobs = [a for a in cases.get_case(cid)["actions"] if a["kind"] == "job" and a["status"] == "planned"]
-        # The fix is only confirmed by whoever does the job (AI_POLICY), not by the call itself.
-        c = cases.close_case(cid, fix_confirmed=fix and not open_jobs, guest_confirmed=guest)
+        # The fix is only confirmed by whoever does the job (AI_POLICY), not by the call itself. A case that mirrors a
+        # pipeline Vorgang is closed by the pipeline when the Vorgang is done.
+        mirrored = bruecke.gespiegelt(cid)
+        c = cases.close_case(cid, fix_confirmed=fix and not open_jobs and not mirrored, guest_confirmed=guest)
         out.append({"case_id": cid, "status": c["status"], "open_jobs": len(open_jobs)})
     still_open = [c for c in out if c["status"] != "closed"]
     res: dict[str, Any] = {"cases": out, "note": (

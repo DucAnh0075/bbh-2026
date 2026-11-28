@@ -58,9 +58,30 @@ def beispiel() -> Beispiel:
         return _BEISPIEL
 
 
+_ECHT: Any | None = None
+_ECHT_FEHLER: str | None = None
+
+
 def echt() -> Any | None:
-    """Die echte Pipeline-Quelle, oder None (Backend nicht installiert / noch nicht verdrahtet)."""
-    return None
+    """Die echte Pipeline-Quelle (eine je Prozess), oder None, wenn das Backend fehlt oder nicht startet."""
+    global _ECHT, _ECHT_FEHLER
+    with _QUELLE_LOCK:
+        if _ECHT is None and _ECHT_FEHLER is None:
+            try:
+                from app.bruecke_echt import Echt
+
+                _ECHT = Echt()
+            except Exception as e:  # noqa: BLE001  ohne Backend bleibt der Beispielmodus, die Tools arbeiten wie bisher
+                _ECHT_FEHLER = f"{type(e).__name__}: {e}"
+                log.warning("Pipeline nicht verfügbar, Beispielmodus/alter Weg: %s", _ECHT_FEHLER)
+        return _ECHT
+
+
+def setze_echt(quelle_: Any | None) -> None:
+    """Tests und Neustart: eine (Attrappen-)Quelle einsetzen oder mit None neu bauen lassen."""
+    global _ECHT, _ECHT_FEHLER
+    with _QUELLE_LOCK:
+        _ECHT, _ECHT_FEHLER = quelle_, None
 
 
 def quelle() -> Any:
@@ -199,7 +220,7 @@ async def _body(request: Request) -> dict[str, Any]:
 def api_status() -> JSONResponse:
     q = quelle()
     return _json({"modus": q.modus, "jetzt": q.jetzt().isoformat(), "pipeline_schalter": "an" if an() else "aus",
-                  "vertrag": "backend/docs/INTEGRATION.md §5"})
+                  "fehler_echt": _ECHT_FEHLER, "vertrag": "backend/docs/INTEGRATION.md §5"})
 
 
 @router.get("/vorgaenge")
@@ -281,3 +302,134 @@ async def api_uhr(request: Request) -> JSONResponse:
 @router.post("/zuruecksetzen")
 async def api_zuruecksetzen(request: Request) -> JSONResponse:
     return _aendern(lambda: quelle().zuruecksetzen())
+
+
+# ---------------------------------------------------------------------------------------------------- Hinweg (Tools)
+#
+# Die Tools in app/brain/tools.py rufen diese Funktionen. Sie geben None zurück, wenn die Brücke nicht aktiv ist
+# (PIPELINE=aus, kein Backend) oder das Anliegen in der Pipeline (noch) nicht abbildbar ist: dann nimmt das Tool den
+# alten Weg, nichts geht verloren. Ein Fehler der Brücke bricht nie ein Tool ab.
+
+import importlib.util  # noqa: E402
+import re  # noqa: E402
+
+# Job-Art des Tools -> Fallart. key_return / deliver_item sind (vor Fassung 4) nicht abbildbar: alter Weg.
+JOB_FALLART = {"repair": "defekt", "battery": "defekt", "replace_item": "defekt", "extra_cleaning": "nicht_sauber"}
+
+# Stichworte -> Symptom (Vertrag V2/V9). Reihenfolge zählt: Akku vor Schloss, Rauchmelder vor Gerät.
+SYMPTOM_WORTE: list[tuple[str, str, str]] = [
+    (r"rauch|smoke|melder|detector", "rauchmelder", "geraet_defekt"),
+    (r"batter|akku", "schloss_akku", "geraet_defekt"),
+    (r"dusche|shower", "dusche_defekt", "geraet_defekt"),
+    (r"warm ?wasser|hot water", "kein_warmwasser", "kein_warmwasser"),
+    (r"therme|gas boiler|boiler", "therme_stoerung", "therme_stoerung"),
+    (r"heiz|heating|radiator", "keine_heizung", "keine_heizung"),
+    (r"gasgeruch|gas smell|smell of gas", "gasgeruch", "gasgeruch"),
+    (r"leck|leak|wasserschaden|flood|water from|wasser von", "wasserschaden", "wasserschaden"),
+    (r"strom|power|electric|sicherung|fuse", "kein_strom", "kein_strom"),
+    (r"\bwc\b|toilet|toilette|klo", "kein_wc", "kein_wc"),
+    (r"internet|wifi|wi-fi|wlan|router", "kein_internet", "kein_internet"),
+    (r"schimmel|mould|mold", "schimmel", "schimmel"),
+    (r"abfluss|drain|clog|verstopf", "abfluss_verstopft", "abfluss_verstopft"),
+    (r"schloss|lock|keypad|tür|door", "kein_zugang", "kein_zugang"),
+]
+TRADE_SYMPTOM = {"plumbing": "wasserschaden", "electric": "kein_strom", "heating": "keine_heizung",
+                 "locksmith": "kein_zugang"}
+
+
+def aktiv() -> Any | None:
+    """Die echte Quelle, wenn PIPELINE=an und das Backend läuft; sonst None (alter Weg)."""
+    return echt() if an() else None
+
+
+def _symptome() -> set[str]:
+    try:
+        from pipeline.modell import SYMPTOME
+
+        return set(SYMPTOME)
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def symptom_aus(text: str, ersatz: str = "geraet_defekt") -> str:
+    """Symptom aus dem Text eines Tools; F4-Symptome nur, wenn das Backend sie schon kennt."""
+    bekannt = _symptome()
+    for muster, symptom, rueckfall in SYMPTOM_WORTE:
+        if re.search(muster, text, re.I):
+            return symptom if symptom in bekannt or not bekannt else rueckfall
+    return ersatz
+
+
+def _workflow_da(fallart: str) -> bool:
+    try:
+        return importlib.util.find_spec(f"pipeline.workflows.{fallart}") is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def _sicher(fn: Callable[[], Any]) -> Any | None:
+    try:
+        return fn()
+    except Exception:  # noqa: BLE001  die Brücke darf ein Gespräch nie stören
+        log.exception("Brücke: Hinweg fehlgeschlagen, alter Weg")
+        return None
+
+
+def _melden(ctx: Any, verstanden: dict[str, Any], text: str) -> dict[str, Any] | None:
+    e = aktiv()
+    if e is None:
+        return None
+    r = _sicher(lambda: e.melden(ctx, verstanden, text, HUB.senden))
+    return r if r and r.get("abgebildet") else None
+
+
+def auftrag(ctx: Any, kind: str, title: str, priority: str, details: str = "",
+            trade: str | None = None) -> dict[str, Any] | None:
+    """_create_job -> vorverstandenes Signal (Defekt oder Nicht sauber)."""
+    fallart = JOB_FALLART.get(kind)
+    if aktiv() is None or fallart is None or not _workflow_da(fallart):
+        return None
+    text = f"{title}. {details}".strip(". ").strip()
+    verstanden = {"fallart": fallart, "symptom": symptom_aus(f"{title} {details}"),
+                  "meldungen": [["defekt", "ja"]], "merkmale": ["notfall"] if priority == "urgent" else []}
+    if fallart == "nicht_sauber":
+        verstanden["symptom"] = "unsauber"
+    return _melden(ctx, verstanden, text)
+
+
+def notfall(ctx: Any, args: dict[str, Any]) -> dict[str, Any] | None:
+    """handle_emergency -> Defekt (oder Haus-Vorgang, sobald es den Workflow gibt), Gefahr bei Lebensgefahr."""
+    if aktiv() is None:
+        return None
+    what = args.get("what") or "emergency"
+    trade = args.get("trade") or "other"
+    symptom = symptom_aus(what, TRADE_SYMPTOM.get(trade, "geraet_defekt"))
+    gebaeude = bool(args.get("building_wide")) and _workflow_da("gebaeude")
+    meldungen = [["defekt", "ja"]] + ([["gefahr", "ja"]] if args.get("danger_to_life") else [])
+    verstanden = {"fallart": "gebaeude" if gebaeude else "defekt", "symptom": symptom, "meldungen": meldungen,
+                  "merkmale": ["notfall"]}
+    return _melden(ctx, verstanden, what)
+
+
+def abschluss(ctx: Any, fix_confirmed: bool, guest_confirmed: bool, summary: str) -> None:
+    """confirm_resolution: nur wenn Gast und Lösung bestätigt sind und kein Auftrag mehr offen ist, meldet der Gast
+    `defekt=nein`. Sonst entscheidet die Pipeline (Handwerker bestätigt den Nachweis)."""
+    e = aktiv()
+    if e is None or not (fix_confirmed and guest_confirmed):
+        return
+    for vid in e.vorgaenge_des_anrufs(ctx.call_id):
+        vd = _sicher(lambda: e.vorgang(vid))
+        if not vd or vd["status"] == "erledigt":
+            continue
+        from app import bruecke_json as bj
+
+        if any(t["aktion"] == "auftrag" and t["status"] in bj.OFFEN for t in bj.alle_tickets(vd["tickets"])):
+            continue
+        _sicher(lambda: e.melden(ctx, {"fallart": vd["fallart"], "symptom": None, "meldungen": [["defekt", "nein"]],
+                                       "_vorgang": vid}, f"Guest confirms it works: {summary}", HUB.senden))
+
+
+def gespiegelt(case_id: str) -> bool:
+    """True, wenn der Fall einen Pipeline-Vorgang spiegelt (dann schließt ihn die Pipeline, nicht das Tool)."""
+    e = aktiv()
+    return bool(e) and e.spiegel.gespiegelt(case_id)
