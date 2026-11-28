@@ -85,11 +85,22 @@ class _Leer(dict):
         return ""
 
 
-def text(code: str, sprache: str, **werte) -> str:
+def vorlage(code: str, sprache: str, /, **werte) -> str:
     """Vorlage `code` in `sprache` (sonst Englisch); fehlende Platzhalter werden leer (R31)."""
-    vorlage = VORLAGEN[code]
-    roh = vorlage["de"] if sprache == "de" else vorlage["en"]
+    eintrag = VORLAGEN[code]
+    roh = eintrag["de"] if sprache == "de" else eintrag["en"]
     return roh.format_map(_Leer({n: "" if w is None else w for n, w in werte.items()}))
+
+
+def text(code: str, sprache: str, /, **werte) -> str:
+    """Gasttext. Mit `ki=` (Stufe 4, Spec §32) formuliert die KI in der Sprache des Gastes;
+    ohne KI, bei Fehler oder ungültigem Text gilt die Vorlage."""
+    ki = werte.pop("ki", None)
+    if ki is None:
+        return vorlage(code, sprache, **werte)
+    from pipeline.formulieren import formulieren
+
+    return formulieren(code, sprache, werte, ki)
 
 
 def _version(stand: dict) -> str:
@@ -99,7 +110,8 @@ def _version(stand: dict) -> str:
 def ticket(v, res: Reservierung, code: str, frist: datetime | None,
            stand: dict | None = None, *, welt=None, **werte) -> SollTicket:
     """Nachricht an den Gast. Mit `stand` bekommt der Schlüssel eine Version (R36);
-    mit `welt` werden die Namen von Wohnung und Ausweich eingesetzt (R31)."""
+    mit `welt` werden die Namen von Wohnung und Ausweich eingesetzt (R31);
+    `ki=` in `werte` lässt Stufe 4 formulieren (T40), Schlüssel und Version bleiben gleich."""
     if welt is not None:
         werte.setdefault("wohnung", welt.wohnung(res.wohnung_id).name)
         ausweich = v.dringlichkeit.ausweich_id if v.dringlichkeit else None

@@ -1,4 +1,5 @@
-"""Gemini für Stufe 0 (Verstehen) und Stufe 2 (Lage), mit Aufzeichnung (Spec §3.2, §5.1, §9, §10, §11).
+"""Gemini für Stufe 0 (Verstehen), 2 (Lage), 4 (Formulieren) und 5 (Abgleich), mit Aufzeichnung
+(Spec §3.2, §5.1, §9, §10, §11, §21, §32, §33).
 
 Jede Antwort wird gespeichert und wieder abgespielt. Läufe auf dem privaten Paket
 schreiben nur nach `ARBIO_PRIVAT_DIR`, nie ins Repo. Jeder Freitext an Gemini
@@ -6,6 +7,7 @@ läuft durch den Zahlenschutz. `google.genai` wird erst beim Live-Aufruf geladen
 """
 import hashlib
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -14,13 +16,24 @@ from pipeline.dringlichkeit import STUFEN
 from pipeline.einstellungen import REPO, TZ, Einstellungen
 from pipeline.ki import AufzeichnungFehlt, KIFehler
 from pipeline.modell import (
-    Begruendung, Lagebeurteilung, Meldung, Problem, Signal, UngeeigneterAusweich, Verstaendnis,
+    Anliegen, Begruendung, Behauptung, Lagebeurteilung, Meldung, Problem, Signal, UngeeigneterAusweich,
+    Verstaendnis, Zusage,
 )
 from pipeline.protokoll import zahlenschutz
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
-MERKMALE: list[str] = ["gesundheit", "aerger", "bewertung", "ablehnung", "kind", "notfall"]
+MERKMALE: list[str] = ["gesundheit", "aerger", "bewertung", "ablehnung", "kind", "notfall",
+                       "widerspricht_auskunft"]
+# V8 (Fassung 4): feste Werte, mit "" für „nichts davon“ wo nötig
+ZUSAGE_ARTEN: list[str] = ("spaet_checkout frueh_checkin rueckmeldung entschaedigung_pruefen rueckruf "
+                           "spaete_anreise_ok sonstiges").split()
+BEHAUPTUNG_QUELLEN: list[str] = ["auto_reply", "team", "inserat"]
+BEHAUPTUNG_AUSSAGEN: list[str] = "vorhanden funktioniert nicht_vorhanden erlaubt verboten auf_anfrage".split()
+ANLIEGEN_ARTEN: list[str] = ("gegenstand parken gepaeck spaet_checkout frueh_checkin verlaengerung haustier "
+                             "storno entschaedigung umzug hotel waesche").split()
+GILT_EBENEN: list[str] = ["", "haus", "anlage", "plz", "wohnung"]
+GILT_ARTEN: list[str] = ["", "code_wechsel", "stoerung", "wartung", "regel"]
 SICHERHEIT: list[str] = ["hoch", "mittel", "niedrig"]
 _SYMPTOM_ENUM: list[str] = [""] + list(ki_kontext.SYMPTOME)
 
@@ -34,6 +47,12 @@ _MELDUNG = {
         "bezug": {"type": "string"},
     },
 }
+
+def _objekt(properties: dict) -> dict:
+    """Flaches Objekt: alle Felder Pflicht, keine weiteren (Gemini-Schema ohne `$ref`)."""
+    return {"type": "object", "additionalProperties": False, "required": list(properties),
+            "properties": properties}
+
 
 SCHEMA_VERSTEHEN: dict = {
     "type": "object",
@@ -63,8 +82,53 @@ SCHEMA_VERSTEHEN: dict = {
                 },
             },
         },
+        # V8 / Spec §19, §20, §22, §26 (Fassung 4)
+        "zusagen": {"type": "array", "items": _objekt({
+            "art": {"type": "string", "enum": ZUSAGE_ARTEN},
+            "wert": {"type": "string"},
+            "faellig": {"type": "string"},          # ISO-Zeit oder ""
+            "abteilung": {"type": "string"},
+        })},
+        "behauptungen": {"type": "array", "items": _objekt({
+            "quelle": {"type": "string", "enum": BEHAUPTUNG_QUELLEN},
+            "gegenstand": {"type": "string"},       # Ausstattungsname aus dem Kontext oder Thema
+            "aussage": {"type": "string", "enum": BEHAUPTUNG_AUSSAGEN},
+            "zitat": {"type": "string"},
+        })},
+        "anliegen": {"type": "array", "items": _objekt({
+            "art": {"type": "string", "enum": ANLIEGEN_ARTEN},
+            "gegenstand": {"type": "string"},
+            "wert": {"type": "string"},
+        })},
+        "gilt_fuer": _objekt({
+            "ebene": {"type": "string", "enum": GILT_EBENEN},
+            "id": {"type": "string"},
+            "von": {"type": "string"},
+            "bis": {"type": "string"},
+            "art": {"type": "string", "enum": GILT_ARTEN},
+        }),
+        "frist_genannt": {"type": "string"},
+        "ankunft_eta": {"type": "string"},
     },
 }
+SCHEMA_VERSTEHEN["required"] = list(SCHEMA_VERSTEHEN["properties"])
+
+# Antworten der Fassung 3 (v1) bleiben lesbar: Pflicht beim Auswerten ist nur der Kern.
+_KERN_VERSTEHEN: list[str] = ["klar", "sprache", "fallart", "symptom", "wohnung_ids", "meldungen", "merkmale"]
+
+SCHEMA_FORMULIEREN: dict = _objekt({"text": {"type": "string"}})
+
+SCHEMA_PRUEFEN: dict = _objekt({
+    "konflikte": {"type": "array", "items": _objekt({
+        "quelle_a": {"type": "string"},
+        "zitat_a": {"type": "string"},
+        "quelle_b": {"type": "string"},
+        "zitat_b": {"type": "string"},
+        "thema": {"type": "string"},
+        "vorschlag": {"type": "string"},
+        "sicher": {"type": "boolean"},
+    })},
+})
 
 SCHEMA_LAGE: dict = {
     "type": "object",
@@ -104,13 +168,34 @@ PROMPT_VERSTEHEN = (
     "Setze `klar` auf false, wenn unklar ist, um welche Wohnung oder welches Problem es geht. "
     "Melde nur Fakten, die ausdrücklich im Text stehen. Wiederhole keine Zahlenfolgen. "
     "Nennt die Nachricht mehrere Probleme, gib je Problem einen Eintrag in `probleme` mit Objekt "
-    "`geraet:<Name>`, `zugang:<Punkt>`, `raum:<Raum>` oder `wohnung`."
+    "`geraet:<Name>`, `zugang:<Punkt>`, `raum:<Raum>` oder `wohnung`; für Geräte nimm den Namen "
+    "aus `ausstattung` oder `ausstattung_haus`. "
+    "Für ausgehende Nachrichten (Team, Auto-Antwort) liste Versprechen in `zusagen` und Aussagen "
+    "über Ausstattung oder Regeln in `behauptungen` (mit wörtlichem Zitat); Gastaussagen über das "
+    "Inserat ebenfalls in `behauptungen` mit Quelle `inserat`. Wünsche des Gastes stehen in "
+    "`anliegen`. Betrifft eine Mitteilung mehr als eine Wohnung, fülle `gilt_fuer`, sonst lass alle "
+    "Felder leer. `frist_genannt` und `ankunft_eta` nur, wenn sie im Text stehen, sonst leer."
 )
 PROMPT_LAGE = (
     "Du prüfst, ob die berechnete Dringlichkeit einer Reparatur zu diesem Gast passt. "
     "Du darfst sie nur anheben, nie senken. Jeder Grund braucht ein wörtliches Zitat aus dem "
     "gelieferten Kontext. Markiere eine Ausweichwohnung nur als ungeeignet, wenn der Kontext das "
     "belegt. Lege keine Beträge fest."
+)
+
+PROMPT_FORMULIEREN = (
+    "Du schreibst eine kurze, freundliche Nachricht an einen Gast einer Ferienwohnung in der Sprache "
+    "`sprache`. Inhalt wie `vorlage`, Werte nur aus `fakten`. Schreibe keine Zahl, die nicht in "
+    "`fakten` steht, nenne keine Beträge, die nicht in `fakten` stehen. Platzhalter der Form "
+    "`{geheim:…}` übernimmst du Zeichen für Zeichen. Schreibe nie `[geheim`. Ist `kurz` gesetzt, "
+    "höchstens 300 Zeichen."
+)
+PROMPT_PRUEFEN = (
+    "Du vergleichst die Quellen zu einer Ferienwohnung (Wissen, Ausstattung, Notizen, Nachrichten, "
+    "Aufträge) und meldest Widersprüche. Jeder Konflikt braucht zwei wörtliche Zitate aus zwei "
+    "verschiedenen Quellen des Kontexts. Tokens `[geheim:…]` stehen für Codes: verschiedene Tokens "
+    "zum selben Zugang sind ein Widerspruch. Setze `sicher` nur, wenn klar ist, welche Quelle stimmt. "
+    "Erfinde nichts."
 )
 
 MAX_TOKENS = 8000
@@ -121,14 +206,35 @@ def aufzeichnungs_schluessel(art: str, schluessel_dict: dict) -> str:
     return hashlib.sha256(roh.encode("utf-8")).hexdigest()[:24]
 
 
-def geschuetzt(wert):
-    """Zahlenschutz für jeden Text in einem Kontext (Spec §9), rekursiv."""
+_CODE = re.compile(r"(?<![\w-])\d{4,8}#?(?!\w)")   # wie protokoll._ZIFFERN
+
+
+def _token(wert: str) -> str:
+    """Stabiles Token aus dem Wert (Spec §21): 4 Hex-Zeichen, nie vier Ziffern."""
+    roh = hashlib.sha256(wert.encode("utf-8")).hexdigest()
+    for i in range(len(roh) - 3):
+        stueck = roh[i:i + 4]
+        if not stueck.isdigit():
+            return f"[geheim:{stueck}]"
+    return "[geheim:abcd]"
+
+
+def schutz(text: str) -> str:
+    """Ersetzt jede Ziffernfolge mit 4–8 Stellen (auch mit `#`) durch `[geheim:<4 hex>]`.
+    Gleicher Wert, gleiches Token. Übergang, bis `geheim.schutz` (Task 23) da ist."""
+    return _CODE.sub(lambda m: _token(m.group(0).rstrip("#")), text)
+
+
+def geschuetzt(wert, *, tokens: bool = False):
+    """Einziger Schutz für jeden Text in einem Kontext (Spec §9, §21), rekursiv.
+    `tokens=True`: stabile Tokens statt `[geheim]`, damit Stufe 5 Codes unterscheiden kann.
+    TODO(T23): hier `geheim.schutz` aufrufen, sobald `pipeline/geheim.py` gemergt ist."""
     if isinstance(wert, str):
-        return zahlenschutz(wert)
+        return schutz(wert) if tokens else zahlenschutz(wert)
     if isinstance(wert, dict):
-        return {k: geschuetzt(v) for k, v in wert.items()}
+        return {k: geschuetzt(v, tokens=tokens) for k, v in wert.items()}
     if isinstance(wert, (list, tuple)):
-        return [geschuetzt(v) for v in wert]
+        return [geschuetzt(v, tokens=tokens) for v in wert]
     return wert
 
 
@@ -227,7 +333,8 @@ class GeminiKI:
             daten = json.loads(getattr(antwort, "text", None) or "")
         except ValueError as fehler:
             raise KIFehler("Gemini-Antwort ist kein JSON") from fehler
-        if not isinstance(daten, dict) or any(k not in daten for k in schema["required"]):
+        pflicht = _KERN_VERSTEHEN if schema is SCHEMA_VERSTEHEN else schema["required"]
+        if not isinstance(daten, dict) or any(k not in daten for k in pflicht):
             raise KIFehler("Gemini-Antwort passt nicht zum Schema")
         return daten
 
@@ -280,7 +387,42 @@ class GeminiKI:
             merkmale=[m for m in roh.get("merkmale") or [] if m in MERKMALE],
             sprache=str(roh.get("sprache") or "de"),
             probleme=probleme,
+            zusagen=[
+                Zusage(art=z["art"], wert=str(z.get("wert") or ""), faellig=self._zeit(z.get("faellig")),
+                       abteilung=str(z.get("abteilung") or ""))
+                for z in roh.get("zusagen") or [] if z.get("art") in ZUSAGE_ARTEN
+            ],
+            behauptungen=[
+                Behauptung(quelle=b["quelle"], gegenstand=str(b.get("gegenstand") or ""),
+                           aussage=b["aussage"], zitat=str(b.get("zitat") or ""))
+                for b in roh.get("behauptungen") or []
+                if b.get("quelle") in BEHAUPTUNG_QUELLEN and b.get("aussage") in BEHAUPTUNG_AUSSAGEN
+            ],
+            anliegen=[
+                Anliegen(art=a["art"], gegenstand=str(a.get("gegenstand") or ""), wert=str(a.get("wert") or ""))
+                for a in roh.get("anliegen") or [] if a.get("art") in ANLIEGEN_ARTEN
+            ],
+            gilt_fuer=self._gilt_fuer(roh.get("gilt_fuer")),
+            frist_genannt=str(roh.get("frist_genannt") or "") or None,
+            ankunft_eta=str(roh.get("ankunft_eta") or "") or None,
         )
+
+    @staticmethod
+    def _zeit(wert) -> datetime | None:
+        if not wert:
+            return None
+        try:
+            zeit = datetime.fromisoformat(str(wert))
+        except ValueError:
+            return None
+        return zeit.replace(tzinfo=TZ) if zeit.tzinfo is None else zeit.astimezone(TZ)
+
+    @staticmethod
+    def _gilt_fuer(roh) -> dict:
+        if not isinstance(roh, dict) or not roh.get("ebene") or roh.get("ebene") not in GILT_EBENEN:
+            return {}
+        return {k: str(roh.get(k) or "") for k in ("ebene", "id", "von", "bis", "art")
+                if k != "art" or roh.get("art") in GILT_ARTEN}
 
     # ---------- Stufe 2 ----------
 
@@ -300,3 +442,56 @@ class GeminiKI:
             return None
         except (AttributeError, KeyError, TypeError, ValueError):
             return None
+
+    # ---------- Stufe 4 ----------
+
+    def formulieren(self, code: str, sprache: str, fakten: dict) -> str | None:
+        """Gasttext in `sprache`; `None` bei jedem Fehler (dann gilt die Vorlage, T40)."""
+        from pipeline.workflows import gast_info
+
+        eintrag = gast_info.VORLAGEN.get(code, {})
+        kontext = geschuetzt({
+            "code": code,
+            "sprache": sprache,
+            "vorlage": eintrag.get("de") or eintrag.get("en") or "",
+            "fakten": fakten or {},
+        })
+        try:
+            roh = self._fragen("formulieren", kontext, kontext, PROMPT_FORMULIEREN, SCHEMA_FORMULIEREN)
+            text = roh["text"]
+        except (KIFehler, AufzeichnungFehlt, AttributeError, KeyError, TypeError, ValueError):
+            return None
+        return text if isinstance(text, str) and text.strip() else None
+
+    # ---------- Stufe 5 ----------
+
+    def pruefen(self, kontext: dict) -> list[dict]:
+        """Widersprüche zwischen Quellen; nur Konflikte mit zwei wörtlichen Zitaten (Spec §22)."""
+        kontext = geschuetzt(kontext, tokens=True)
+        try:
+            roh = self._fragen("pruefen", kontext, kontext, PROMPT_PRUEFEN, SCHEMA_PRUEFEN)
+            konflikte = list(roh["konflikte"])
+        except (KIFehler, AufzeichnungFehlt, AttributeError, KeyError, TypeError, ValueError):
+            return []
+        texte = list(_texte(kontext))
+        felder = SCHEMA_PRUEFEN["properties"]["konflikte"]["items"]["required"]
+        gueltig = []
+        for k in konflikte:
+            if not isinstance(k, dict) or any(f not in k for f in felder):
+                continue
+            a, b = str(k["zitat_a"]).strip(), str(k["zitat_b"]).strip()
+            if a and b and any(a in t for t in texte) and any(b in t for t in texte):
+                gueltig.append({f: (bool(k[f]) if f == "sicher" else str(k[f])) for f in felder})
+        return gueltig
+
+
+def _texte(wert):
+    """Alle Texte eines Kontexts (für die Zitatprüfung)."""
+    if isinstance(wert, str):
+        yield wert
+    elif isinstance(wert, dict):
+        for v in wert.values():
+            yield from _texte(v)
+    elif isinstance(wert, (list, tuple)):
+        for v in wert:
+            yield from _texte(v)

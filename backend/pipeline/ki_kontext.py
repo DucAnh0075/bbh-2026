@@ -23,7 +23,30 @@ FAKTEN_FUER_KI: list[str] = (
 ).split()
 
 
+def _wohnung_von(signal: Signal, welt) -> str | None:
+    if signal.wohnung_id:
+        return signal.wohnung_id
+    if signal.reservierung_id:
+        try:
+            return welt.reservierung(signal.reservierung_id).wohnung_id
+        except (KeyError, AttributeError):
+            return None
+    return None
+
+
+def _ausstattung(signal: Signal, welt) -> tuple[list[str], list[dict]]:
+    """Ausstattungsnamen der Wohnung und der anderen Wohnungen im Haus (T40, für `gegenstand`/`objekt`)."""
+    wid = _wohnung_von(signal, welt)
+    w = welt.wohnungen.get(wid) if wid else None
+    if w is None:
+        return [], []
+    haus = [{"wohnung": andere, "ausstattung": list(welt.wohnung(andere).ausstattung)}
+            for andere in sorted(welt.im_haus(w.haus)) if andere != w.id]
+    return list(w.ausstattung), haus
+
+
 def verstehen(signal: Signal, welt) -> dict:
+    ausstattung, ausstattung_haus = _ausstattung(signal, welt)
     return {
         "text": zahlenschutz(signal.text),
         "rolle": signal.rolle,
@@ -34,6 +57,8 @@ def verstehen(signal: Signal, welt) -> dict:
         "fallarten": list(FALLARTEN),
         "symptome": list(SYMPTOME),
         "fakten": list(FAKTEN_FUER_KI),
+        "ausstattung": ausstattung,
+        "ausstattung_haus": ausstattung_haus,
     }
 
 
@@ -68,6 +93,28 @@ def lage(v: Vorgang, welt, res: Reservierung | None, d: Dringlichkeit, ausloeser
         "ausweich": ausweich,
         "ausloeser": list(ausloeser),
     }
+
+
+def pruefen_kontext(wohnung, faktenblatt: dict) -> dict:
+    """Kontext für Stufe 5 (Spec §22): strukturierte Felder der Wohnung und das Faktenblatt.
+    Alle Texte mit stabilen Tokens statt Codes (Spec §21), damit zwei Codes unterscheidbar bleiben.
+    Schutz über `gemini.geschuetzt` (TODO T23: `geheim.schutz`)."""
+    from pipeline.gemini import geschuetzt
+
+    return geschuetzt({
+        "wohnung": wohnung.id,
+        "name": wohnung.name,
+        "plaetze": wohnung.plaetze,
+        "haustiere_max": wohnung.haustiere_max,
+        "babys_max": wohnung.babys_max,
+        "parken": wohnung.parken or "",
+        "ausstattung": [
+            {"name": name, "status": status, "notiz": notiz, "ort": ort, "auf_abruf": abruf}
+            for name, status, notiz, ort, abruf in wohnung.ausstattung_status
+        ] or [{"name": name, "status": "", "notiz": "", "ort": "", "auf_abruf": False}
+              for name in wohnung.ausstattung],
+        "quellen": dict(faktenblatt or {}),
+    }, tokens=True)
 
 
 def als_text(kontext: dict) -> str:
