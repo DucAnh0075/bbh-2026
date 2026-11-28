@@ -63,3 +63,22 @@ Regeln für die Zeitbox:
 - Gemini darf frei aufgerufen werden. Tests spielen Aufzeichnungen ab.
 - Der Voice-Agent ist für Windows geschrieben (`.venv\Scripts\python`). Auf dem Mac: `uv venv --python 3.12` in `voice-agent/`, dann `uv pip install -r requirements.txt -e ../backend`.
 - Vor Änderungen in `voice-agent/` deren Tests laufen lassen (`python -m pytest -q`) und danach wieder. Sie müssen grün bleiben.
+
+## 4. Drei Sessions parallel
+
+Der kritische Pfad ist seriell: Gerüst (T1) → Gruppen A, B, C → Kern (T13) → Dusche (T14, T15) → Verträge F4 (T24) → Gruppe F → Kern F4 (T25). Erst danach lassen sich die Mechanismen frei verteilen. Deshalb baut **eine** Session den Kern, die beiden anderen bauen in der Zeit alles, was nur die Verträge braucht.
+
+Alle arbeiten auf dem Branch `backend`. Vor jedem Push: `git pull --rebase origin backend`. Kleine Commits, oft pushen. Jede Session fasst nur ihre Dateien an.
+
+**Marken (Git-Tags), die Session 1 setzt und pusht:** `geruest` (nach T1), `faden` (nach T15), `kern-f4` (nach T25). Die anderen prüfen mit `git fetch --tags`.
+
+| | Session 1 · Kern (Jonas) | Session 2 · Brücke und Dashboard (Voice-Teammitglied) | Session 3 · KI, Szenarien, API (Scan-Teammitglied) |
+|---|---|---|---|
+| **Phase 1** (sofort) | T1, dann Gruppen A (ohne T5), B, C, T13, D. Tag `geruest` nach T1, `faden` nach T15 | Brücke `voice-agent/app/bruecke.py` nach Abschnitt 2 gegen die Verträge V1 des Plans, mit einer Attrappe der Pipeline in den Tests. Router `/api/pipeline/*`. Tool-Umstellung in `voice-agent/app/brain/tools.py` hinter dem Schalter `PIPELINE=an|aus` (Standard `aus`, bis `faden` da ist) | T5 Gemini-Probe sofort. Ab Tag `geruest`: T16 und T40 (`pipeline/gemini.py`, Formulieren, Aufzeichnung). Dazu die Szenario-Dateien `backend/szenarien/paket/s01.json` … `s14.json` nach Spec §34 und Plan T42–T48 (nur die JSON-Dateien und ihre erwarteten Ergebnisse) |
+| **Phase 2** (ab Tag `faden`) | T24, Gruppe F (T22, T23, T41), T25. Tag `kern-f4` | Brücke an die echte Pipeline hängen, Schalter auf `an`, Textmodus-Gespräche S06 und S02 grün. Danach Dashboard-Baum in `voice-agent/app/dashboard/live.js` (Abschnitt 2, Punkt 5) | E-Gruppe: T17 Haus-Vorgang, T18 Nicht sauber, T18a, T18b |
+| **Phase 3** (ab Tag `kern-f4`) | T26 Wächter, T27 Zusagen und Check-Zeiten, T28 Information, T29 Wissenskonflikt, T30 Zugang (S05, S04+S02, S06, S09) | T36 Entschädigung, T37 Ursache/Serie/Kostenträger, T38 Runde, T20 Sonderweg, T33 Wünsche und Zahlung (S01+S12, S03, S14). Dann T50 HTTP-API in die Brücke einhängen | T31 Doppelbuchung, T32 Verlängerung, T34 Hausregeln, T35 Befall, T39 Buchungskette+ (S08, S07, S10, S11, S13). Dann T51 Sichten |
+| **Abschluss** (06:15) | T49, alle Tests, Zusammenführen nach `master` | Gespräch von Anfang bis Ende, `/ops` und `/dashboard` | Paket-Szenarien H (T42–T48) grün schalten, T52 README |
+
+Gemeinsam angefasste Stellen (Konfliktgefahr), deshalb dort nur anhängen, nie umsortieren: `pipeline/workflows/__init__.py` (Registrierung), `pipeline/modell.py` (Konstanten), `pipeline/kern.py` (nur Session 1 ändert sie; die anderen melden Bedarf in `backend/docs/OFFEN.md`).
+
+`backend/.env` liegt nicht im Repo. Jede Session legt sie an: `GEMINI_API_KEY` aus `voice-agent/.env`, dazu die Zeilen aus dem Abschnitt „Global Constraints" des Plans, `ARBIO_PACK_DIR=../voice-agent/data/arbio`.
