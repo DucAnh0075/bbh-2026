@@ -161,7 +161,7 @@ def test_zahlenschutz_in_anfrage(welt, repo):
     fake = FakeClient(VERSTANDEN)
     GeminiKI(einst(), welt, client=fake).verstehen(signal("Der Code 9876 geht nicht"), {})
     inhalt = str(fake.aufrufe[0]["contents"])
-    assert "[geheim]" in inhalt and "9876" not in inhalt
+    assert "[geheim:" in inhalt and "9876" not in inhalt
     assert "9876" not in "".join(p.read_text(encoding="utf-8") for p in dateien(repo))
 
 

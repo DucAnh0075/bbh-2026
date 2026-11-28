@@ -2,6 +2,7 @@ import pytest
 
 from pipeline.ki import FesteKI
 from pipeline.modell import Signal, SollTicket, ticket_id, tiefe
+from pipeline.geheim import token
 from pipeline.protokoll import Protokoll, zahlenschutz
 from pipeline.uhr import Uhr
 from tests.conftest import t
@@ -10,7 +11,7 @@ from tests.conftest import t
 def test_zahlenschutz():
     assert (
         zahlenschutz("Code 9876# geht nicht, 3 Handtücher, 13:00 Uhr")
-        == "Code [geheim] geht nicht, 3 Handtücher, 13:00 Uhr"
+        == f"Code {token('9876')} geht nicht, 3 Handtücher, 13:00 Uhr"  # Task 23: Token statt [geheim]
     )
     assert zahlenschutz("rsv-mini00000001") == "rsv-mini00000001"
 

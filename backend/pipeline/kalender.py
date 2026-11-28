@@ -160,6 +160,13 @@ class Kalender:
             raise ValueError(f"{res_id}: {neue_abreise} liegt nach der Abreise")
         return self.abreise_setzen(res_id, neue_abreise)
 
+    def verlaengern(self, res_id: str, abreise: date) -> date:
+        """Spätere Abreise (Spec §25, V10). Prüft nur die Richtung; Belegung prüft die
+        Außenwelt. Gibt die alte Abreise zurück."""
+        if abreise < self._res[res_id].abreise:
+            raise ValueError(f"{res_id}: {abreise} liegt vor der Abreise")
+        return self.abreise_setzen(res_id, abreise)
+
     def abreise_setzen(self, res_id: str, abreise: date) -> date:
         """R3: setzt die Abreise ohne Richtungsprüfung, gibt die alte zurück."""
         alt = self._res[res_id].abreise
