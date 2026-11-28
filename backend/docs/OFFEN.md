@@ -14,6 +14,7 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 
 ## Bedarf an `pipeline/kern.py` (andere Sessions tragen hier ein)
 
+- **Session 2, Task 20 (Sonderweg), bitte mit T25:** ein Aufruf in `Pipeline.durchrechnen` nach Schritt 5 (Abgleich-Soll steht, vor `abgleichen`): `ext = sonderweg.ergaenzen(self, v, k, soll)` aus `pipeline/workflows/sonderweg.py` (liefert Session 2; fehlt das Modul, `getattr`-Rückfall auf nichts). Rückgabe `(soll_zusatz: list[SollTicket], meldungen: list[Meldung], zeilen: list[tuple[art, text]])`: der Kern hängt `soll_zusatz` an das Soll, trägt `meldungen` mit Rolle `gemini` ein (Fakt `sonderweg`) und schreibt die `zeilen` (`LAGE`/`IGNORIERT`). Die Funktion fragt die KI nur, wenn das Soll `objektbetreuung/ueberbrueckung#r` enthält und `v.wert("sonderweg")` fehlt (Plan Task 20).
 - **Session 2, R41 (Scan-Nacharbeit, Task 18):** `eingang.scan` legt unklare Räume in `signal.daten["nachscan_raeume"]` und `aufgenommen_um` ab, aber der Kern wertet beides nicht aus. Gebraucht: (1) unklare Räume als Fakt in den Vorgang (dann baut `nicht_sauber` `reinigung/nachscan/<raum>#r`); (2) Scan mit `aufgenommen_um` vor `reinigung_ende` -> `IGNORIERT … veraltet`, kein `bezugsfertig`. Danach schreibt Session 2 `test_unklar_fordert_nach` und `test_alter_scan_zaehlt_nicht` nach.
 
 ## Zurückgestellt
