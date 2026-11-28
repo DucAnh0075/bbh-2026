@@ -42,3 +42,9 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 - Weg-Name `storno` (Pipeline) wird im JSON zu `storno_angebot` (Vertrag §5).
 - Backend-Tests dieser Session laufen mit `voice-agent/.venv` (`pip install -e ../backend --config-settings editable_mode=compat`).
 - Berührungen mit Session 1: T17 und T25 ändern beide `zuordnen.py`; T37 und T39 beide `wegwahl.py`; T20 braucht einen Aufruf in `kern.py` (kommt unter „Bedarf“, sobald dran).
+
+## Entscheidungen Session 3 (Oberfläche)
+
+- Der Quellcode des alten Dashboards liegt nicht im Repo (nur das gebaute Bündel `arbioos-dashboard_1.html`). Session 3 baut die Oberfläche neu als Quellcode in `dashboard/` (Vite + React, ein Bündel in einer HTML-Datei). Das Bündel ersetzt `arbioos-dashboard_1.html`.
+- Das neue Bündel spricht direkt mit `/api/pipeline/*` und `/api/events/stream`. Die Laufzeit-Patches in `voice-agent/app/dashboard/` werden für das neue Bündel übersprungen (Marker im Bündel); `live.js` bleibt für das alte Bündel.
+- Quelle der Daten: zuerst `/api/pipeline/*` am Voice-Server (Beispielmodus von Session 2 oder echt). Ist kein Server erreichbar, spielt die Oberfläche eine eingebaute Dusche in drei Akten auf Miniwelt-Daten ab (Schalter `?quelle=beispiel` erzwingt das). Die Feldformen von Session 2 oben sind übernommen.
