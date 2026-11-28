@@ -144,8 +144,8 @@ def test_rueckzug_aendert_runde():
     nordstadt(p)
     v = runden(p)[0]
     v3 = next(o for o in p.vorgaenge.values() if o.wohnung_ids == [N3])
-    p.fakt(v3.id, "entfaellt", "ja", "heizluefter")
     start = len(p.protokoll.zeilen)
+    p.fakt(v3.id, "entfaellt", "ja", "heizluefter")
     planen(p)
     runde.planen(p, p.uhr.jetzt())
     zeilen = p.protokoll.zeilen[start:]
