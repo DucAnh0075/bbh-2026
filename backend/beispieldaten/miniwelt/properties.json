@@ -4,14 +4,16 @@
     "layer": "city",
     "pmsId": "8001",
     "parent": null,
-    "city": "Südstadt"
+    "city": "Südstadt",
+    "country": "AT"
   },
   {
     "resourceId": "prp-mini8002",
     "layer": "city",
     "pmsId": "8002",
     "parent": null,
-    "city": "Nordstadt"
+    "city": "Nordstadt",
+    "country": "DE"
   },
   {
     "resourceId": "prp-mini8101",
@@ -24,8 +26,25 @@
         {
           "name": "Cleaning fee",
           "amount": 70
+        },
+        {
+          "name": "Garage space",
+          "amount": 15,
+          "type": "per_night"
         }
-      ]
+      ],
+      "address": {
+        "zipCode": "S-1"
+      }
+    },
+    "houseRules": {
+      "checkOutTime": "10:00"
+    },
+    "accessInfo": {
+      "parking": {
+        "numberOfSpaces": 1,
+        "parkingIncluded": false
+      }
     }
   },
   {
@@ -35,7 +54,13 @@
     "parent": "8001",
     "profile": {
       "name": "Bahnblick",
-      "fees": []
+      "fees": [],
+      "address": {
+        "zipCode": "S-1"
+      }
+    },
+    "houseRules": {
+      "checkOutTime": "10:00"
     }
   },
   {
@@ -45,7 +70,13 @@
     "parent": "8002",
     "profile": {
       "name": "Lindenweg",
-      "fees": []
+      "fees": [],
+      "address": {
+        "zipCode": "N-1"
+      }
+    },
+    "houseRules": {
+      "checkOutTime": "11:00"
     }
   },
   {
@@ -73,6 +104,20 @@
     "parent": "8002.8103",
     "profile": {
       "name": "Vorderhaus"
+    },
+    "accessInfo": {
+      "checkInSteps": [
+        {
+          "order": 1,
+          "name": "Haustür",
+          "accessPoint": "building_door",
+          "lock": {
+            "type": "keypad",
+            "defaultCode": "5555",
+            "additionalInfo": "Code wechselt am 1. jedes Monats"
+          }
+        }
+      ]
     }
   },
   {

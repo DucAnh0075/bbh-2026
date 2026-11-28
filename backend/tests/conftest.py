@@ -32,6 +32,30 @@ R10 = "rsv-mini00000010"
 R11 = "rsv-mini00000011"
 R12 = "rsv-mini00000012"
 
+# Miniwelt 2 (V7). R14 ist in V7 nicht belegt.
+R13 = "rsv-mini00000013"
+R14 = "rsv-mini00000014"
+R15 = "rsv-mini00000015"
+R16 = "rsv-mini00000016"
+R17 = "rsv-mini00000017"
+R18 = "rsv-mini00000018"
+R19 = "rsv-mini00000019"
+R20 = "rsv-mini00000020"
+
+# Schlösser, Wissen, Mails der Miniwelt 2 (V7)
+SN1 = "sml-mini00000n1"
+SM1 = "sml-mini00000m1"
+K1 = "kne-mini00000001"
+K2 = "kne-mini00000002"
+K3 = "kne-mini00000003"
+K4 = "kne-mini00000004"
+K5 = "kne-mini00000005"
+K6 = "kne-mini00000006"
+MAIL1 = "mail-mini-0001"
+MAIL2 = "mail-mini-0002"
+MAIL3 = "mail-mini-0003"
+MAIL4 = "mail-mini-0004"
+
 
 def t(text: str) -> datetime:
     """`t("2026-12-03T09:00")` → datetime in Europe/Berlin."""

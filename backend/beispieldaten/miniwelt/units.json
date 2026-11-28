@@ -19,9 +19,48 @@
       "technical": {
         "heating": "Gas central heating of the building",
         "boiler": ""
+      },
+      "facilities": {
+        "parking": "Stellplatz 3"
       }
     },
-    "equipmentAndAmenities": []
+    "equipmentAndAmenities": [
+      {
+        "name": "Washing machine",
+        "status": "out_of_order",
+        "statusNote": "Teil bestellt, Liefertermin offen",
+        "location": "Bad"
+      },
+      {
+        "name": "Dryer",
+        "status": "operational",
+        "location": "Bad"
+      },
+      {
+        "name": "Garage remote",
+        "status": "operational",
+        "location": "Küchenschublade"
+      },
+      {
+        "name": "Smoke detector",
+        "status": "operational",
+        "notes": "Batterie 10 Jahre, eingebaut 2016"
+      }
+    ],
+    "accessInfo": {
+      "checkInSteps": [
+        {
+          "order": 1,
+          "name": "Wohnungstür",
+          "accessPoint": "apartment_door",
+          "lock": {
+            "type": "smart_lock",
+            "classification": "primary",
+            "smartLockResourceId": "sml-mini00000m1"
+          }
+        }
+      ]
+    }
   },
   {
     "resourceId": "unt-mini00000002",
@@ -52,7 +91,19 @@
     "equipmentAndAmenities": [
       {
         "name": "Baby cot",
-        "status": "operational"
+        "status": "operational",
+        "isOnDemand": true,
+        "location": "Abstellraum"
+      },
+      {
+        "name": "Dog bowl",
+        "status": "operational",
+        "isOnDemand": true
+      },
+      {
+        "name": "Smoke detector",
+        "status": "operational",
+        "notes": "Batterie 10 Jahre, eingebaut 2016"
       }
     ]
   },
@@ -80,9 +131,25 @@
       "technical": {
         "heating": "Floor heating + AC split units",
         "boiler": ""
+      },
+      "wifiDetails": {
+        "ssid": "Musterhof-3",
+        "password": "probe-wlan-zz",
+        "routerLocation": "Flur"
       }
     },
-    "equipmentAndAmenities": []
+    "equipmentAndAmenities": [
+      {
+        "name": "Router",
+        "status": "operational",
+        "notes": "Getauscht am 15.11.2026, altes Modell Typ A"
+      },
+      {
+        "name": "Smoke detector",
+        "status": "operational",
+        "notes": "Batterie 10 Jahre, eingebaut 2016"
+      }
+    ]
   },
   {
     "resourceId": "unt-mini00000004",
@@ -130,7 +197,34 @@
         "boiler": "Central hot water of the building"
       }
     },
-    "equipmentAndAmenities": []
+    "equipmentAndAmenities": [],
+    "operationalInfo": {
+      "notes": "Ersatzschlüssel-Box im Fahrradraum, Code 1111 (geändert?)"
+    },
+    "accessInfo": {
+      "checkInSteps": [
+        {
+          "order": 1,
+          "name": "Wohnungstür",
+          "accessPoint": "apartment_door",
+          "lock": {
+            "type": "smart_lock",
+            "classification": "primary",
+            "smartLockResourceId": "sml-mini00000n1"
+          }
+        },
+        {
+          "order": 2,
+          "name": "Schlüsselbox",
+          "accessPoint": "apartment_door",
+          "lock": {
+            "type": "keybox",
+            "classification": "backup",
+            "additionalInfo": "Box im Fahrradraum"
+          }
+        }
+      ]
+    }
   },
   {
     "resourceId": "unt-mini00000006",

@@ -1,0 +1,51 @@
+{
+  "_hinweis": "Erfundene Beispieldaten",
+  "devices": [
+    {
+      "resourceId": "sml-mini00000n1",
+      "provider": "vendor_b",
+      "externalId": "vb-mini-n1",
+      "name": "Lindenweg 11 Tür",
+      "type": "smart_lock",
+      "deviceKind": "lock",
+      "hasKeypad": true,
+      "status": "online",
+      "batteryLevel": 9,
+      "lockState": "locked",
+      "lastSeenAt": "2026-11-28T09:55:00+01:00"
+    },
+    {
+      "resourceId": "sml-mini00000m1",
+      "provider": "vendor_b",
+      "externalId": "vb-mini-m1",
+      "name": "Musterhof 1 Tür",
+      "type": "smart_lock",
+      "deviceKind": "lock",
+      "hasKeypad": true,
+      "status": "online",
+      "batteryLevel": 70,
+      "lockState": "locked",
+      "lastSeenAt": "2026-11-28T09:57:00+01:00"
+    }
+  ],
+  "accessCodes": [
+    {
+      "resourceId": "slc-mini00000001",
+      "smartLockResourceId": "sml-mini00000n1",
+      "reservationResourceId": "rsv-mini00000008",
+      "code": "424242",
+      "validFrom": "2026-11-28T15:00:00+01:00",
+      "validUntil": "2026-12-01T11:00:00+01:00",
+      "status": "active"
+    },
+    {
+      "resourceId": "slc-mini00000002",
+      "smartLockResourceId": "sml-mini00000n1",
+      "reservationResourceId": "rsv-mini00000019",
+      "code": "434343",
+      "validFrom": "2026-12-01T15:00:00+01:00",
+      "validUntil": "2026-12-03T11:00:00+01:00",
+      "status": "scheduled"
+    }
+  ]
+}

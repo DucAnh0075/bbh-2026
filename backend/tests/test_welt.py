@@ -9,7 +9,7 @@ from tests.conftest import M1, M2, M3, M4, N1, N2, N3, R1, R3, R8, R11
 
 def test_anzahl(welt):
     assert len(welt.wohnungen) == 7
-    assert len(welt.reservierungen) == 12
+    assert len(welt.reservierungen) == 19   # Miniwelt 2 (V7): R13, R15–R20
     assert welt.ist_paket is False
     assert len(welt.kennung) == 12
 
@@ -77,7 +77,7 @@ def test_ereignis(welt):
 
 
 def test_mails(welt):
-    assert [m["id"] for m in welt.mails] == ["mail-mini-0001"]
+    assert [m["id"] for m in welt.mails] == ["mail-mini-0001", "mail-mini-0002", "mail-mini-0003", "mail-mini-0004"]
 
 
 def test_teams(welt):

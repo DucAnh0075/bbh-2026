@@ -1,0 +1,120 @@
+[
+  {
+    "id": "cnv-mini-17",
+    "reservationResourceId": "rsv-mini00000017",
+    "messages": [
+      {
+        "id": "msg-mini-17-1",
+        "body": "Heizung aus",
+        "isIncoming": true,
+        "isAutomation": false,
+        "date": "2026-11-11T19:12:00+01:00",
+        "sentBy": null
+      },
+      {
+        "id": "msg-mini-17-2",
+        "body": "Guest Experience meldet sich nach dem Aufenthalt wegen einer Geste.",
+        "isIncoming": false,
+        "isAutomation": false,
+        "date": "2026-11-12T12:45:00+01:00",
+        "sentBy": "guest_experience"
+      },
+      {
+        "id": "msg-mini-17-3",
+        "body": "Ich möchte 40 % zurück, heute ist der letzte Tag für die Bewertung.",
+        "isIncoming": true,
+        "isAutomation": false,
+        "date": "2026-11-28T08:12:00+01:00",
+        "sentBy": null
+      }
+    ]
+  },
+  {
+    "id": "cnv-mini-03",
+    "reservationResourceId": "rsv-mini00000003",
+    "messages": [
+      {
+        "id": "msg-mini-03-1",
+        "body": "Der Rauchmelder piept.",
+        "isIncoming": true,
+        "isAutomation": false,
+        "date": "2026-11-28T03:12:00+01:00",
+        "sentBy": null
+      },
+      {
+        "id": "msg-mini-03-2",
+        "body": "Weitergegeben.",
+        "isIncoming": false,
+        "isAutomation": true,
+        "date": "2026-11-28T03:13:00+01:00",
+        "sentBy": "Auto-reply"
+      },
+      {
+        "id": "msg-mini-03-3",
+        "body": "Hallo??",
+        "isIncoming": true,
+        "isAutomation": false,
+        "date": "2026-11-28T03:40:00+01:00",
+        "sentBy": null
+      }
+    ]
+  },
+  {
+    "id": "cnv-mini-01",
+    "reservationResourceId": "rsv-mini00000001",
+    "messages": [
+      {
+        "id": "msg-mini-01-1",
+        "body": "Gibt es eine Waschmaschine?",
+        "isIncoming": true,
+        "isAutomation": false,
+        "date": "2026-11-28T08:55:00+01:00",
+        "sentBy": null
+      },
+      {
+        "id": "msg-mini-01-2",
+        "body": "Ja, Waschmaschine und Trockner im Bad.",
+        "isIncoming": false,
+        "isAutomation": true,
+        "date": "2026-11-28T08:56:00+01:00",
+        "sentBy": "Auto-reply"
+      }
+    ]
+  },
+  {
+    "id": "cnv-mini-16",
+    "reservationResourceId": "rsv-mini00000016",
+    "messages": [
+      {
+        "id": "msg-mini-16-1",
+        "body": "Juckende rote Punkte am Arm.",
+        "isIncoming": true,
+        "isAutomation": false,
+        "date": "2026-11-19T08:30:00+01:00",
+        "sentBy": null
+      },
+      {
+        "id": "msg-mini-16-2",
+        "body": "Vermutlich das Waschmittel.",
+        "isIncoming": false,
+        "isAutomation": false,
+        "date": "2026-11-19T11:05:00+01:00",
+        "sentBy": "guest_comm_de_at"
+      }
+    ]
+  },
+  {
+    "id": "cnv-mini-08",
+    "reservationResourceId": "rsv-mini00000008",
+    "messages": [
+      {
+        "id": "msg-mini-08-1",
+        "body": "Spät-Checkout 12:30 ist in Ordnung.",
+        "isIncoming": false,
+        "isAutomation": false,
+        "date": "2026-11-30T20:10:00+01:00",
+        "sentBy": "guest_comm_de_at"
+      }
+    ]
+  }
+]

@@ -49,6 +49,18 @@
     ]
   },
   {
+    "id": "S05",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000001"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000001"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
     "id": "S06",
     "refs": {
       "unitResourceIds": [
@@ -56,6 +68,42 @@
       ],
       "reservationResourceIds": [
         "rsv-mini00000003"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S07",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000004"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000006"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S08",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000003"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000013"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S09",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000003"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000005"
       ]
     },
     "whatCanStillHappen": []
@@ -74,9 +122,36 @@
     "id": "S11",
     "refs": {
       "unitResourceIds": [
-        "unt-mini00000004"
+        "unt-mini00000004",
+        "unt-mini00000006"
       ],
-      "reservationResourceIds": []
+      "reservationResourceIds": [
+        "rsv-mini00000009"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S12",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000001"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000017"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S13",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000006"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000015"
+      ]
     },
     "whatCanStillHappen": []
   },
