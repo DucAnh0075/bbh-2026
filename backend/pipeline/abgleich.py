@@ -25,6 +25,7 @@ from pipeline.modell import (
 from pipeline.protokoll import zahlenschutz
 
 ABGESCHLOSSEN = ("erledigt", "zurueckgezogen")
+RUECKNEHMBAR = ("buchung", "lagerentnahme", "umbuchung")   # R51
 NICHT_AUSGEFUEHRT = ("offen", "wartet_freigabe", "wartet_beruhigung", "blockiert")
 ART_JE_AKTION = {"nachricht": "NACHRICHT", "angebot": "NACHRICHT",
                  "buchung": "BUCHUNG", "lagerentnahme": "LAGER"}
@@ -149,15 +150,40 @@ class _Lauf:
                 t.status = "zurueckgezogen"
                 t.wartet_bis = None
                 self.zeile(t, "ZURÜCK", t.soll.ergebnis)
-            else:
-                erg = self.aw.gegenzug(t, self.jetzt)
-                if erg.ok:
-                    t.status = "zurueckgezogen"
-                    t.rueckbau = "erledigt"
-                    self.zeile(t, "GEGENZUG", erg.text)
-                else:                                  # R38
-                    t.rueckbau = "gescheitert"
-                    self.zeile(t, "BLOCKER", f"Rückbau nicht möglich: {erg.text}")
+                self.endgueltige_kinder_zurueck(t, im_soll, alt, reihe)
+            elif self.gegenzug(t):
+                self.endgueltige_kinder_zurueck(t, im_soll, alt, reihe)
+
+    def gegenzug(self, t: AbteilungsTicket) -> bool:
+        """Gegenzug in der Außenwelt. Scheitert er, bleibt der Status (R38)."""
+        erg = self.aw.gegenzug(t, self.jetzt)
+        if erg.ok:
+            t.status = "zurueckgezogen"
+            t.rueckbau = "erledigt"
+            self.zeile(t, "GEGENZUG", erg.text)
+            return True
+        t.rueckbau = "gescheitert"
+        self.zeile(t, "BLOCKER", f"Rückbau nicht möglich: {erg.text}")
+        return False
+
+    def endgueltige_kinder_zurueck(self, eltern: AbteilungsTicket,
+                                   im_soll: dict[str, SollTicket], alt: dict[str, SollTicket],
+                                   reihe: list[str]) -> None:
+        """R51: Ist das Eltern-Ticket erfolgreich zurückgezogen, werden seine erledigten
+        Kinder mit festem Beleg (Buchung, Lagerentnahme, Umbuchung), die nicht mehr im
+        Soll stehen, mit Gegenzug zurückgenommen. Nachrichten nie. Ein erledigtes
+        Eltern-Ticket kommt hier nie an, seine Kinder bleiben also unberührt."""
+        kinder = [k for k in self.v.tickets.values()
+                  if k.soll.eltern == eltern.soll.schluessel and k.status == "erledigt"
+                  and k.soll.aktion in RUECKNEHMBAR and k.rueckbau != "gescheitert"
+                  and not _gewollt(k, im_soll)]
+        kinder.sort(key=lambda k: (
+            -tiefe(k.soll.schluessel, alt),
+            -(k.ausgefuehrt_um.timestamp() if k.ausgefuehrt_um else float("-inf")),
+            -reihe.index(k.soll.schluessel)))
+        for k in kinder:
+            if self.gegenzug(k):
+                self.endgueltige_kinder_zurueck(k, im_soll, alt, reihe)
 
     # --- Schritt 3: Ändern ---------------------------------------------
 
@@ -212,7 +238,12 @@ class _Lauf:
 
     def nachtrag(self, t: AbteilungsTicket, neu: SollTicket, art: str,
                  offen: AbteilungsTicket | None) -> None:
-        """R37: ausgeführt, neue Version nicht gedeckt → Kind `…/nachtrag#n` wartet auf Freigabe."""
+        """R37: ausgeführt, neue Version nicht gedeckt → Kind wartet auf Freigabe.
+
+        Schlüssel des Nachtrags: `<Schlüssel des Eltern-Tickets>/nachtrag#<n>`,
+        z. B. `handwerker/auftrag#1/nachtrag#1` (enthält also zwei `#`); `n` zählt die
+        Nachträge dieses Eltern-Tickets ab 1.
+        """
         ursprung = _ursprung(t, offen) if offen is not None else t.soll
         deckung = (t.freigabe.betrag if t.freigabe is not None and t.freigabe.betrag is not None
                    else ursprung.betrag_eur or 0.0)

@@ -119,6 +119,54 @@ def test_baum_von_unten(w):
     assert w.fb.ohne_original() == []
 
 
+def test_endgueltiges_kind_wird_mit_eltern_zurueckgenommen(w):
+    """R51: Eltern-Ticket zurückgezogen → erledigte Buchung darunter wird storniert."""
+    obligo_fest = replace(obligo, endgueltig=True)
+    w.ab([auftrag, obligo_fest])
+    assert w.status(OBLIGO) == "erledigt" and w.fb.zugesagt(1) == 180
+    original = w.v.tickets[OBLIGO].beleg
+    assert w.ab([]) == ["GEGENZUG", "GEGENZUG"]
+    assert w.status(AUFTRAG) == "zurueckgezogen" and w.status(OBLIGO) == "zurueckgezogen"
+    assert w.fb.zugesagt(1) == 0
+    storno = [b for b in w.fb.alle() if b.art == "storno"]
+    assert len(storno) == 1 and storno[0].bezug == original
+    assert w.ab([]) == []
+
+
+def test_baum_von_unten_endgueltig(w):
+    """Wie test_baum_von_unten, aber Buchungen endgültig, wie Task 9 sie ausgibt."""
+    o, a = replace(obligo, endgueltig=True), replace(ausgabe, endgueltig=True)
+    w.ab([auftrag, o, teilkauf, a])
+    assert w.status(OBLIGO) == "erledigt" and w.status(AUSGABE) == "erledigt"
+    assert w.ab([]) == ["GEGENZUG"] * 4
+    assert all(w.status(k) == "zurueckgezogen" for k in (AUFTRAG, OBLIGO, TEILKAUF, AUSGABE))
+    assert w.fb.zugesagt(1) == 0 and w.fb.gebucht(1) == 0
+    buchungen = w.fb.alle()
+    assert len(buchungen) == 4 and sum(b.art == "storno" for b in buchungen) == 2
+    assert w.fb.ohne_original() == []
+    # Kind erst nach dem Eltern-Ticket
+    reihe = [z.text.split(":")[0] for z in w.protokoll.zeilen[-4:]]
+    assert reihe.index("V1/" + AUSGABE) == reihe.index("V1/" + TEILKAUF) + 1
+    assert reihe.index("V1/" + OBLIGO) == reihe.index("V1/" + AUFTRAG) + 1
+
+
+def test_endgueltiges_kind_bleibt_wenn_eltern_rueckbau_scheitert(w):
+    obligo_fest = replace(obligo, endgueltig=True)
+    w.ab([auftrag, obligo_fest])
+    w.aw.merken("V1/" + AUFTRAG, "vor_ort")
+    assert w.ab([]) == ["BLOCKER"]
+    assert w.status(OBLIGO) == "erledigt" and w.fb.zugesagt(1) == 180
+
+
+def test_nachricht_wird_nie_zurueckgenommen(w):
+    info = SollTicket("gaestekommunikation/nachricht/info#1", "gaestekommunikation",
+                      "nachricht", "Gast informieren", eltern=AUFTRAG, endgueltig=True,
+                      details=(("res", "R"), ("text", "Hallo")))
+    w.ab([auftrag, info])
+    assert w.ab([]) == ["GEGENZUG"]
+    assert w.status(info.schluessel) == "erledigt"
+
+
 def test_beruhigung_verhindert_kauf():
     w = Welt("hoch")
     assert w.ab([auftrag, obligo, teilkauf, ausgabe]) == ["NEU", "BUCHUNG", "WARTET"]
