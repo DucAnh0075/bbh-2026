@@ -62,3 +62,6 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 - Gelöst heißt bestätigt (R40): nach der Behebung `geloest` + Ticket `gaestekommunikation/nachfragen/<res>#r`; `erledigt` erst mit `gast_bestaetigt` (Fakt) oder beantworteter Nachfrage.
 - Geheimnisse: Token-Form `[geheim:<4 Buchstaben a–p>]` (R54), Platzhalter `{geheim:<schlüssel>}` werden nur beim Senden eingesetzt.
 - Entscheidungen R51–R54 (Rückzug bucht endgültige Kinder zurück; Internet → Objektbetreuung; R18 nur eine Nacht; Token nur Buchstaben) stehen im Ledger von Session 1.
+- **Echtmodus, gesehen 01:05** (`PIPELINE=an`, Signal mit `verstanden`): Die Oberfläche läuft damit. Zwei Dinge fehlen ihr:
+  1. Die Zeile `EINGANG` hat `vorgang_id: null`, auch wenn direkt danach `ZUORDNEN V1` kommt. Bitte die Eingangszeile dem Vorgang zuordnen (oder in `vorgang.protokoll` aufnehmen). Sonst bleibt links „Eingänge zum Vorgang“ leer, wenn kein Anruf läuft.
+  2. Im Vorgang ist `gast` `null`, obwohl `reservierung_id` mitkam. Die Gast-Sicht und die Zuordnung Anruf → Vorgang brauchen `gast.reservierung_id`.

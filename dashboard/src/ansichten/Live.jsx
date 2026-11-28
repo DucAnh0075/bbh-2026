@@ -26,13 +26,21 @@ export default function Live() {
 }
 
 function VorgangLeer() {
-  const { s } = useArbio();
+  const { s, a } = useArbio();
   const t = useT();
   if (s.auswahl != null && s.laedt[s.auswahl]) return <div className="leer gross"><span className="lade" /> {t("vorgang.laedt")}</div>;
   return (
     <div className="leer gross">
       <div className="leer-symbol" aria-hidden>◎</div>
       {t("vorgang.leer")}
+      {s.szenario && s.szenario.schritt < s.szenario.gesamt && (
+        <div style={{ marginTop: 18 }}>
+          <button className="knopf dunkel" onClick={() => a.schritt()}>
+            {t("demo.szenario")} · {t("demo.weiter")}
+          </button>
+          {s.szenario.naechster && <div className="leise klein" style={{ marginTop: 8 }}>{ohneCodes(t.sprache === "en" && s.szenario.naechster_en ? s.szenario.naechster_en : s.szenario.naechster)}</div>}
+        </div>
+      )}
     </div>
   );
 }
