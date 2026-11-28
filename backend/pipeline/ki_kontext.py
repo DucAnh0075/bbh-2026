@@ -64,7 +64,7 @@ def lage(v: Vorgang, welt, res: Reservierung | None, d: Dringlichkeit, ausloeser
             "haustiere": res.haustiere if res else 0,
         },
         "notizen": zahlenschutz(res.notizen or "") if res else "",
-        "nachrichten": list(v.nachrichten),
+        "nachrichten": [zahlenschutz(n) for n in v.nachrichten],
         "ausweich": ausweich,
         "ausloeser": list(ausloeser),
     }

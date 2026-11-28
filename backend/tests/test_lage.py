@@ -86,13 +86,14 @@ def signal(text, rolle="gast"):
 def test_kontext_positivliste(welt):
     v = vorgang(welt)
     v.stand[("defekt", M1)] = "ja"
-    v.nachrichten = ["Dusche kaputt"]
+    v.nachrichten = ["Dusche kaputt", "Code 1234 geht nicht"]
     d = berechnen(v, welt, Kalender(welt.reservierungen), JETZT, {})
     res = welt.reservierung(R1)
     k = ki_kontext.lage(v, welt, res, d, ausloeser(v, res))
     assert set(k) == {"symptom", "stufe1", "grund", "gruppe", "notizen", "nachrichten", "ausweich", "ausloeser"}
     assert k["gruppe"] == {"erwachsene": 2, "kinder": 0, "babys": 1, "haustiere": 0}
     assert k["stufe1"] == d.reparatur
+    assert k["nachrichten"] == ["Dusche kaputt", "Code [geheim] geht nicht"]
     assert len(k["ausweich"]) == len(d.geprueft)
     for a in k["ausweich"]:
         assert set(a) == {"id", "name", "stockwerk", "plaetze", "betten", "ausstattung", "grund"}
