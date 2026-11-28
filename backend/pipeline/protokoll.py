@@ -8,6 +8,10 @@ ARTEN: tuple[str, ...] = tuple(
     "GEGENZUG GEÄNDERT WARTET FREIGABE ERLEDIGT BLOCKER FRIST BUCHUNG LAGER NACHRICHT "
     "ABSCHLUSS VERKNÜPFT".split()
 )
+# R45 (Task 24): neue Arten der Fassung 4.
+ARTEN = ARTEN + tuple(
+    a for a in "WAECHTER ZUSAGE WISSEN RUNDE SZENARIO GELÖST RESSOURCE KOSTEN".split() if a not in ARTEN
+)
 
 _ZIFFERN = re.compile(r"(?<![\w-])\d{4,8}#?(?!\w)")
 
