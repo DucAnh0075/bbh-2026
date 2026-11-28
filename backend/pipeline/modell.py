@@ -455,3 +455,9 @@ BEZUG_STANDARD.update({
     "angebot_eur": "",
     "fruehere_meldungen": "",
 })
+
+# K1 (Kern-Haken): Fakten, die der Kern aus Scan und Gerät ableitet.
+BEZUG_STANDARD.update({
+    "nachscan": "raum",            # R41: unklarer Raum, Bezug = Raumname (oder `allgemein`)
+    "geraet_ereignis": "schloss",  # T30: akku / offline / code_ohne_schloss / tor / haustuer
+})
