@@ -225,3 +225,11 @@ def aus_paket(welt, situation: str, index: int) -> Signal:
         "Gast" if gast else str(ereignis.get("by") or "Objektbetreuung"),
         ereignis.get("text", ""), welt, wohnung=situation, reservierung=situation,
     )
+
+
+def aus_verlauf(welt, reservierung_id: str, index: int, verstanden: dict | None = None) -> Signal:
+    """Nachricht `index` (ab 0) aus dem Gesprächsverlauf einer Buchung; Zeit, Rolle und
+    Absender aus den Daten (Spec §34). `verstanden` aus der Szenario-Datei ersetzt Gemini."""
+    n = welt.gespraeche[reservierung_id][index]
+    return nachricht(n["zeit"], n["rolle"], n["absender"] or n["rolle"], n["text"], welt,
+                     reservierung=reservierung_id, verstanden=verstanden, quelle="chat")

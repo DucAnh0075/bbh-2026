@@ -72,7 +72,7 @@ def pytest_collection_modifyitems(config, items):
         return
     ueberspringen = pytest.mark.skip(reason="ARBIO_PACK_DIR nicht gesetzt")
     for item in items:
-        if "paket" in item.keywords:
+        if item.get_closest_marker("paket") is not None:   # nicht der Ordnername tests/paket
             item.add_marker(ueberspringen)
 
 
