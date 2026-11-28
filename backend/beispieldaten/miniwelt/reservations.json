@@ -13,6 +13,9 @@
         "children": 0,
         "infants": 1,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -20,7 +23,14 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "bookingcom",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "awaiting_charge",
+    "totalPrice": 480,
+    "totalPaid": 0
   },
   {
     "resourceId": "rsv-mini00000002",
@@ -36,6 +46,9 @@
         "children": 0,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -43,7 +56,14 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 840,
+    "totalPaid": 840
   },
   {
     "resourceId": "rsv-mini00000003",
@@ -59,14 +79,31 @@
         "children": 1,
         "infants": 0,
         "pets": 1
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
-      "nightlyRate": 150
+      "nightlyRate": 150,
+      "extras": [
+        {
+          "name": "Pet fee",
+          "amount": 40,
+          "status": "unpaid"
+        }
+      ]
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "partially_paid",
+    "totalPrice": 450,
+    "totalPaid": 450
   },
   {
     "resourceId": "rsv-mini00000004",
@@ -82,6 +119,9 @@
         "children": 0,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -89,7 +129,14 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 600,
+    "totalPaid": 600
   },
   {
     "resourceId": "rsv-mini00000005",
@@ -105,6 +152,9 @@
         "children": 0,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -112,7 +162,14 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-10T09:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 300,
+    "totalPaid": 300
   },
   {
     "resourceId": "rsv-mini00000006",
@@ -128,14 +185,25 @@
         "children": 0,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "business"
       }
     },
     "pricing": {
       "nightlyRate": 100
     },
     "operationalData": {
-      "guestNotes": null
-    }
+      "guestNotes": null,
+      "invoiceTo": "Beispiel AG (invoice)"
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "direct",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "pending",
+    "totalPrice": 400,
+    "totalPaid": 0
   },
   {
     "resourceId": "rsv-mini00000007",
@@ -149,8 +217,11 @@
       "composition": {
         "adults": 1,
         "children": 0,
-        "infants": 0,
+        "infants": 1,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -158,7 +229,14 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 200,
+    "totalPaid": 200
   },
   {
     "resourceId": "rsv-mini00000008",
@@ -174,6 +252,10 @@
         "children": 0,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "business",
+        "estimatedArrivalTime": "23:30"
       }
     },
     "pricing": {
@@ -181,7 +263,14 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 300,
+    "totalPaid": 300
   },
   {
     "resourceId": "rsv-mini00000009",
@@ -197,6 +286,9 @@
         "children": 0,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -204,7 +296,14 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 400,
+    "totalPaid": 400
   },
   {
     "resourceId": "rsv-mini00000010",
@@ -220,6 +319,9 @@
         "children": 1,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -227,7 +329,14 @@
     },
     "operationalData": {
       "guestNotes": "Kind 2 Jahre"
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 500,
+    "totalPaid": 500
   },
   {
     "resourceId": "rsv-mini00000011",
@@ -243,6 +352,9 @@
         "children": 0,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -250,7 +362,14 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 200,
+    "totalPaid": 200
   },
   {
     "resourceId": "rsv-mini00000012",
@@ -266,6 +385,9 @@
         "children": 0,
         "infants": 0,
         "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
       }
     },
     "pricing": {
@@ -273,6 +395,246 @@
     },
     "operationalData": {
       "guestNotes": null
-    }
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 200,
+    "totalPaid": 200
+  },
+  {
+    "resourceId": "rsv-mini00000013",
+    "unitResourceId": "unt-mini00000003",
+    "lifecycleState": "confirmed",
+    "arrivalDate": "2026-12-06",
+    "departureDate": "2026-12-09",
+    "guest": {
+      "fullName": "Nina Neu",
+      "preferredLanguage": "de",
+      "composition": {
+        "adults": 2,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
+      }
+    },
+    "pricing": {
+      "nightlyRate": 100
+    },
+    "operationalData": {
+      "guestNotes": null
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "expedia",
+    "reservationCreatedAt": "2026-11-26T22:14:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 300,
+    "totalPaid": 300
+  },
+  {
+    "resourceId": "rsv-mini00000015",
+    "unitResourceId": "unt-mini00000006",
+    "lifecycleState": "confirmed",
+    "arrivalDate": "2026-12-02",
+    "departureDate": "2026-12-05",
+    "guest": {
+      "fullName": "Olaf Spät",
+      "preferredLanguage": "de",
+      "composition": {
+        "adults": 1,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure",
+        "estimatedArrivalTime": "01:00"
+      }
+    },
+    "pricing": {
+      "nightlyRate": 100
+    },
+    "operationalData": {
+      "guestNotes": null
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "awaiting_charge",
+    "totalPrice": 300,
+    "totalPaid": 0
+  },
+  {
+    "resourceId": "rsv-mini00000016",
+    "unitResourceId": "unt-mini00000006",
+    "lifecycleState": "completed",
+    "arrivalDate": "2026-11-18",
+    "departureDate": "2026-11-22",
+    "guest": {
+      "fullName": "Rita Juck",
+      "preferredLanguage": "de",
+      "composition": {
+        "adults": 2,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
+      }
+    },
+    "pricing": {
+      "nightlyRate": 100
+    },
+    "operationalData": {
+      "guestNotes": null
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 400,
+    "totalPaid": 400
+  },
+  {
+    "resourceId": "rsv-mini00000017",
+    "unitResourceId": "unt-mini00000001",
+    "lifecycleState": "completed",
+    "arrivalDate": "2026-11-10",
+    "departureDate": "2026-11-14",
+    "guest": {
+      "fullName": "Paul Früher",
+      "preferredLanguage": "de",
+      "composition": {
+        "adults": 1,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
+      }
+    },
+    "pricing": {
+      "nightlyRate": 100
+    },
+    "operationalData": {
+      "guestNotes": null
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 400,
+    "totalPaid": 400
+  },
+  {
+    "resourceId": "rsv-mini00000018",
+    "unitResourceId": "unt-mini00000002",
+    "lifecycleState": "confirmed",
+    "arrivalDate": "2026-12-01",
+    "departureDate": "2026-12-02",
+    "guest": {
+      "fullName": "Duo Kurz",
+      "preferredLanguage": "de",
+      "composition": {
+        "adults": 2,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure",
+        "estimatedArrivalTime": "09:00"
+      }
+    },
+    "pricing": {
+      "nightlyRate": 100
+    },
+    "operationalData": {
+      "guestNotes": null
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 100,
+    "totalPaid": 100
+  },
+  {
+    "resourceId": "rsv-mini00000019",
+    "unitResourceId": "unt-mini00000005",
+    "lifecycleState": "confirmed",
+    "arrivalDate": "2026-12-01",
+    "departureDate": "2026-12-03",
+    "guest": {
+      "fullName": "Ben Folge",
+      "preferredLanguage": "en",
+      "composition": {
+        "adults": 1,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
+      }
+    },
+    "pricing": {
+      "nightlyRate": 100
+    },
+    "operationalData": {
+      "guestNotes": null
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 200,
+    "totalPaid": 200
+  },
+  {
+    "resourceId": "rsv-mini00000020",
+    "unitResourceId": "unt-mini00000002",
+    "lifecycleState": "completed",
+    "arrivalDate": "2026-11-25",
+    "departureDate": "2026-11-28",
+    "guest": {
+      "fullName": "Vera Vorher",
+      "preferredLanguage": "de",
+      "composition": {
+        "adults": 2,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "trip": {
+        "purposeOfTravel": "leisure"
+      }
+    },
+    "pricing": {
+      "nightlyRate": 100
+    },
+    "operationalData": {
+      "guestNotes": null
+    },
+    "checkInTime": "15:00",
+    "checkOutTime": "10:00",
+    "channelName": "airbnbOfficial",
+    "reservationCreatedAt": "2026-11-01T12:00:00+01:00",
+    "paymentState": "paid",
+    "totalPrice": 300,
+    "totalPaid": 300
   }
 ]

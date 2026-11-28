@@ -1,0 +1,206 @@
+[
+  {
+    "jobId": 90000001,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000002",
+    "reservationResourceId": null,
+    "name": "Departure clean Musterhof 2",
+    "department": "housekeeping",
+    "status": "finished",
+    "statusName": "Finished",
+    "scheduledDate": "2026-11-21",
+    "scheduledTime": "11:00",
+    "finishedAt": "2026-11-21T14:00:00+01:00",
+    "assignees": [
+      "Putzteam Süd"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000002,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000002",
+    "reservationResourceId": null,
+    "name": "Departure clean Musterhof 2",
+    "department": "housekeeping",
+    "status": "finished",
+    "statusName": "Finished",
+    "scheduledDate": "2026-11-24",
+    "scheduledTime": "11:00",
+    "finishedAt": "2026-11-24T14:00:00+01:00",
+    "assignees": [
+      "Putzteam Süd"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000003,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000002",
+    "reservationResourceId": "rsv-mini00000020",
+    "name": "Departure clean Musterhof 2",
+    "department": "housekeeping",
+    "status": "finished",
+    "statusName": "Finished",
+    "scheduledDate": "2026-11-28",
+    "scheduledTime": "11:00",
+    "finishedAt": "2026-11-28T11:50:00+01:00",
+    "assignees": [
+      "Putzteam Süd"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000004,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000002",
+    "reservationResourceId": "rsv-mini00000003",
+    "name": "Departure clean Musterhof 2",
+    "department": "housekeeping",
+    "status": "not_started",
+    "statusName": "Not started",
+    "scheduledDate": "2026-12-01",
+    "scheduledTime": "11:00",
+    "finishedAt": null,
+    "assignees": [
+      "Putzteam Süd"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000005,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000005",
+    "reservationResourceId": null,
+    "name": "Departure clean Lindenweg 11",
+    "department": "housekeeping",
+    "status": "finished",
+    "statusName": "Finished",
+    "scheduledDate": "2026-11-20",
+    "scheduledTime": "11:30",
+    "finishedAt": "2026-11-20T15:00:00+01:00",
+    "assignees": [
+      "Putzteam Nord"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000006,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000005",
+    "reservationResourceId": null,
+    "name": "Departure clean Lindenweg 11",
+    "department": "housekeeping",
+    "status": "finished",
+    "statusName": "Finished",
+    "scheduledDate": "2026-11-25",
+    "scheduledTime": "11:30",
+    "finishedAt": "2026-11-25T15:00:00+01:00",
+    "assignees": [
+      "Putzteam Nord"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000007,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000005",
+    "reservationResourceId": "rsv-mini00000008",
+    "name": "Departure clean Lindenweg 11",
+    "department": "housekeeping",
+    "status": "not_started",
+    "statusName": "Not started",
+    "scheduledDate": "2026-12-01",
+    "scheduledTime": "11:30",
+    "finishedAt": null,
+    "assignees": [
+      "Putzteam Nord"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000008,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000006",
+    "reservationResourceId": "rsv-mini00000009",
+    "name": "Departure clean Lindenweg 21",
+    "department": "housekeeping",
+    "status": "not_started",
+    "statusName": "Not started",
+    "scheduledDate": "2026-11-29",
+    "scheduledTime": "10:00",
+    "finishedAt": null,
+    "assignees": [
+      "Ida Wisch"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000009,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000007",
+    "reservationResourceId": "rsv-mini00000010",
+    "name": "Zwischenreinigung",
+    "department": "housekeeping",
+    "status": "not_started",
+    "statusName": "Not started",
+    "scheduledDate": "2026-11-29",
+    "scheduledTime": "11:00",
+    "finishedAt": null,
+    "assignees": [
+      "Ida Wisch"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000010,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000007",
+    "reservationResourceId": null,
+    "name": "Wartung Therme",
+    "department": "maintenance",
+    "status": "finished",
+    "statusName": "Finished",
+    "scheduledDate": "2026-11-11",
+    "scheduledTime": "09:00",
+    "finishedAt": "2026-11-11T11:00:00+01:00",
+    "assignees": [
+      "Heizung Beispiel"
+    ],
+    "notes": "Therme gereinigt, Tausch empfohlen"
+  },
+  {
+    "jobId": 90000011,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000001",
+    "reservationResourceId": null,
+    "name": "Waschmaschine reparieren, wenn Teil da",
+    "department": "maintenance",
+    "status": "not_started",
+    "statusName": "Not started",
+    "scheduledDate": null,
+    "scheduledTime": null,
+    "finishedAt": null,
+    "assignees": [
+      "Installateur Muster"
+    ],
+    "notes": null
+  },
+  {
+    "jobId": 90000012,
+    "listingExternalId": null,
+    "unitResourceId": "unt-mini00000003",
+    "reservationResourceId": null,
+    "name": "Router tauschen",
+    "department": "maintenance",
+    "status": "finished",
+    "statusName": "Finished",
+    "scheduledDate": "2026-11-15",
+    "scheduledTime": "10:00",
+    "finishedAt": "2026-11-15T10:30:00+01:00",
+    "assignees": [
+      "property_management_at"
+    ],
+    "notes": "Router getauscht, neues Modell Typ B"
+  }
+]

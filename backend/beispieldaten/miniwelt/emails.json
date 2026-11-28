@@ -8,5 +8,35 @@
     "subject": "Wartung Heizung Vorderhaus",
     "body": "Am Samstag wird im Vorderhaus Lindenweg die Heizungspumpe getauscht. Von 8 bis 16 Uhr gibt es dort keine Heizung und kein Warmwasser.",
     "read": false
+  },
+  {
+    "id": "mail-mini-0002",
+    "receivedAt": "2026-11-27T11:02:00+01:00",
+    "from": {
+      "name": "Hausverwaltung Nord"
+    },
+    "subject": "Neuer Türcode ab 01.12.",
+    "body": "Ab 01.12.2026 00:00 gilt für die Haustür Lindenweg Vorderhaus der Code 7777#.",
+    "read": false
+  },
+  {
+    "id": "mail-mini-0003",
+    "receivedAt": "2026-11-30T09:41:00+01:00",
+    "from": {
+      "name": "Hausverwaltung Süd"
+    },
+    "subject": "Lärm Bahnblick",
+    "body": "Laute Musik, Polizei, dritte Beschwerde. Stellungnahme bis Mittwoch.",
+    "read": false
+  },
+  {
+    "id": "mail-mini-0004",
+    "receivedAt": "2026-11-26T14:20:00+01:00",
+    "from": {
+      "name": "Heizung Beispiel"
+    },
+    "subject": "Angebot Therme Lindenweg Hinterhaus",
+    "body": "Neue Therme inkl. Montage: 3800 EUR.",
+    "read": true
   }
 ]

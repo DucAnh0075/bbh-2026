@@ -13,7 +13,7 @@ from pipeline.dringlichkeit import (
 )
 from pipeline.kalender import Kalender
 from pipeline.modell import Vorgang
-from tests.conftest import M1, M2, M3, M4, R1, R3, t
+from tests.conftest import M1, M2, M3, M4, R1, R3, R18, t
 
 JETZT = t("2026-12-03T09:00")
 
@@ -181,7 +181,10 @@ def test_ungeeignet(welt, kal):
 def test_anwesender_gast_im_kandidaten(welt, kal):
     """R34: ein Kandidat, in dem jetzt noch jemand wohnt, ist nicht frei."""
     res = kal.reservierung(R1)
-    # Am 01.12. um 09:00 wohnt R3 noch in M2 (Abreise 01.12. 11:00).
+    # R18 (Miniwelt 2, M2 01.12.–02.12., R53) würde M2 schon tageweise belegen;
+    # hier geht es nur um die Anwesenheit nach Uhrzeit.
+    kal.stornieren(R18)
+    # Am 01.12. um 09:00 wohnt R3 noch in M2 (Abreise 01.12. 10:00).
     _, geprueft = ausweich_suchen(welt, kal, res, t("2026-12-01T09:00"), 1, {})
     assert geprueft[0] == (M2, "belegt bis 01.12.")
 

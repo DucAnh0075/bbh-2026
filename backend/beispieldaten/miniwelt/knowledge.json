@@ -1,0 +1,140 @@
+[
+  {
+    "resourceId": "kne-mini00000001",
+    "status": "published",
+    "aiEligible": true,
+    "latestRevision": {
+      "revision": 1,
+      "title": "Ersatzschlüssel",
+      "summary": null,
+      "tags": [
+        "access"
+      ],
+      "bodyMarkdown": "Ersatzschlüssel: Box im Fahrradraum, Code 2222.",
+      "createdAt": "2026-10-02T10:00:00+02:00",
+      "createdBy": "mini-team"
+    },
+    "links": [
+      {
+        "resourceType": "unit",
+        "resourceId": "unt-mini00000005",
+        "linkMode": "include"
+      }
+    ]
+  },
+  {
+    "resourceId": "kne-mini00000002",
+    "status": "published",
+    "aiEligible": true,
+    "latestRevision": {
+      "revision": 1,
+      "title": "WLAN",
+      "summary": null,
+      "tags": [
+        "wifi"
+      ],
+      "bodyMarkdown": "WLAN: Router Typ A. Bei Problemen Stecker ziehen.",
+      "createdAt": "2025-06-12T10:00:00+02:00",
+      "createdBy": "mini-team"
+    },
+    "links": [
+      {
+        "resourceType": "unit",
+        "resourceId": "unt-mini00000003",
+        "linkMode": "include"
+      }
+    ]
+  },
+  {
+    "resourceId": "kne-mini00000003",
+    "status": "published",
+    "aiEligible": true,
+    "latestRevision": {
+      "revision": 1,
+      "title": "Hausregeln Musterhof",
+      "summary": null,
+      "tags": [
+        "house_rules"
+      ],
+      "bodyMarkdown": "Keine Haustiere im Haus (Mietvertrag). Ruhezeit 22:00 bis 06:00. Höchstens 4 Gäste, kein Besuch nach 22:00.",
+      "createdAt": "2026-01-15T10:00:00+01:00",
+      "createdBy": "mini-team"
+    },
+    "links": [
+      {
+        "resourceType": "property",
+        "resourceId": "prp-mini8101",
+        "linkMode": "include"
+      }
+    ]
+  },
+  {
+    "resourceId": "kne-mini00000004",
+    "status": "published",
+    "aiEligible": true,
+    "latestRevision": {
+      "revision": 1,
+      "title": "Gepäck Südstadt",
+      "summary": null,
+      "tags": [
+        "luggage"
+      ],
+      "bodyMarkdown": "Gepäck: Schließfächer am Bahnhof Süd, 6 bis 22 Uhr.",
+      "createdAt": "2026-01-15T10:00:00+01:00",
+      "createdBy": "mini-team"
+    },
+    "links": [
+      {
+        "resourceType": "city",
+        "resourceId": "prp-mini8001",
+        "linkMode": "include"
+      }
+    ]
+  },
+  {
+    "resourceId": "kne-mini00000005",
+    "status": "published",
+    "aiEligible": true,
+    "latestRevision": {
+      "revision": 1,
+      "title": "Waschen",
+      "summary": null,
+      "tags": [
+        "laundry"
+      ],
+      "bodyMarkdown": "Waschmaschine und Trockner im Bad.",
+      "createdAt": "2025-03-01T10:00:00+01:00",
+      "createdBy": "mini-team"
+    },
+    "links": [
+      {
+        "resourceType": "unit",
+        "resourceId": "unt-mini00000001",
+        "linkMode": "include"
+      }
+    ]
+  },
+  {
+    "resourceId": "kne-mini00000006",
+    "status": "published",
+    "aiEligible": true,
+    "latestRevision": {
+      "revision": 1,
+      "title": "Therme",
+      "summary": null,
+      "tags": [
+        "heating"
+      ],
+      "bodyMarkdown": "Therme alt, Tausch empfohlen.",
+      "createdAt": "2026-11-11T16:00:00+01:00",
+      "createdBy": "mini-team"
+    },
+    "links": [
+      {
+        "resourceType": "unit",
+        "resourceId": "unt-mini00000007",
+        "linkMode": "include"
+      }
+    ]
+  }
+]
