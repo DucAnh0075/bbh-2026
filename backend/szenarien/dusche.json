@@ -1,0 +1,66 @@
+{
+  "name": "dusche",
+  "beschreibung": "Die Hauptdemo (Spec §8): Dusche kaputt, Umzug angeboten, der Ausweich fällt durch einen Scan weg, das Ersatzteil lag schon im Lager. Läuft ohne KI.",
+  "start": "2026-12-03T08:55",
+  "stufe2": false,
+  "schritte": [
+    {
+      "zeit": "2026-12-03T09:00",
+      "titel": "Akt 1: Die Dusche ist kaputt",
+      "als": "gast", "absender": "Gast", "reservierung": "S14",
+      "text": "Guten Morgen, unsere Dusche funktioniert nicht, es kommt kein Wasser.",
+      "verstanden": {"fallart": "defekt", "symptom": "dusche_defekt", "meldungen": [["defekt", "ja"]]}
+    },
+    {
+      "zeit": "2026-12-03T09:10",
+      "als": "gast", "absender": "Gast", "reservierung": "S14", "vorgang": 1,
+      "text": "Ja, wir ziehen gern um.",
+      "verstanden": {"meldungen": [["umzug_zustimmung", "ja"]]}
+    },
+    {
+      "zeit": "2026-12-03T09:40",
+      "titel": "Akt 2: Der Ausweich fällt weg",
+      "scan": "beispieldaten/scan_schaden.json", "wohnung": "S06"
+    },
+    {
+      "zeit": "2026-12-03T10:20",
+      "titel": "Akt 3: Das Teil liegt schon im Lager",
+      "als": "handwerker", "absender": "Handwerker", "vorgang": 1,
+      "text": "Mischbatterie ist hinüber, ich brauche eine neue.",
+      "verstanden": {"meldungen": [["teil_noetig", "Mischbatterie"]]}
+    },
+    {
+      "zeit": "2026-12-03T10:41",
+      "uhr": true
+    },
+    {
+      "zeit": "2026-12-03T10:55",
+      "als": "handwerker", "absender": "Handwerker", "vorgang": 1,
+      "text": "Habe die Mischbatterie gekauft.",
+      "verstanden": {"meldungen": [["teil_gekauft", "ja"]]}
+    },
+    {
+      "zeit": "2026-12-03T11:05",
+      "als": "lager", "absender": "Lager A", "vorgang": 1,
+      "text": "Mischbatterie liegt seit gestern bei uns im Regal.",
+      "verstanden": {"meldungen": [["teil_im_lager", "ja", "Mischbatterie", "2026-12-02T12:00"]]}
+    },
+    {
+      "zeit": "2026-12-03T11:30",
+      "erledigt": "V1/handwerker/rueckgabe/Mischbatterie#1",
+      "text": "Gutschrift erhalten"
+    },
+    {
+      "zeit": "2026-12-03T12:00",
+      "als": "handwerker", "absender": "Handwerker", "vorgang": 1,
+      "text": "Dusche läuft wieder.",
+      "verstanden": {"meldungen": [["defekt", "nein"]]}
+    },
+    {
+      "zeit": "2026-12-03T12:30",
+      "als": "gast", "absender": "Gast", "reservierung": "S14", "vorgang": 1,
+      "text": "Dusche läuft, danke.",
+      "verstanden": {"meldungen": [["gast_bestaetigt", "ja"]]}
+    }
+  ]
+}
