@@ -61,11 +61,12 @@ def runtime_dir() -> Path:
 
 def set_runtime_dir(path: str | Path) -> None:
     """Point the store at another folder (tests). Clears the in-memory state and reloads from there."""
-    global _RUNTIME, _LOADED
+    global _RUNTIME, _LOADED, _SEQ
     with _LOCK:
         _RUNTIME = Path(path)
         _CASES.clear()
         _RECENT.clear()
+        _SEQ = 0
         _LOADED = False
 
 

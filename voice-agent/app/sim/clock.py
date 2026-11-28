@@ -24,6 +24,16 @@ def _sim_start() -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=TZ)
 
 
+def start_at(dt: datetime | str) -> None:
+    """Restart the running clock at dt (it keeps moving forward in real time). Used by text chat / scenarios."""
+    global _START_WALL, _override
+    if isinstance(dt, str):
+        dt = datetime.fromisoformat(dt)
+    os.environ["SIM_NOW"] = (dt if dt.tzinfo else dt.replace(tzinfo=TZ)).isoformat()
+    _START_WALL = time.monotonic()
+    _override = None
+
+
 def set_now(dt: datetime | str | None) -> None:
     """Pin the clock (tests, scenario scripts). None returns to SIM_NOW + elapsed time."""
     global _override
