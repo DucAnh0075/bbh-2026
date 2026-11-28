@@ -6,7 +6,7 @@ from datetime import datetime
 ARTEN: tuple[str, ...] = tuple(
     "EINGANG ZUORDNEN FAKT IGNORIERT WIDERSPR WIEDER PRIO WEG LAGE FOLGE NEU ZURÜCK "
     "GEGENZUG GEÄNDERT WARTET FREIGABE ERLEDIGT BLOCKER FRIST BUCHUNG LAGER NACHRICHT "
-    "ABSCHLUSS VERKNÜPFT".split()
+    "ABSCHLUSS VERKNÜPFT GELÖST".split()
 )
 
 _ZIFFERN = re.compile(r"(?<![\w-])\d{4,8}#?(?!\w)")
