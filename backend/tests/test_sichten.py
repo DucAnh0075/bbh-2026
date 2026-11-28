@@ -155,7 +155,7 @@ def test_vorgang_daten_form():
     assert d["dringlichkeit"]["reparatur"] == "dringend" and d["dringlichkeit"]["gast"] == "hoch"
     assert d["dringlichkeit"]["grund"].startswith("dringend, weil:")
     w = d["weg"]
-    assert (w["aktuell"], w["vorher"], w["entscheider"]) == ("reparatur_jetzt", "umzug", "objektbetreuung")
+    assert (w["aktuell"], w["vorher"], w["entscheider"]) == ("reparatur_jetzt", "umzug", "lead_objektbetreuung")
     assert [x["nach"] for x in w["verlauf"]] == ["umzug", "reparatur_jetzt"]
     karte = {k["weg"]: k for k in w["kostenkarte"]}
     assert karte["reparatur_jetzt"]["gewaehlt"] and karte["reparatur_jetzt"]["betrag_eur"] == 180
@@ -203,7 +203,7 @@ def test_gast_daten_ohne_interna():
     assert g["vorgaenge"] == [{"titel": "Dusche defekt", "status": "erledigt", "naechster_schritt": "Erledigt.",
                                "naechstes_update": None}]
     assert len(g["nachrichten"]) == len(p.aw.gast_nachrichten[R1])
-    assert set(g["nachrichten"][0]) == {"zeit", "text", "version"}
+    assert set(g["nachrichten"][0]) == {"zeit", "text", "version", "ticket", "gesendet_um"}
     for verboten in ("handwerker", "finanzen", "gaestekommunikation", "zentrale_planung", "€", "betrag"):
         assert verboten not in text
 
@@ -239,3 +239,115 @@ def test_kein_code_im_klartext():
     # Seit Task 23 (R54) maskiert zahlenschutz mit Token "[geheim:<4 Buchstaben>]".
     s = sichten.sauber("Code {geheim:ab12} und 1234#")
     assert s.startswith("Code [geheim] und [geheim:") and "1234" not in s
+
+
+# ---------------------------------------------------------------------------------- T15b
+
+def test_stufe_aus_fakten():
+    """Ohne gepflegtes `v.stufe` leitet `stufe_von` die Stufe aus Fakten und Status ab."""
+    p, _ = bis_schritt(3)
+    v = p.vorgaenge[1]
+    assert v.stufe == 0 and sichten.stufe_von(v) == 0
+    p.fakt(1, "symptom_beendet", "ja", rolle="gast", absender="Gast")
+    assert sichten.stufe_von(v) == 1
+    p.fakt(1, "funktion_ok", "ja", rolle="handwerker", absender="Installateur")
+    assert sichten.stufe_von(v) == 2
+    p.fakt(1, "nachweis", "Foto", rolle="handwerker", absender="Installateur")
+    assert sichten.stufe_von(v) == 3
+    assert sichten.vorgang_daten(p, 1)["stufe"] == 3
+    assert sichten.vorgaenge_liste(p)[0]["stufe"] == 3
+
+
+def test_stufe_defekt_nein_abteilung_und_abschluss():
+    p, _ = bis_schritt(3)
+    v = p.vorgaenge[1]
+    p.vorspulen(t("2026-12-03T12:00"))
+    p.fakt(1, "defekt", "nein", rolle="handwerker", absender="Installateur")
+    # Abteilung meldet behoben: Stufen 1–3; Behoben-Nachricht gesendet bzw. gelöst: 4
+    assert v.status == "geloest"
+    assert sichten.stufe_von(v) == 4
+    p.vorspulen(t("2026-12-03T12:30"))
+    sag(p, "2026-12-03T12:30", "gast", "Dusche läuft, danke", {"meldungen": [["gast_bestaetigt", "ja"]]},
+        vorgang=1)
+    assert v.status == "erledigt" and sichten.stufe_von(v) == 5
+
+
+def test_stufe_gepflegt_gewinnt():
+    p, _ = bis_schritt(1)
+    v = p.vorgaenge[1]
+    v.stufe = 2
+    assert sichten.stufe_von(v) == 2 and sichten.vorgang_daten(p, 1)["stufe"] == 2
+
+
+def test_stufe_ohne_behoben_nachricht_bleibt_3():
+    p, _ = bis_schritt(3)
+    v = p.vorgaenge[1]
+    p.fakt(1, "funktion_ok", "ja", rolle="handwerker", absender="Installateur")
+    p.fakt(1, "nachweis", "Foto", rolle="handwerker", absender="Installateur")
+    assert v.status == "offen" and sichten.stufe_von(v) == 3
+
+
+def test_entscheider_als_rolle():
+    p, _ = bis_schritt(1)
+    w = sichten.vorgang_daten(p, 1)["weg"]
+    assert w["entscheider"] == "zentrale_planung"
+    p, _ = bis_schritt(3)
+    w = sichten.vorgang_daten(p, 1)["weg"]
+    karte = {k["weg"]: k["entscheider"] for k in w["kostenkarte"]}
+    assert karte["reparatur_jetzt"] == "lead_objektbetreuung"
+    assert set(karte.values()) <= {"lead_objektbetreuung", "zentrale_planung", "lead_gaesteservice"}
+    assert w["verlauf"][-1]["entscheider"] == "lead_objektbetreuung"
+    assert sichten.entscheider_json("gaesteservice") == "lead_gaesteservice"
+    assert sichten.entscheider_json(None) is None
+    # Textbaum bleibt bei Anzeigenamen
+    assert "entscheidet Objektbetreuung" in baum(p.vorgaenge[1], p.welt)
+
+
+def test_jahreszahlen_und_daten_bleiben():
+    assert sichten.sauber("Mischbatterie zuletzt 2024 getauscht") == "Mischbatterie zuletzt 2024 getauscht"
+    assert sichten.sauber("Termin 2026-12-03 um 09:40") == "Termin 2026-12-03 um 09:40"
+    assert sichten.sauber("ab 2026-12-03T09:40:00+01:00") == "ab 2026-12-03T09:40:00+01:00"
+    assert sichten.sauber("am 03.12.2026") == "am 03.12.2026"
+    s = sichten.sauber("Code 4711")
+    assert "4711" not in s and s.startswith("Code [geheim:")
+    for code in ("Code 2024", "PIN 1999", "Tür 2010#", "482913", "20241"):
+        assert not any(z in sichten.sauber(code) for z in ("2024", "1999", "2010", "482913", "20241")), code
+    gemischt = sichten.sauber("2024 getauscht, Code 4711")
+    assert gemischt.startswith("2024 getauscht, Code [geheim:")
+
+
+def test_jahreszahl_im_faktenblatt_und_tagebuch():
+    p, _ = bis_schritt(1)
+    v = p.vorgaenge[1]
+    p.fakt(1, "dauer_bis", "2026-12-05, Teil von 2024, Code 4711", rolle="handwerker", absender="X")
+    v.faktenblatt = {"hinweise": ["Mischbatterie zuletzt 2024 getauscht", "Code 4711"]}
+    d = sichten.vorgang_daten(p, 1)
+    assert "Mischbatterie zuletzt 2024 getauscht" in d["faktenblatt"]
+    assert not any("4711" in x for x in d["faktenblatt"])
+    wert = next(e["wert"] for e in d["tagebuch"] if e["fakt"] == "dauer_bis")
+    assert wert.startswith("2026-12-05, Teil von 2024, Code [geheim:") and "4711" not in wert
+
+
+def test_gast_nachrichten_ticket_und_sendezeit():
+    p = dusche_lauf(neu(), pruefen=False)
+    g = sichten.gast_daten(p, R1)
+    n = {x["ticket"]: x for x in g["nachrichten"]}
+    assert f"{R1}/behoben#1.v1" in n
+    assert f"{R1}/umzug_geplant#1.v1" in n
+    assert n[f"{R1}/behoben#1.v1"]["gesendet_um"] == "2026-12-03T12:00:00+01:00"
+    for x in g["nachrichten"]:
+        assert x["gesendet_um"] == x["zeit"]
+        assert not x["ticket"].startswith("V") and "gaestekommunikation" not in x["ticket"]
+        assert x["ticket"].endswith(f".v{x['version']}")
+
+
+def test_gast_ticket_kurz():
+    assert sichten.gast_ticket(f"V1/gaestekommunikation/info/{R1}/behoben#1", 1) == f"{R1}/behoben#1.v1"
+    assert sichten.gast_ticket(f"V1/gaestekommunikation/info/{R1}/umzug_geplant#1.cd6264", 2) == \
+        f"{R1}/umzug_geplant#1.v2"
+    assert sichten.gast_ticket(f"V3/gaestekommunikation/angebot/{R1}#2", 1) == f"angebot/{R1}#2.v1"
+    assert sichten.gast_ticket(None, 1) is None
+
+
+def test_vorgang_status_doku():
+    assert "offen | geloest | erledigt" in sichten.vorgang_daten.__doc__
