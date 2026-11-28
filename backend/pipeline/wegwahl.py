@@ -3,9 +3,10 @@
 Reine Funktionen ohne Zustand. `k` ist der Kontext (Task 9) und wird nur über die
 Attribute `k.welt`, `k.kalender` und `k.preise` gelesen.
 """
+from dataclasses import replace
 from datetime import date, datetime
 
-from pipeline import regeln
+from pipeline import kostentraeger, regeln
 from pipeline.dringlichkeit import zuschlag_faellig
 from pipeline.modell import GEFAHR_SYMPTOME, GRUNDFUNKTION, Dringlichkeit, Kette, Vorgang, Weg, wer
 from pipeline.zustaendig import erreichbar, hat_notdienst
@@ -126,8 +127,9 @@ def _kosten(name: str, v: Vorgang, d: Dringlichkeit, k) -> tuple[tuple[str, floa
 
 
 def _weg(name: str, grund: str, v: Vorgang, d: Dringlichkeit, k) -> Weg:
-    return Weg(name=name, grund=grund, entscheider=ENTSCHEIDER.get(name, "objektbetreuung"),
-               wer=wer(v.symptom), kosten=_kosten(name, v, d, k))
+    weg = Weg(name=name, grund=grund, entscheider=ENTSCHEIDER.get(name, "objektbetreuung"),
+              wer=wer(v.symptom), kosten=_kosten(name, v, d, k))
+    return replace(weg, kosten_traeger=kostentraeger.zuordnen(v, weg, k))   # Spec §30
 
 
 def waehlen(v: Vorgang, d: Dringlichkeit, k) -> Weg:
