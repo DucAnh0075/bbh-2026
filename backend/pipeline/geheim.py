@@ -20,6 +20,10 @@ PLATZHALTER = re.compile(r"\{geheim:([^{}]+)\}")
 _TOKEN = r"\[geheim(?::[a-p]{4})?\]"
 _ZIFFERN = r"(?<![\w-])\d{4,8}#?(?!\w)"   # wie Task 1 (protokoll.zahlenschutz)
 _MIN_LAENGE = 6
+# Vollständige Datumsangaben sind keine Codes: ISO-Datum (mit optionaler Uhrzeit) und TT.MM.JJJJ
+# bleiben stehen. Nur das ganze Muster zählt: „Code 2026“ oder „2026#“ werden weiter maskiert.
+_DATUM = (r"(?<![\w-])\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?(?![\w#-])"
+          r"|(?<![\w.])\d{1,2}\.\d{1,2}\.\d{4}(?![\w#])")
 
 # Werte, die ein Tresor kennt: `schutz` filtert sie auch ohne Ziffernmuster (WLAN-Passwörter).
 # Nur Werte, die nicht wie gewöhnliche Wörter aussehen (siehe `_merkenswert`).
@@ -69,11 +73,12 @@ def schutz(text: str, werte: Iterable[str] | None = None) -> str:
     teile = [_TOKEN]
     # Bekannte Werte nur als ganzes Wort (sonst zerschnitte ein Code eine Kennung wie rsv-…).
     teile += [rf"(?<![\w-]){re.escape(w)}(?!\w)" for w in sorted(bekannte, key=len, reverse=True)]
+    teile.append(_DATUM)
     teile.append(_ZIFFERN)
     muster = re.compile("|".join(f"(?:{t})" for t in teile))
 
     def ersetzen(m: re.Match) -> str:
-        if re.fullmatch(_TOKEN, m.group(0)):
+        if re.fullmatch(_TOKEN, m.group(0)) or re.fullmatch(_DATUM, m.group(0)):
             return m.group(0)
         return token(m.group(0))
 
