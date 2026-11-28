@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket-Pipeline Erklärt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --canvas: #FFFFFF; --ink: #2A2A2A; --muted: #6B6B6B; --border: #E3E3DF;
+  --lime: #DDF299; --lime-wash: #F1F9D6; --lime-ink: #3F4A1C; --lime-line: #9DBE3C;
+  --wash: #F4F4F1; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 22px rgba(0,0,0,.06);
+  --sans: 'Inter Tight', Arial, Helvetica, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--canvas); color: var(--ink); font-family: var(--sans); }
+button { font-family: inherit; }
+
+#kopf { position: fixed; left: 20px; right: 20px; top: 16px; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.marke { display: flex; flex-direction: column; margin-right: 10px; }
+.marke b { font-size: 20px; font-weight: 500; letter-spacing: -0.6px; }
+.marke span { font: 11px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.knopf { border: 1px solid var(--border); background: var(--canvas); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; box-shadow: var(--shadow); }
+.knopf.an { background: var(--ink); color: #fff; border-color: var(--ink); }
+.knopf.lime { background: var(--lime); border-color: var(--lime); }
+.knopf.lime.an { background: var(--ink); color: #fff; border-color: var(--ink); }
+.knopf:focus-visible, .knoten:focus-visible, #fuss button:focus-visible, #kapitelPunkte button:focus-visible { outline: 3px solid #576d21; outline-offset: 2px; }
+#kapitelPunkte { display: flex; gap: 6px; align-items: center; margin-left: 6px; }
+#kapitelPunkte button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: var(--canvas); font: 11px var(--mono); cursor: pointer; color: var(--muted); }
+#kapitelPunkte button.erledigt { background: var(--wash); color: var(--ink); }
+#kapitelPunkte button.aktuell { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+#buehne { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+#buehne.ziehen { cursor: grabbing; }
+#welt { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#welt.gleiten { transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+#kanten { position: absolute; left: -5000px; top: -5000px; width: 10000px; height: 10000px; overflow: visible; pointer-events: none; }
+.kante { fill: none; stroke: #D3D3CE; stroke-width: 2; transition: opacity .4s; }
+.kante.fluss { stroke: var(--ink); stroke-width: 3; }
+.kante.ki { stroke: #C6DB86; stroke-width: 2; stroke-dasharray: 5 5; }
+.kante.zurueck { stroke: var(--lime-line); stroke-width: 2.5; stroke-dasharray: 8 7; }
+.kante.versteckt { opacity: 0; }
+.kante.hervor { stroke: var(--lime-line); stroke-width: 4; stroke-dasharray: none; }
+.kantenlabel { font: 13px var(--mono); fill: #6f8a26; transition: opacity .4s; }
+.kantenlabel.versteckt { opacity: 0; }
+.zone { position: absolute; font: 12px var(--mono); letter-spacing: 3px; text-transform: uppercase; color: #9A9A95; transform: translate(-50%, 0); white-space: nowrap; transition: opacity .4s; }
+.zone.versteckt { opacity: 0; }
+
+.knoten { position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 240px; min-width: 130px; background: var(--canvas); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; cursor: pointer; user-select: none; box-shadow: var(--shadow); transition: opacity .45s, transform .45s, background .25s, box-shadow .25s; }
+.knoten.versteckt { opacity: 0; pointer-events: none; transform: translate(-50%, -40%) scale(.96); }
+.knoten .nr { font: 11px var(--mono); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.knoten .titel { font-size: 16px; font-weight: 500; letter-spacing: -0.3px; line-height: 1.2; }
+.knoten .kurz { font-size: 13px; color: var(--muted); line-height: 1.35; margin-top: 4px; }
+.knoten.schritt { border: 2px solid var(--ink); padding: 12px 16px; max-width: 220px; }
+.knoten.schritt .titel { font-size: 19px; }
+.knoten.schritt .nr { color: var(--ink); }
+.knoten.gross { background: var(--ink); color: #fff; border-color: var(--ink); padding: 16px 20px; max-width: 260px; }
+.knoten.gross .titel { font-size: 22px; letter-spacing: -0.7px; }
+.knoten.gross .kurz { color: #D2D2CC; font-size: 14px; }
+.knoten.gross .nr { color: var(--lime); }
+.knoten.ki { background: var(--lime-wash); border-color: #CBE08A; }
+.knoten.ki .nr { color: var(--lime-ink); }
+.knoten.abt { background: var(--wash); }
+.knoten.sub { background: var(--wash); border-style: dashed; }
+.knoten.detail .titel { font-size: 14px; }
+.knoten.neu { box-shadow: 0 0 0 3px var(--lime), var(--shadow); }
+.knoten.gewaehlt { box-shadow: 0 0 0 3px var(--ink), var(--shadow); }
+.knoten.aktiv { background: var(--lime); border-color: var(--lime); box-shadow: 0 0 0 6px rgba(157,190,60,.28), var(--shadow); }
+.knoten.aktiv .kurz, .knoten.aktiv .nr { color: var(--lime-ink); }
+.knoten.gross.aktiv { color: var(--ink); }
+.dimm .knoten:not(.aktiv):not(.versteckt) { opacity: .35; }
+
+#fuss { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 26; width: min(820px, calc(100vw - 32px)); background: var(--ink); color: #fff; border-radius: 20px; padding: 16px 18px; display: flex; align-items: center; gap: 16px; box-shadow: 0 14px 44px rgba(0,0,0,.2); }
+#fuss .zahl { font: 12px var(--mono); color: var(--lime); white-space: nowrap; min-width: 54px; }
+#fuss .text { flex: 1; }
+#fuss .text small { display: block; font: 11px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: #B8B8B1; margin-bottom: 4px; }
+#fuss .text b { display: block; font-size: 20px; font-weight: 500; letter-spacing: -0.5px; margin-bottom: 4px; }
+#fuss .text span { font-size: 15px; line-height: 1.45; color: #E4E4DF; }
+#fuss button { border: 1px solid #555; background: transparent; color: #fff; border-radius: 999px; min-width: 42px; height: 42px; cursor: pointer; font-size: 17px; flex: none; padding: 0 14px; }
+#fuss button.weiter { background: var(--lime); color: var(--ink); border-color: var(--lime); font-weight: 500; }
+#fuss button:disabled { opacity: .35; cursor: default; }
+
+#panel { position: fixed; right: 20px; top: 80px; width: min(380px, calc(100vw - 40px)); max-height: calc(100vh - 260px); overflow: auto; z-index: 25; background: var(--canvas); border: 1px solid var(--border); border-radius: 18px; padding: 20px 22px; box-shadow: 0 12px 40px rgba(0,0,0,.10); display: none; }
+#panel.offen { display: block; }
+#panel .ptag { font: 11px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+#panel h2 { margin: 6px 0 8px; font-size: 24px; font-weight: 500; letter-spacing: -0.8px; line-height: 1.1; }
+#panel .pkurz { font-size: 15px; font-weight: 500; margin: 0 0 10px; }
+#panel p { font-size: 14px; line-height: 1.55; color: #444; margin: 0 0 10px; }
+#panel .beispiel { background: var(--lime-wash); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; color: var(--lime-ink); }
+#panel .beispiel b { font: 11px var(--mono); letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 4px; }
+#panel .zu { position: absolute; right: 12px; top: 12px; border: 0; background: var(--wash); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 16px; }
+.tipp { font: 11px var(--mono); color: var(--muted); }
+@media (max-width: 760px) { .tipp { display: none; } #fuss .text b { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .knoten, .kante, #welt.gleiten { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div id="kopf">
+  <div class="marke"><b>Ticket-Pipeline</b><span>Arbio · Ebene 3 · erklärt</span></div>
+  <button class="knopf an" id="btnKapitel">Kapitel</button>
+  <button class="knopf lime" id="btnDusche">Beispiel: Dusche</button>
+  <button class="knopf" id="btnAlles">Alles zeigen</button>
+  <div id="kapitelPunkte" aria-label="Kapitel"></div>
+  <span class="tipp">Klick auf einen Knoten: Erklärung · Ziehen: verschieben · Mausrad: zoomen · ← → Weiter</span>
+</div>
+
+<div id="buehne"><div id="welt"><svg id="kanten" xmlns="http://www.w3.org/2000/svg"><g id="kantenGruppe"></g></svg></div></div>
+
+<aside id="panel" aria-live="polite"><button class="zu" id="panelZu" aria-label="Schließen">×</button><div id="panelInhalt"></div></aside>
+
+<div id="fuss" role="region" aria-label="Erklärung">
+  <button id="zurueck" aria-label="Zurück">←</button>
+  <span class="zahl" id="zahl"></span>
+  <div class="text" id="fussText"></div>
+  <button id="weiter" class="weiter" aria-label="Weiter">Weiter →</button>
+</div>
+
+<script>
+(function () {
+  // Leserichtung links → rechts. Feste Plätze, damit jedes Kapitel auf dem vorigen aufbaut.
+  const S = 250;
+  const K = [
+    // Eingänge
+    { id: 'gast', typ: 'quelle', x: -330, y: -230, titel: 'Gast schreibt', kurz: 'Chat, Mail, in jeder Sprache', text: 'Ein Gast meldet ein Problem, egal wie formuliert: „Dusche nur kalt“, „no hot water“, mit Tippfehlern. Auch neue Gäste ohne Buchung.' },
+    { id: 'voice', typ: 'quelle', x: -330, y: -140, titel: 'Gast ruft an', kurz: 'Voice (Teammitglied 1)', text: 'Ein Anruf wird zu Text. Danach ist er für die Pipeline dasselbe wie eine Chatnachricht.' },
+    { id: 'scan', typ: 'quelle', x: -330, y: -50, titel: 'Putzkraft scannt', kurz: '3D-Scan (Teammitglied 2)', text: 'Die Reinigungskraft filmt die Wohnung. Der Scan meldet Schäden mit Art, Schwere und Raum. Niemand muss tippen.' },
+    { id: 'kalender', typ: 'quelle', x: -330, y: 40, titel: 'Kalender ändert sich', kurz: 'Buchung, Storno, Sperre', text: 'Wird eine Wohnung gebucht oder frei, kann das die Priorität anderer Probleme ändern. Deshalb ist auch das ein Eingang.' },
+    { id: 'klick', typ: 'quelle', x: -330, y: 130, titel: 'Abteilung meldet', kurz: '„Teil im Lager“, „erledigt“', text: 'Handwerker, Lager, Reinigung melden, was sie herausfinden. Das läuft wieder durch dieselbe Pipeline.' },
+    { id: 'waechter', typ: 'quelle', x: -330, y: 220, titel: 'Wächter (später)', kurz: 'findet, was niemand meldet', text: 'Ausbaustufe nach der Demo: prüft die Daten selbst, z. B. Akku leer vor Anreise, Doppelbuchung, unbeantwortete Nachricht, vergessene Zusage.' },
+
+    // Die Pipeline
+    { id: 'eingang', typ: 'schritt', x: 0, y: 0, nr: 'Schritt 1', titel: 'Eingang', kurz: 'Alles wird ein Signal', text: 'Jede Eingabe bekommt Quelle, Zeit und Absender. Kommt dasselbe zweimal (Doppelklick), passiert nichts doppelt. Codes und Passwörter werden sofort geschwärzt.' },
+    { id: 'zuordnen', typ: 'schritt', x: S, y: 0, nr: 'Schritt 2', titel: 'Zuordnen', kurz: 'Zu welchem Vorgang?', text: 'Welche Wohnung, welcher Gast, gibt es schon einen Vorgang dazu? Gleiche Probleme im selben Haus werden ein Vorgang.' },
+    { id: 'vorgang', typ: 'gross', x: 2 * S, y: 0, nr: 'Herzstück', titel: 'Der Vorgang', kurz: 'Ein Problem, genau einmal. Mit Tagebuch.', text: 'Im Hintergrund gibt es pro Problem genau einen Vorgang. Jede Meldung kommt in sein Tagebuch, nichts wird überschrieben. Daraus wird der aktuelle Stand berechnet.' },
+    { id: 'prio', typ: 'schritt', x: 3 * S, y: 0, nr: 'Schritt 3', titel: 'Priorität', kurz: 'Aus der Lage gerechnet', text: 'Nicht geschätzt, sondern gerechnet: Ist eine Grundfunktion kaputt und kann der Gast nirgends hin? Dann brennt es. Gibt es eine freie, gleichwertige Wohnung und der Gast ist einverstanden, kann die Reparatur warten.' },
+    { id: 'workflow', typ: 'schritt', x: 4 * S, y: 0, nr: 'Schritt 4', titel: 'Wer muss was tun?', kurz: 'Arbios Regeln → Soll', text: 'Feste Regeln aus Arbios „How we work“ sagen, welche Abteilung jetzt was schuldet. Das ist das Soll.' },
+    { id: 'abgleich', typ: 'schritt', x: 5 * S, y: 0, nr: 'Schritt 5', titel: 'Abgleich', kurz: 'Soll gegen Ist', text: 'Was fehlt, wird angelegt. Was zu viel ist, wird zurückgezogen, mit Gegenbuchung. Nur der Unterschied passiert. So ist Zurückrollen kein Sonderfall.' },
+    { id: 'freigabe', typ: 'schritt', x: 6 * S, y: 0, nr: 'Schritt 6', titel: 'Freigabe', kurz: 'Nur bei Geld', text: 'Fast alles läuft automatisch. Ein Mensch klickt nur, wenn Geld über einer Schwelle fließt oder ein Gast Geld bekommt. Die Freigabe geht an jemanden, der gerade erreichbar ist, im Notfall an die Leitung.' },
+    { id: 'tickets', typ: 'gross', x: 7 * S + 30, y: 0, nr: 'Ergebnis', titel: 'Abteilungstickets', kurz: 'Jede Abteilung ihr eigenes Ticket', text: 'Jede Abteilung bekommt ihr eigenes Ticket mit eigenen Feldern und eigenem Status. Alle hängen am selben Vorgang. Ändert sich der Vorgang, ändern sich alle Tickets mit.' },
+
+    // Abteilungen
+    { id: 'hw', typ: 'abt', x: 7 * S + 330, y: -230, titel: 'Handwerker', kurz: 'Auftrag, Termin', text: 'Bekommt den Auftrag mit Frist. Kauft er ein Teil, hängt daran ein Sub-Ticket.' },
+    { id: 'teil', typ: 'sub', x: 7 * S + 560, y: -230, titel: 'Sub-Ticket: Teilkauf', kurz: 'z. B. Mischbatterie', text: 'Hängt am Handwerker-Auftrag. Darunter hängt wieder die Finanzbuchung.' },
+    { id: 'fibu', typ: 'sub', x: 7 * S + 560, y: -150, titel: 'Sub-Ticket: Buchung', kurz: 'Ausgabe bei Finanzen', text: 'Wird der Teilkauf überflüssig, wird zuerst diese Buchung gegengebucht.' },
+    { id: 'fin', typ: 'abt', x: 7 * S + 330, y: -140, titel: 'Finanzen', kurz: 'Buchungen', text: 'Sieht jede Buchung mit Bezug auf den Vorgang. Nichts wird gelöscht, nur gegengebucht.' },
+    { id: 'lager', typ: 'abt', x: 7 * S + 330, y: -50, titel: 'Lager', kurz: 'Bestand, Entnahme', text: 'Meldet „vorhanden“ oder „nicht vorhanden“. Eine Entnahme senkt den Bestand.' },
+    { id: 'reinigung', typ: 'abt', x: 7 * S + 330, y: 40, titel: 'Reinigung', kurz: 'Jobs, Uhrzeiten', text: 'Reinigungen werden automatisch verschoben, wenn eine spätere Abreise zugesagt ist.' },
+    { id: 'gaeste', typ: 'abt', x: 7 * S + 330, y: 130, titel: 'Gästekommunikation', kurz: 'Gast kennt immer den Stand', text: 'Jede wichtige Änderung wird dem Gast mitgeteilt, in seiner Sprache.' },
+    { id: 'planung', typ: 'abt', x: 7 * S + 330, y: 220, titel: 'Zentrale Planung', kurz: 'Ersatzwohnung, Umbuchung', text: 'Reserviert Ersatzwohnungen sofort. Umgebucht wird erst, wenn der Gast ja sagt. Schweigen ist kein Ja.' },
+
+    // Details
+    { id: 'z1', typ: 'detail', x: S, y: 170, titel: 'Gleiches Haus, gleiches Problem', kurz: '→ ein Haus-Vorgang darüber', text: 'Melden zwei Wohnungen im selben Haus dasselbe Haus-Problem (z. B. kein Warmwasser) und hängen laut Daten an derselben Haustechnik, entsteht ein Haus-Vorgang. Die Wohnungs-Vorgänge hängen darunter. Einzelne Handwerker-Aufträge werden zurückgezogen, die Hausverwaltung kommt. Stellt sich heraus, dass es doch nur eine Wohnung war, wird die Verbindung einfach gelöst.' },
+    { id: 'z2', typ: 'detail', x: S, y: 250, titel: 'Eigene Technik', kurz: '→ bleibt eigener Vorgang', text: 'Hat eine Wohnung eine eigene Therme, wird sie nicht mit dem Haus zusammengelegt.' },
+    { id: 'z3', typ: 'detail', x: S, y: 330, titel: 'Zwei Häuser in einer Nachricht', kurz: '→ zwei Vorgänge', text: 'Nichts wird in einen falschen Vorgang gezogen.' },
+    { id: 'v1', typ: 'detail', x: 2 * S, y: 170, titel: 'Nichts wird überschrieben', kurz: 'nur angehängt', text: 'Jede Meldung bleibt im Tagebuch. Der Stand wird jedes Mal neu berechnet. So bleibt alles nachvollziehbar.' },
+    { id: 'v2', typ: 'detail', x: 2 * S, y: 250, titel: 'Wer darf was?', kurz: 'Jeder meldet, Fachleute haken ab', text: 'Jeder darf einen Defekt melden, auch der Gast. Als behoben abhaken darf ihn nur, wer es beurteilen kann, z. B. der Handwerker.' },
+    { id: 'v3', typ: 'detail', x: 2 * S, y: 330, titel: 'Wieder kaputt?', kurz: '→ Vorgang öffnet sich wieder', text: 'Meldet jemand nach dem Abschluss „wieder kalt“, öffnet sich der Vorgang wieder und bekommt neue Tickets.' },
+    { id: 'p1', typ: 'detail', x: 3 * S, y: 170, titel: 'Grundfunktion?', kurz: 'Wasser, Heizung, WC, Strom, Zugang', text: 'Nur Grundfunktionen können brennen. Ein Fernseher ist keine.' },
+    { id: 'p2', typ: 'detail', x: 3 * S, y: 250, titel: 'Ausweich frei?', kurz: 'gleiches Haus → Anlage → Stadt', text: 'Gesucht wird in Arbios Reihenfolge. Zählt nur, wenn die Wohnung ganz frei und groß genug ist. Bevor der Gast einzieht, prüft die Reinigung die Wohnung (Bezugscheck, z. B. per Scan).' },
+    { id: 'p3', typ: 'detail', x: 3 * S, y: 330, titel: 'Zwei Dringlichkeiten', kurz: 'für den Gast · für die Reparatur', text: 'Ist ein Ausweich frei, kann die Reparatur warten. Aber solange der Gast dem Umzug nicht zugestimmt hat, bleibt seine Lage dringend. Schweigen ist kein Ja.' },
+    { id: 'a1', typ: 'detail', x: 5 * S, y: 170, titel: 'Von unten zurück', kurz: 'erst Sub-Tickets, dann Ticket', text: 'Fällt ein Ticket weg, werden zuerst seine Sub-Tickets zurückgezogen: Buchung, dann Teilkauf, dann Auftrag.' },
+    { id: 'a2', typ: 'detail', x: 5 * S, y: 250, titel: 'Gegenbuchung', kurz: 'Storno statt Radiergummi', text: 'Finanzen und Lager kennen nur Buchen und Gegenbuchen. Am Ende stimmt jede Zahl.' },
+    { id: 'a3', typ: 'detail', x: 5 * S, y: 330, titel: 'Kurz warten bei Teurem', kurz: 'Beruhigungszeit', text: 'Teure Käufe warten ein paar Minuten. Kommt in der Zeit „Teil im Lager“, wird nie gekauft. Im Notfall wird nicht gewartet.' },
+
+    // Gemini
+    { id: 'ki0', typ: 'ki', x: S, y: -170, nr: 'Gemini', titel: 'Versteht Freitext', kurz: 'Wohnung, Problem, Zusagen', text: 'Gemini liest freien Text in jeder Sprache und macht daraus feste Fakten, mit Zitat als Beleg. Was in den Daten steht (Haus, Wohnung), wird nicht geraten.' },
+    { id: 'ki2', typ: 'ki', x: 3 * S, y: -170, nr: 'Gemini', titel: 'Prüft Besonderheiten', kurz: 'Baby, nachts, krank …', text: 'Nur wenn etwas Besonderes vorliegt. Gemini darf die Priorität anheben, nie unter die Sicherheitsgrenze senken, immer mit Zitat. Bei Uneinigkeit gilt die höhere Stufe.', beispiel: 'Familie mit Baby meldet um 23 Uhr kalte Dusche. Regel: Umzug möglich. Gemini: Umzug nachts mit Baby unzumutbar → sofort reparieren.' },
+    { id: 'ki3', typ: 'ki', x: 4 * S, y: -170, nr: 'Gemini', titel: 'Plan B vorschlagen', kurz: 'nur aus festem Katalog', text: 'Passt kein Standardweg, schlägt Gemini erlaubte Aktionen vor: Heizlüfter bringen, Techniker mit Zuschlag, Hotel. Unbekanntes wird ignoriert.' },
+  ];
+
+  const KANTEN = [
+    ...['gast','voice','scan','kalender','klick','waechter'].map(q => [q, 'eingang', 'baum']),
+    ['eingang','zuordnen','fluss'], ['zuordnen','vorgang','fluss'], ['vorgang','prio','fluss'], ['prio','workflow','fluss'],
+    ['workflow','abgleich','fluss'], ['abgleich','freigabe','fluss'], ['freigabe','tickets','fluss'],
+    ...['hw','fin','lager','reinigung','gaeste','planung'].map(a => ['tickets', a, 'baum']),
+    ['hw','teil','baum'], ['teil','fibu','baum'],
+    ['zuordnen','z1','baum'], ['z1','z2','baum'], ['z2','z3','baum'],
+    ['vorgang','v1','baum'], ['v1','v2','baum'], ['v2','v3','baum'],
+    ['prio','p1','baum'], ['p1','p2','baum'], ['p2','p3','baum'],
+    ['abgleich','a1','baum'], ['a1','a2','baum'], ['a2','a3','baum'],
+    ['ki0','zuordnen','ki'], ['ki2','prio','ki'], ['ki3','workflow','ki'],
+    ['tickets','klick','zurueck', 'meldet nach oben → läuft wieder durch'],
+  ];
+
+  const ZONEN = [
+    { x: -330, y: -330, text: 'Eingänge', ab: 0 },
+    { x: 7 * S + 440, y: -330, text: 'Abteilungen', ab: 1 },
+    { x: 3 * S, y: -110, text: 'Die Pipeline', ab: 2 },
+    { x: 3 * S, y: -260, text: 'Wo Gemini hilft', ab: 6 },
+  ];
+
+  const KAPITEL = [
+    { titel: 'Das Problem', text: 'Bei Arbio kommt jedes Gastproblem über viele Wege rein: Chat, Anruf, Putzkraft, Kalender. Heute sortiert das eine Person von Hand.', neu: ['gast','voice','scan','kalender','klick','waechter'] },
+    { titel: 'Die Idee', text: 'Alles geht durch eine Tür. Pro Problem gibt es im Hintergrund genau einen Vorgang. Jede Abteilung bekommt daraus ihr eigenes Ticket.', neu: ['eingang','vorgang','tickets','hw','fin','lager','reinigung','gaeste','planung'] },
+    { titel: 'Die Pipeline', text: 'Dazwischen liegen feste Schritte: zuordnen, Priorität rechnen, festlegen wer was tun muss, Soll gegen Ist abgleichen, nur bei Geld freigeben.', neu: ['zuordnen','prio','workflow','abgleich','freigabe'] },
+    { titel: 'Zuordnen und der Vorgang', text: 'Gleiche Probleme im selben Haus werden ein Vorgang. Im Vorgang wird nichts überschrieben, alles kommt ins Tagebuch.', neu: ['z1','z2','z3','v1','v2','v3'] },
+    { titel: 'Priorität aus der Lage', text: 'Eine kaputte Dusche ist halb so wild, wenn eine gleichwertige Wohnung frei ist und der Gast ja sagt. Ist alles belegt oder schweigt der Gast, bleibt es dringend.', neu: ['p1','p2','p3'] },
+    { titel: 'Zurückrollen ohne Chaos', text: 'Ändert sich die Lage, wird nur der Unterschied ausgeführt. Was überflüssig ist, wird von unten nach oben zurückgezogen und gegengebucht.', neu: ['a1','a2','a3','teil','fibu'] },
+    { titel: 'Wo Gemini hilft', text: 'Die KI liest Freitext, prüft Besonderheiten und schlägt Plan B vor. Entscheiden tun feste Regeln. Die KI darf vorsichtiger machen, nie leichtsinniger.', neu: ['ki0','ki2','ki3'] },
+    { titel: 'Der Kreis schließt sich', text: 'Was eine Abteilung herausfindet, meldet sie nach oben. Das läuft wieder durch dieselbe Pipeline, und alle Tickets passen sich an.', neu: [], kanten: ['tickets>klick'] },
+  ];
+
+  // Neutrale Namen: dieses Dokument liegt in einem öffentlichen Repo.
+  const DUSCHE = [
+    ['gast', 'Gast meldet', 'Gast in Wohnung A: „Die Dusche ist nur noch kalt.“'],
+    ['zuordnen', 'Zuordnen', 'Wohnung A, Gast bekannt, neuer Vorgang.'],
+    ['vorgang', 'Tagebuch', 'Kein Warmwasser. Quelle: Gast.'],
+    ['p2', 'Priorität', 'Dusche ist Grundfunktion. Wohnung B im selben Haus ist frei → wird reserviert, Umzug angeboten.'],
+    ['planung', 'Tickets', 'Zentrale Planung reserviert Wohnung B, Gästekommunikation bietet den Umzug an.'],
+    ['gast', 'Gast sagt ja', 'Der Gast ist einverstanden. Erst jetzt darf die Reparatur warten. Die Reinigung bekommt einen Bezugscheck für Wohnung B.'],
+    ['scan', 'Die Lage kippt', 'Beim Bezugscheck scannt die Putzkraft Wohnung B: Schaden gefunden. Der Ausweich fällt weg.'],
+    ['prio', 'Neu gerechnet', 'Kein Ausweich mehr → höchste Priorität, mit Begründung.'],
+    ['abgleich', 'Abgleich', 'Reservierung und Umzugsangebot werden zurückgezogen, der Gast bekommt eine Korrektur. Der Handwerker kommt heute.'],
+    ['teil', 'Handwerker kauft', 'Der Handwerker kauft eine Mischbatterie → Sub-Ticket mit Buchung bei Finanzen.'],
+    ['lager', 'Lager meldet', '„Die Mischbatterie lag die ganze Zeit im Lager.“'],
+    ['a1', 'Von unten zurück', 'Teil geht zurück an den Lieferanten, danach wird die Ausgabe gegengebucht. Die Mischbatterie kommt aus dem Lager.'],
+    ['fin', 'Ergebnis', 'Finanzen, Lager und Handwerker stimmen überein. Niemand hat eine Liste angefasst.'],
+  ];
+
+  const byId = {}; K.forEach(n => byId[n.id] = n);
+  const welt = document.getElementById('welt'), buehne = document.getElementById('buehne'), kG = document.getElementById('kantenGruppe');
+  const OFF = 5000, SPEICHER = 'arbio-mindmap2-pos';
+  try { const s = JSON.parse(localStorage.getItem(SPEICHER) || 'null'); if (s) Object.keys(s).forEach(id => { if (byId[id]) { byId[id].x = s[id][0]; byId[id].y = s[id][1]; } }); } catch (e) {}
+
+  K.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'knoten versteckt ' + n.typ; el.tabIndex = 0; el.setAttribute('role', 'button');
+    el.innerHTML = (n.nr ? '<div class="nr">' + n.nr + '</div>' : '') + '<div class="titel">' + n.titel + '</div>' + (n.kurz ? '<div class="kurz">' + n.kurz + '</div>' : '');
+    welt.appendChild(el); n.el = el;
+    el.addEventListener('pointerdown', e => knotenDown(e, n));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') waehlen(n.id); });
+  });
+  ZONEN.forEach(z => { const el = document.createElement('div'); el.className = 'zone versteckt'; el.textContent = z.text; el.style.left = z.x + 'px'; el.style.top = z.y + 'px'; welt.appendChild(el); z.el = el; });
+
+  const kanten = KANTEN.map(([a, b, art, label]) => {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('class', 'kante versteckt ' + (art === 'baum' ? '' : art)); kG.appendChild(p);
+    let lab = null;
+    if (label) { lab = document.createElementNS('http://www.w3.org/2000/svg', 'text'); lab.setAttribute('class', 'kantenlabel versteckt'); lab.textContent = label; kG.appendChild(lab); }
+    return { a, b, art, el: p, lab, key: a + '>' + b };
+  });
+
+  function zeichnen() {
+    K.forEach(n => { n.el.style.left = n.x + 'px'; n.el.style.top = n.y + 'px'; });
+    kanten.forEach(k => {
+      const A = byId[k.a], B = byId[k.b];
+      const ax = A.x + OFF, ay = A.y + OFF, bx = B.x + OFF, by = B.y + OFF;
+      let d;
+      if (k.art === 'zurueck') {
+        const top = Math.min(ay, by) - 470;
+        d = `M${ax} ${ay - 40} C${ax} ${top}, ${bx} ${top}, ${bx} ${by - 30}`;
+        if (k.lab) { k.lab.setAttribute('x', (ax + bx) / 2 - 150); k.lab.setAttribute('y', top + 95); }
+      } else if (k.art === 'fluss' || Math.abs(ay - by) < 4 || Math.abs(ax - bx) < 4) {
+        d = `M${ax} ${ay} L${bx} ${by}`;
+      } else {
+        const mx = (ax + bx) / 2; d = `M${ax} ${ay} C${mx} ${ay}, ${mx} ${by}, ${bx} ${by}`;
+      }
+      k.el.setAttribute('d', d);
+    });
+  }
+
+  let sichtbar = new Set(), kantenFrei = new Set(), neuIds = [], modus = 'kapitel', kap = 0, dsch = 0;
+  function bisKapitel(i) {
+    sichtbar = new Set(); kantenFrei = new Set(); neuIds = KAPITEL[i].neu.slice();
+    for (let j = 0; j <= i; j++) { KAPITEL[j].neu.forEach(id => sichtbar.add(id)); (KAPITEL[j].kanten || []).forEach(k => kantenFrei.add(k)); }
+    anwenden();
+  }
+  function alles() { sichtbar = new Set(K.map(n => n.id)); kantenFrei = new Set(kanten.map(k => k.key)); neuIds = []; anwenden(); }
+  function anwenden() {
+    K.forEach(n => { n.el.classList.toggle('versteckt', !sichtbar.has(n.id)); n.el.classList.toggle('neu', neuIds.includes(n.id)); });
+    kanten.forEach(k => {
+      const zeig = sichtbar.has(k.a) && sichtbar.has(k.b) && (k.art !== 'zurueck' || kantenFrei.has(k.key));
+      k.el.classList.toggle('versteckt', !zeig); if (k.lab) k.lab.classList.toggle('versteckt', !zeig);
+    });
+    ZONEN.forEach(z => z.el.classList.toggle('versteckt', modus === 'kapitel' && kap < z.ab));
+  }
+
+  let tx = 0, ty = 0, sc = 1;
+  function ansicht(gleiten) { welt.classList.toggle('gleiten', !!gleiten); welt.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`; }
+  function einpassen(ids, gleiten) {
+    const liste = (ids && ids.length ? ids : [...sichtbar]).map(id => byId[id]);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    liste.forEach(n => { x0 = Math.min(x0, n.x - 140); x1 = Math.max(x1, n.x + 140); y0 = Math.min(y0, n.y - 60); y1 = Math.max(y1, n.y + 60); });
+    const oben = 90, unten = 150, w = window.innerWidth - 40, h = window.innerHeight - oben - unten;
+    sc = Math.min(w / (x1 - x0), h / (y1 - y0), 1.25);
+    tx = 20 + w / 2 - (x0 + x1) / 2 * sc; ty = oben + h / 2 - (y0 + y1) / 2 * sc; ansicht(gleiten);
+  }
+
+  const fussText = document.getElementById('fussText'), zahl = document.getElementById('zahl');
+  const btnW = document.getElementById('weiter'), btnZ = document.getElementById('zurueck');
+  const punkte = document.getElementById('kapitelPunkte');
+  KAPITEL.forEach((k, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.title = k.titel; b.setAttribute('aria-label', 'Kapitel ' + (i + 1) + ': ' + k.titel); b.addEventListener('click', () => { modus = 'kapitel'; kap = i; zeigen(); }); punkte.appendChild(b); });
+
+  function zeigen() {
+    document.body.classList.remove('dimm'); K.forEach(n => n.el.classList.remove('aktiv'));
+    kanten.forEach(k => k.el.classList.remove('hervor'));
+    document.getElementById('btnKapitel').classList.toggle('an', modus === 'kapitel');
+    document.getElementById('btnDusche').classList.toggle('an', modus === 'dusche');
+    document.getElementById('btnAlles').classList.toggle('an', modus === 'alles');
+    [...punkte.children].forEach((b, i) => { b.classList.toggle('aktuell', modus === 'kapitel' && i === kap); b.classList.toggle('erledigt', modus === 'kapitel' && i < kap); });
+    if (modus === 'kapitel') {
+      bisKapitel(kap);
+      const k = KAPITEL[kap];
+      zahl.textContent = 'Kapitel ' + (kap + 1) + '/' + KAPITEL.length;
+      fussText.innerHTML = '<small>Neu in diesem Kapitel</small><b>' + k.titel + '</b><span>' + k.text + '</span>';
+      btnZ.disabled = kap === 0; btnW.disabled = false; btnW.textContent = kap === KAPITEL.length - 1 ? 'Beispiel →' : 'Weiter →';
+      einpassen(null, true);
+    } else if (modus === 'dusche') {
+      alles(); document.body.classList.add('dimm');
+      const [id, titel, text] = DUSCHE[dsch];
+      byId[id].el.classList.add('aktiv');
+      zahl.textContent = 'Schritt ' + (dsch + 1) + '/' + DUSCHE.length;
+      fussText.innerHTML = '<small>Beispiel: kaputte Dusche</small><b>' + titel + '</b><span>' + text + '</span>';
+      btnZ.disabled = false; btnW.disabled = dsch === DUSCHE.length - 1; btnW.textContent = 'Weiter →';
+      const vorher = dsch > 0 ? DUSCHE[dsch - 1][0] : null;
+      if (vorher) kanten.forEach(k => { if ((k.a === vorher && k.b === id) || (k.b === vorher && k.a === id)) k.el.classList.add('hervor'); });
+      const n = byId[id]; sc = 0.95; tx = window.innerWidth / 2 - n.x * sc; ty = (window.innerHeight - 60) / 2 - n.y * sc; ansicht(true);
+    } else {
+      alles(); zahl.textContent = 'Alles';
+      fussText.innerHTML = '<small>Gesamtbild</small><b>Die ganze Pipeline</b><span>Klick auf einen Knoten für die Erklärung. Mit „Kapitel“ startest du den Aufbau von vorn.</span>';
+      btnZ.disabled = true; btnW.disabled = true; einpassen(K.map(n => n.id), true);
+    }
+  }
+  function vor() {
+    if (modus === 'kapitel') { if (kap < KAPITEL.length - 1) kap++; else { modus = 'dusche'; dsch = 0; } zeigen(); }
+    else if (modus === 'dusche' && dsch < DUSCHE.length - 1) { dsch++; zeigen(); }
+  }
+  function rueck() {
+    if (modus === 'kapitel' && kap > 0) { kap--; zeigen(); }
+    else if (modus === 'dusche') { if (dsch > 0) dsch--; else { modus = 'kapitel'; kap = KAPITEL.length - 1; } zeigen(); }
+  }
+  btnW.addEventListener('click', vor); btnZ.addEventListener('click', rueck);
+  document.getElementById('btnKapitel').addEventListener('click', () => { modus = 'kapitel'; kap = 0; zeigen(); });
+  document.getElementById('btnDusche').addEventListener('click', () => { modus = 'dusche'; dsch = 0; zeigen(); });
+  document.getElementById('btnAlles').addEventListener('click', () => { modus = 'alles'; zeigen(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); vor(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); rueck(); }
+    else if (e.key === 'Escape') panelZu();
+  });
+
+  const panel = document.getElementById('panel'), pInhalt = document.getElementById('panelInhalt');
+  let gew = null;
+  function waehlen(id) {
+    if (gew) byId[gew].el.classList.remove('gewaehlt'); gew = id; const n = byId[id]; n.el.classList.add('gewaehlt');
+    pInhalt.innerHTML = '<div class="ptag">' + (n.nr || ({ quelle: 'Eingang', abt: 'Abteilung', sub: 'Sub-Ticket', detail: 'Detail', ki: 'Gemini' }[n.typ] || '')) + '</div><h2>' + n.titel + '</h2>' +
+      (n.kurz ? '<p class="pkurz">' + n.kurz + '</p>' : '') + '<p>' + n.text + '</p>' + (n.beispiel ? '<div class="beispiel"><b>Beispiel</b>' + n.beispiel + '</div>' : '');
+    panel.classList.add('offen');
+  }
+  function panelZu() { panel.classList.remove('offen'); if (gew) byId[gew].el.classList.remove('gewaehlt'); gew = null; }
+  document.getElementById('panelZu').addEventListener('click', panelZu);
+
+  let drag = null, pan = null;
+  function knotenDown(e, n) { e.stopPropagation(); drag = { n, x: e.clientX, y: e.clientY, sx: n.x, sy: n.y, bewegt: false }; buehne.setPointerCapture(e.pointerId); }
+  buehne.addEventListener('pointerdown', e => { if (e.target.closest('.knoten')) return; pan = { x: e.clientX, y: e.clientY, tx, ty }; buehne.classList.add('ziehen'); buehne.setPointerCapture(e.pointerId); });
+  buehne.addEventListener('pointermove', e => {
+    if (drag) { const dx = (e.clientX - drag.x) / sc, dy = (e.clientY - drag.y) / sc; if (Math.abs(dx) + Math.abs(dy) > 3) drag.bewegt = true; drag.n.x = drag.sx + dx; drag.n.y = drag.sy + dy; zeichnen(); return; }
+    if (pan) { tx = pan.tx + e.clientX - pan.x; ty = pan.ty + e.clientY - pan.y; ansicht(false); }
+  });
+  buehne.addEventListener('pointerup', () => {
+    if (drag) { const { n, bewegt } = drag; drag = null; if (bewegt) { try { const s = {}; K.forEach(m => s[m.id] = [Math.round(m.x), Math.round(m.y)]); localStorage.setItem(SPEICHER, JSON.stringify(s)); } catch (e) {} } else waehlen(n.id); return; }
+    pan = null; buehne.classList.remove('ziehen');
+  });
+  buehne.addEventListener('wheel', e => {
+    e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015), neu = Math.min(2.5, Math.max(0.2, sc * f));
+    const wx = (e.clientX - tx) / sc, wy = (e.clientY - ty) / sc; sc = neu; tx = e.clientX - wx * sc; ty = e.clientY - wy * sc; ansicht(false);
+  }, { passive: false });
+  window.addEventListener('resize', () => zeigen());
+
+  // Direkt springen: #k3 (Kapitel 3), #alles, #dusche
+  const h = (location.hash || '').slice(1);
+  if (/^k\d+$/.test(h)) { kap = Math.min(KAPITEL.length, Math.max(1, +h.slice(1))) - 1; }
+  else if (h === 'alles') modus = 'alles';
+  else if (h === 'dusche') modus = 'dusche';
+  zeichnen(); zeigen();
+})();
+</script>
+</body>
+</html>
