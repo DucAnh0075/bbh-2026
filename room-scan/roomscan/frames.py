@@ -34,9 +34,10 @@ def extract(video: Path, out_dir: Path, per_second: float = 3.0, max_frames: int
     About `per_second` frames per second of video, never more than `max_frames` (LingBot-Map is trained on up to
     320 views) and at least `min_frames` when the video has that many frames.
     """
-    cap = cv2.VideoCapture(str(video))  # OpenCV applies the phone's rotation flag itself
+    cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():
         raise ValueError("Video lässt sich nicht öffnen")
+    turn = _upright(cap)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     if total <= 0:
@@ -52,6 +53,8 @@ def extract(video: Path, out_dir: Path, per_second: float = 3.0, max_frames: int
         ok, frame = cap.read()
         if not ok:
             break
+        if turn is not None:
+            frame = cv2.rotate(frame, turn)
         while stretch < wanted and index >= edges[stretch + 1]:
             if best is not None:
                 paths.append(_save(best, out_dir, len(paths)))
@@ -68,6 +71,16 @@ def extract(video: Path, out_dir: Path, per_second: float = 3.0, max_frames: int
     if len(paths) < 8:
         raise ValueError(f"Nur {len(paths)} Bilder im Video, für einen Scan braucht es mindestens 8")
     return paths
+
+
+def _upright(cap: cv2.VideoCapture) -> int | None:
+    """Make frames come out upright. Phones film sideways and store the turn as metadata; OpenCV 4.11 reads it but
+    leaves it unapplied unless asked. Returns a cv2.rotate code when the backend can't do it, else None."""
+    cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
+    if cap.get(cv2.CAP_PROP_ORIENTATION_AUTO) == 1:
+        return None
+    degrees = int(round(cap.get(cv2.CAP_PROP_ORIENTATION_META))) % 360  # clockwise turn needed to display
+    return {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}.get(degrees)
 
 
 def _save(frame: np.ndarray, out_dir: Path, number: int) -> Path:
