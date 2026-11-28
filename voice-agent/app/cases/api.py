@@ -27,6 +27,7 @@ router = APIRouter()
 
 OPS_HTML = Path(__file__).resolve().parent / "web" / "ops.html"
 HEARTBEAT_SECONDS = 15.0
+POLL_SECONDS = 0.5
 
 
 def _sorted(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -48,6 +49,7 @@ def api_case(case_id: str) -> dict[str, Any]:
 
 @router.get("/api/events")
 def api_events(since: int = 0, limit: int = 500) -> list[dict[str, Any]]:
+    store.sync()
     return store.recent_events(since_seq=since, limit=limit)
 
 
@@ -62,20 +64,30 @@ async def event_stream(since: int = 0, once: bool = False,
     queue = store.subscribe()
     try:
         yield "retry: 2000\n\n"
+        store.sync()
+        known = store.recent_events()
+        if known and since > int(known[-1].get("seq", 0)):
+            since = 0  # the store was reset or restarted since the client's last event
         last = since
         for event in store.recent_events(since_seq=since):
             last = max(last, int(event.get("seq", 0)))
             yield _sse(event)
         if once:
             return
+        idle = 0.0
         while True:
             if is_disconnected is not None and await is_disconnected():
                 return
             try:
-                event = await asyncio.wait_for(queue.get(), timeout=HEARTBEAT_SECONDS)
+                event = await asyncio.wait_for(queue.get(), timeout=POLL_SECONDS)
             except asyncio.TimeoutError:
-                yield ": ping\n\n"
+                store.sync()  # events written by another process (text chat, scenario) land in the queue
+                idle += POLL_SECONDS
+                if idle >= HEARTBEAT_SECONDS:
+                    idle = 0.0
+                    yield ": ping\n\n"
                 continue
+            idle = 0.0
             seq = int(event.get("seq", 0))
             if event.get("type") != "reset" and seq <= last:
                 continue  # already sent in the replay
@@ -147,3 +159,27 @@ def api_reset() -> dict[str, Any]:
 @router.get("/ops", include_in_schema=False)
 def ops_page() -> FileResponse:
     return FileResponse(OPS_HTML, media_type="text/html")
+
+
+def standalone_app() -> Any:
+    """Just the ops page and the cases API, for when the voice server is not running."""
+    from fastapi import FastAPI
+    from fastapi.responses import RedirectResponse
+
+    app = FastAPI(title="Arbio ops")
+    app.include_router(router)
+    app.add_api_route("/", lambda: RedirectResponse("/ops"), include_in_schema=False)
+    return app
+
+
+if __name__ == "__main__":  # python -m app.cases.api [--port 8001]
+    import argparse
+
+    import uvicorn
+
+    parser = argparse.ArgumentParser(description="Serve /ops and /api/* without the voice server.")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8001)
+    args = parser.parse_args()
+    print(f"Ops page: http://{args.host}:{args.port}/ops")
+    uvicorn.run(standalone_app(), host=args.host, port=args.port, log_level="warning")

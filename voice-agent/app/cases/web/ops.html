@@ -147,7 +147,9 @@
     S.items[a.id] = { ...(S.items[a.id] || {}), ...a, case_id: caseId };
   }
 
+  const seen = new Set();
   function handle(ev) {
+    if (ev.id) { if (seen.has(ev.id)) return; seen.add(ev.id); }
     touch(ev.at);
     switch (ev.type) {
       case "reset":

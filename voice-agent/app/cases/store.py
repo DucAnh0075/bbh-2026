@@ -12,14 +12,15 @@ Action dict: {"id", "at", "kind", "target", "text", "status", "result"}
 Persistence (all under runtime/, gitignored):
   runtime/cases.json                 every case, rewritten atomically (temp file + replace) after each change
   runtime/events.jsonl               one JSON line per change, for dashboards:
-                                     {"seq", "at", "type", "case_id", ...}
+                                     {"seq", "id", "at", "type", "case_id", ...}
   runtime/transcripts/<call_id>.json the call context and transcript, written by append_transcript(ctx)
 
 Event types: case_created, action_added, action_updated, case_updated, transcript (call saved),
-             call_started, transcript_line (live line), outbound (any SMS/call, also without a case).
+             call_started, transcript_line (live line), outbound (any SMS/call, also without a case), reset.
 
 Live updates: `subscribe()` returns an asyncio.Queue that receives every event dict; `unsubscribe(q)` removes it.
-Publishing is thread safe (Twilio calls run in worker threads).
+Publishing is thread safe (Twilio calls run in worker threads). `sync()` picks up events and cases written by
+another process (e.g. scripts/text_chat.py while the server shows /ops), so the ops page follows those too.
 """
 
 from __future__ import annotations
@@ -49,7 +50,11 @@ _LOCK = threading.RLock()
 _RUNTIME: Path = RUNTIME_DIR
 _LOADED = False
 _SEQ = 0
+_POS = 0                       # bytes of events.jsonl already read
+_CASES_MTIME: int | None = None
 _RECENT: deque[dict[str, Any]] = deque(maxlen=500)
+_SEEN: set[str] = set()
+_SEEN_ORDER: deque[str] = deque()
 _SUBSCRIBERS: list[tuple[asyncio.AbstractEventLoop, asyncio.Queue]] = []
 
 
@@ -59,14 +64,23 @@ def runtime_dir() -> Path:
     return _RUNTIME
 
 
+def _clear_memory() -> None:
+    global _SEQ, _POS, _CASES_MTIME
+    _CASES.clear()
+    _RECENT.clear()
+    _SEEN.clear()
+    _SEEN_ORDER.clear()
+    _SEQ = 0
+    _POS = 0
+    _CASES_MTIME = None
+
+
 def set_runtime_dir(path: str | Path) -> None:
     """Point the store at another folder (tests). Clears the in-memory state and reloads from there."""
-    global _RUNTIME, _LOADED, _SEQ
+    global _RUNTIME, _LOADED
     with _LOCK:
         _RUNTIME = Path(path)
-        _CASES.clear()
-        _RECENT.clear()
-        _SEQ = 0
+        _clear_memory()
         _LOADED = False
 
 
@@ -97,34 +111,110 @@ def _atomic_write(path: Path, data: Any) -> None:
         raise
 
 
+def _mtime(path: Path) -> int | None:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+def _load_cases_file() -> None:
+    global _CASES_MTIME
+    f = _cases_file()
+    _CASES.clear()
+    _CASES_MTIME = _mtime(f)
+    if _CASES_MTIME is None:
+        return
+    try:
+        for case in json.loads(f.read_text(encoding="utf-8")):
+            _CASES[case["id"]] = case
+    except (OSError, json.JSONDecodeError, KeyError, TypeError):
+        pass  # a broken file must not stop a live call; it is rewritten on the next change
+
+
+def _remember(event: dict[str, Any]) -> bool:
+    """Keep an event in memory. False if it is already known (our own line, read back from the file)."""
+    global _SEQ
+    eid = event.get("id")
+    if eid:
+        if eid in _SEEN:
+            return False
+        _SEEN.add(eid)
+        _SEEN_ORDER.append(eid)
+        if len(_SEEN_ORDER) > 5000:
+            _SEEN.discard(_SEEN_ORDER.popleft())
+    _RECENT.append(event)
+    _SEQ = max(_SEQ, int(event.get("seq", 0) or 0))
+    return True
+
+
+def _read_new_events() -> list[dict[str, Any]]:
+    """Read the complete lines appended to events.jsonl since the last read (by any process)."""
+    global _POS, _SEQ
+    path = _events_file()
+    try:
+        size = path.stat().st_size
+    except OSError:
+        size = 0
+    if size < _POS:  # the file was reset by another process
+        _RECENT.clear()
+        _SEEN.clear()
+        _SEEN_ORDER.clear()
+        _SEQ = 0
+        _POS = 0
+    if size == _POS:
+        return []
+    with path.open("rb") as f:
+        f.seek(_POS)
+        chunk = f.read()
+    end = chunk.rfind(b"\n")
+    if end < 0:
+        return []  # half a line, wait for the rest
+    _POS += end + 1
+    fresh = []
+    for raw in chunk[: end + 1].splitlines():
+        try:
+            event = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if _remember(event):
+            fresh.append(event)
+    return fresh
+
+
+def _sync_locked() -> list[dict[str, Any]]:
+    fresh = _read_new_events()
+    if _mtime(_cases_file()) != _CASES_MTIME:
+        _load_cases_file()
+    return fresh
+
+
 def _ensure_loaded() -> None:
-    global _LOADED, _SEQ
+    global _LOADED
     if _LOADED:
         return
     with _LOCK:
         if _LOADED:
             return
-        f = _cases_file()
-        if f.exists():
-            try:
-                for case in json.loads(f.read_text(encoding="utf-8")):
-                    _CASES[case["id"]] = case
-            except (json.JSONDecodeError, KeyError, TypeError):
-                pass  # a broken file must not stop a live call; it is overwritten on the next change
-        ev = _events_file()
-        if ev.exists():
-            for line in ev.read_text(encoding="utf-8").splitlines():
-                try:
-                    event = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                _RECENT.append(event)
-                _SEQ = max(_SEQ, int(event.get("seq", 0)))
+        _load_cases_file()
+        _read_new_events()
         _LOADED = True
 
 
+def sync() -> list[dict[str, Any]]:
+    """Pick up what another process wrote (new events, cases.json) and push new events to subscribers."""
+    _ensure_loaded()
+    with _LOCK:
+        fresh = _sync_locked()
+    for event in fresh:
+        _publish(event)
+    return fresh
+
+
 def _save() -> None:
+    global _CASES_MTIME
     _atomic_write(_cases_file(), list(_CASES.values()))
+    _CASES_MTIME = _mtime(_cases_file())
 
 
 # ---------------------------------------------------------------- events + pub/sub
@@ -160,7 +250,10 @@ def _publish(event: dict[str, Any]) -> None:
         if loop is current:
             _put(q, event)
         else:
-            loop.call_soon_threadsafe(_put, q, event)
+            try:
+                loop.call_soon_threadsafe(_put, q, event)
+            except RuntimeError:
+                pass  # the loop closed in the meantime
 
 
 def log_event(type: str, case_id: str | None = None, **data: Any) -> dict[str, Any]:
@@ -168,13 +261,17 @@ def log_event(type: str, case_id: str | None = None, **data: Any) -> dict[str, A
     global _SEQ
     _ensure_loaded()
     with _LOCK:
+        foreign = _read_new_events()  # keeps seq numbers unique when another process writes too
         _SEQ += 1
-        event = {"seq": _SEQ, "at": now_iso(), "type": type, "case_id": case_id, **data}
+        event = {"seq": _SEQ, "id": uuid.uuid4().hex[:12], "at": now_iso(), "type": type, "case_id": case_id,
+                 **data}
         path = _events_file()
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as f:
+        with path.open("a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(event, ensure_ascii=False, default=str) + "\n")
-        _RECENT.append(event)
+        _remember(event)
+    for e in foreign:
+        _publish(e)
     _publish(event)
     return event
 
@@ -214,6 +311,7 @@ def create_case(ctx: CallContext, type: str, priority: str, summary: str, team: 
         "language": ctx.language,
     }
     with _LOCK:
+        _sync_locked()
         _CASES[case["id"]] = case
         _save()
     if case["id"] not in ctx.case_ids:
@@ -228,6 +326,7 @@ def add_action(case_id: str, kind: str, target: str, text: str, status: str = "d
     action = {"id": "act-" + uuid.uuid4().hex[:8], "at": now_iso(), "kind": kind, "target": target,
               "text": text, "status": status if status in ACTION_STATUSES else "done", "result": result}
     with _LOCK:
+        _sync_locked()
         case = _CASES[case_id]  # KeyError for an unknown case, as before
         case["actions"].append(action)
         case["updated_at"] = action["at"]
@@ -243,6 +342,7 @@ def update_action(case_id: str, action_id: str, status: str | None = None,
     """Change the status/result of an earlier action (e.g. a live call that got its answer). None if not found."""
     _ensure_loaded()
     with _LOCK:
+        _sync_locked()
         case = _CASES.get(case_id)
         if case is None:
             return None
@@ -263,6 +363,7 @@ def update_case(case_id: str, **fields: Any) -> dict[str, Any]:
     """Change priority, status (not 'closed', use close_case), summary or team."""
     _ensure_loaded()
     with _LOCK:
+        _sync_locked()
         case = _CASES[case_id]
         for key, value in fields.items():
             if key == "priority" and value in PRIORITIES:
@@ -281,13 +382,12 @@ def close_case(case_id: str, fix_confirmed: bool, guest_confirmed: bool) -> dict
     """A case only closes when both the fix and the guest are confirmed (AI_POLICY). Otherwise it stays open."""
     _ensure_loaded()
     with _LOCK:
+        _sync_locked()
         case = _CASES[case_id]
         case["fix_confirmed"] = bool(case["fix_confirmed"] or fix_confirmed)
         case["guest_confirmed"] = bool(case["guest_confirmed"] or guest_confirmed)
         if case["fix_confirmed"] and case["guest_confirmed"]:
             case["status"] = "closed"
-        elif case["status"] == "closed":  # cannot happen through this API, kept for old files
-            case["status"] = "in_progress"
         case["updated_at"] = now_iso()
         _save()
     log_event("case_updated", case_id, case=_case_view(case))
@@ -295,12 +395,12 @@ def close_case(case_id: str, fix_confirmed: bool, guest_confirmed: bool) -> dict
 
 
 def get_case(case_id: str) -> dict[str, Any] | None:
-    _ensure_loaded()
+    sync()
     return _CASES.get(case_id)
 
 
 def list_cases(reservation_id: str | None = None, unit_id: str | None = None) -> list[dict[str, Any]]:
-    _ensure_loaded()
+    sync()
     return [c for c in _CASES.values()
             if (reservation_id is None or c["reservation_id"] == reservation_id)
             and (unit_id is None or c["unit_id"] == unit_id)]
@@ -351,14 +451,14 @@ def load_transcript(call_id: str) -> dict[str, Any] | None:
 
 def reset(transcripts: bool = True) -> None:
     """Forget all cases and events (tests, demo restart). Also deletes the runtime files."""
-    global _SEQ, _LOADED
+    global _LOADED
     with _LOCK:
-        _CASES.clear()
-        _RECENT.clear()
-        _SEQ = 0
+        _clear_memory()
         for f in (_cases_file(), _events_file()):
-            if f.exists():
+            try:
                 f.unlink()
+            except FileNotFoundError:
+                pass
         if transcripts and transcripts_dir().exists():
             shutil.rmtree(transcripts_dir(), ignore_errors=True)
         _LOADED = True

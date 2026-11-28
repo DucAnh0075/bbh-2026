@@ -103,6 +103,31 @@ def test_reset(runtime):
     assert [e["type"] for e in store.recent_events()] == ["reset"]
 
 
+def test_sync_picks_up_another_process(runtime):
+    case = store.create_case(_ctx(), "a", "low", "s", "t")
+    # another process (text chat) appends an event and rewrites cases.json
+    foreign_case = dict(case, id="case-foreign", summary="from the text chat")
+    (runtime / "cases.json").write_text(json.dumps([case, foreign_case]), encoding="utf-8")
+    with (runtime / "events.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"seq": 2, "id": "x1", "at": "2026-11-28T10:16:00+01:00", "type": "case_created",
+                            "case_id": "case-foreign", "case": foreign_case}) + "\n")
+
+    async def main():
+        q = store.subscribe()
+        try:
+            fresh = store.sync()
+            return fresh, await asyncio.wait_for(q.get(), 1)
+        finally:
+            store.unsubscribe(q)
+
+    fresh, pushed = asyncio.run(main())
+    assert [e["id"] for e in fresh] == ["x1"] and pushed["id"] == "x1"
+    assert store.get_case("case-foreign")["summary"] == "from the text chat"
+    assert store.sync() == []  # nothing new, own lines are not repeated
+    # our next event continues after the foreign seq
+    assert store.log_event("note")["seq"] == 3
+
+
 def test_pubsub_same_loop_and_thread():
     async def main():
         q = store.subscribe()
