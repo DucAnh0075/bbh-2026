@@ -1,0 +1,68 @@
+{
+  "_hinweis": "Erfundene Beispieldaten (Miniwelt). Zweiter Beispiel-Vorgang mit offener Freigabe, angelehnt an das Szenario notfall_eigentuemer (Bauplan Task 19). Neue Felder gegenüber vorgang.json: freigabe_bei am Ticket, Form der Einträge in freigaben_offen.",
+  "id": 2,
+  "titel": "Heizung aus",
+  "fallart": "defekt",
+  "objekt": "wohnung",
+  "status": "offen",
+  "stufe": 0,
+  "runde": 1,
+  "wohnung": {"id": "unt-mini00000007", "name": "Lindenweg 31", "haus": "8002.8103.8204"},
+  "gast": {"reservierung_id": "rsv-mini00000010", "name": "Gast N3", "sprache": "de"},
+  "dringlichkeit": {
+    "gast": "hoch",
+    "reparatur": "dringend",
+    "grund": "keine_heizung ist Grundfunktion, Kind 2 Jahre, kein Ausweich frei bis 01.12.",
+    "quelle": "regel"
+  },
+  "weg": {
+    "aktuell": "reparatur_jetzt",
+    "vorher": null,
+    "grund": "Notdienst am Wochenende, Eigentümer nicht erreichbar",
+    "kostenkarte": [
+      {"weg": "reparatur_jetzt", "betrag_eur": 570, "posten": "Notdienst 450 + Zuschlag 120", "entscheider": "lead_objektbetreuung", "gewaehlt": true},
+      {"weg": "storno_angebot", "betrag_eur": 300, "posten": "3 Restnächte", "entscheider": "lead_gaesteservice", "gewaehlt": false}
+    ]
+  },
+  "kette": {"gast_bis": "2026-12-01", "luecke_tage": null, "naechste_anreise": null, "anreise_gefaehrdet": false},
+  "faktenblatt": ["Therme alt, Tausch empfohlen", "Wartung 11.11.: Therme gereinigt", "Eigentümer-Limit 300 €, nicht erreichbar"],
+  "tickets": [
+    {
+      "id": "V2/handwerker/auftrag#1", "abteilung": "handwerker", "an": "Heizung Beispiel", "aktion": "auftrag",
+      "ergebnis": "Heizung reparieren (Notdienst)", "frist": "2026-11-28T12:00:00+01:00",
+      "status": "wartet_freigabe", "arbeitsstand": "", "rueckbau": null, "grund": "Kosten 570 € über Eigentümer-Limit 300 €",
+      "betrag_eur": 570, "freigabe": null, "freigabe_bei": "lead_objektbetreuung", "geaendert": true,
+      "kinder": [
+        {"id": "V2/handwerker/auftrag#1/obligo", "abteilung": "finanzen", "an": "finanzen", "aktion": "buchung",
+         "ergebnis": "Obligo Notdienst", "frist": null, "status": "offen", "arbeitsstand": "", "rueckbau": null,
+         "grund": "wartet auf Freigabe des Auftrags", "betrag_eur": 570, "freigabe": null, "geaendert": false, "kinder": []}
+      ]
+    },
+    {"id": "V2/objektbetreuung/eigentuemer_info#1", "abteilung": "objektbetreuung", "an": "objektbetreuung", "aktion": "auftrag",
+     "ergebnis": "Eigentümer informieren: Notdienst über Limit", "frist": "2026-11-28T18:00:00+01:00", "status": "ausgefuehrt",
+     "arbeitsstand": "", "rueckbau": null, "grund": "Eigentümer nicht erreichbar", "betrag_eur": null, "freigabe": null,
+     "geaendert": false, "kinder": []},
+    {"id": "V2/gaestekommunikation/gast_info/rsv-mini00000010#1.v1", "abteilung": "gaestekommunikation", "an": "Gast N3",
+     "aktion": "nachricht", "ergebnis": "Wir kümmern uns, der Notdienst ist angefragt", "frist": null, "status": "erledigt",
+     "arbeitsstand": "gesendet", "rueckbau": null, "grund": "Defekt gemeldet", "betrag_eur": null, "freigabe": null,
+     "geaendert": false, "kinder": []}
+  ],
+  "freigaben_offen": [
+    {"ticket_id": "V2/handwerker/auftrag#1", "betrag_eur": 570, "wofuer": "Heizung reparieren (Notdienst)",
+     "bei": "lead_objektbetreuung", "seit": "2026-11-28T10:20:00+01:00", "grund": "über Eigentümer-Limit 300 €"}
+  ],
+  "finanzen": {"zugesagt_eur": 0, "gebucht_eur": 0, "buchungen": []},
+  "tagebuch": [
+    {"nr": 1, "zeit": "2026-11-28T10:00:00+01:00", "rolle": "gast", "absender": "Gast N3", "fakt": "defekt", "wert": "ja", "bezug": "unt-mini00000007", "wirkung": "uebernommen"},
+    {"nr": 2, "zeit": "2026-11-28T10:10:00+01:00", "rolle": "objektbetreuung", "absender": "Objektbetreuung", "fakt": "eigentuemer_limit_eur", "wert": "300", "bezug": "", "wirkung": "uebernommen"},
+    {"nr": 3, "zeit": "2026-11-28T10:10:00+01:00", "rolle": "objektbetreuung", "absender": "Objektbetreuung", "fakt": "eigentuemer_erreichbar", "wert": "nein", "bezug": "", "wirkung": "uebernommen"},
+    {"nr": 4, "zeit": "2026-11-28T10:20:00+01:00", "rolle": "handwerker", "absender": "Heizung Beispiel", "fakt": "kosten_eur", "wert": "450", "bezug": "", "wirkung": "uebernommen"}
+  ],
+  "protokoll": [
+    "10:00  EINGANG   Gast N3: Heizung aus, Kind 2 Jahre",
+    "10:00  PRIO      dringend, weil keine_heizung Grundfunktion",
+    "10:10  FAKT      eigentuemer_erreichbar = nein (Objektbetreuung)",
+    "10:20  FAKT      kosten_eur = 450 (Heizung Beispiel)",
+    "10:20  FREIGABE  handwerker/auftrag#1 wartet auf lead_objektbetreuung: 570 €"
+  ]
+}

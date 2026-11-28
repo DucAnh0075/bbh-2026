@@ -235,6 +235,13 @@ from app.phone import router as phone_router  # noqa: E402  web phone: call the 
 
 app.include_router(phone_router)
 
+try:  # Session 2: /api/pipeline/* (Ticket-Pipeline, INTEGRATION.md §5); a broken bridge must not take the phone down
+    from app.bruecke import router as pipeline_router
+
+    app.include_router(pipeline_router)
+except Exception as e:  # noqa: BLE001
+    logger.exception(f"app.bruecke failed to load: {e}")
+
 try:
     from pipecat_ai_prebuilt.frontend import PipecatPrebuiltUI
 

@@ -19,3 +19,26 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 ## Zurückgestellt
 
 (leer)
+
+## Entscheidungen Session 2 (Voice und Brücke)
+
+- Branch: lokal `feature/bruecke` (von `origin/backend`), Push immer nach `backend` (vorher `pull --rebase`), zusätzlich Sicherung `origin/feature/bruecke`.
+- Bau-Agenten dieser Session: Sonnet 5.5, Effort medium; Orchestrator Opus 5.5 (Wunsch Nutzer).
+- `/api/pipeline/*` läuft am Voice-Server (`voice-agent/app/bruecke.py`). Ohne `PIPELINE=an` oder ohne installiertes Backend: **Beispielmodus** aus `docs/api-beispiel/` (Klicks ändern eine Arbeitskopie, `/strom` sendet Ereignisse, `/zuruecksetzen` lädt neu). `PIPELINE_API=beispiel` erzwingt ihn. Header `X-Pipeline-Modus: beispiel|echt`, Status unter `GET /api/pipeline`.
+- Ticket-Klicks nach §5 (ID im Body: `POST /ticket/erledigt|freigeben|ablehnen`), nicht nach §2.4 (Pfad).
+- Neu `docs/api-beispiel/vorgang-freigabe.json` (V2, Miniwelt, offene Freigabe 570 €), damit die Oberfläche §6.3 bauen kann.
+- Feldformen, die §5 offen lässt (für Session 3):
+  - `GET /vorgaenge`: `weg` = `{"aktuell": …}`; `offene_tickets` = Zahl (Status außer erledigt/zurückgezogen); `freigaben_offen` = Liste wie im Vorgang.
+  - `freigaben_offen[]` = `{ticket_id, betrag_eur, wofuer, bei, seit, grund}`; Ticket bekommt zusätzlich `freigabe_bei`; nach Freigabe `freigabe` = `{von, zeit, betrag_eur, umfang}`.
+  - `GET /abteilung/{name}`: Liste, Treffer auf `abteilung`, `an` oder `freigabe_bei` (Lead sieht, was bei ihm wartet).
+  - `GET /gast/{res}`: `{reservierung_id, vorgaenge: [{titel, status, naechster_schritt, naechstes_update}], nachrichten: [{zeit, text, version}]}`.
+  - `GET /finanzen`: `{buchungen: [… + vorgang_id], je_vorgang: [{vorgang_id, titel, zugesagt_eur, gebucht_eur}], summe}`.
+  - `GET /lager`: `{bestand: {teil: n}, bewegungen: [{zeit, art, teil, menge, ticket, vorgang_id}]}`.
+  - `GET /waechter`: Liste `{art, wohnung, erkannt_um, unentdeckt_seit, vorgang_id, text}`.
+  - `GET /protokoll?seit=n`: `{zeilen: [{nr, zeit, art, text, vorgang_id}], naechste}` (ab Nummer n einschließlich).
+  - `POST`-Antworten: `{ok, zeilen: [Protokollzeilen], …}`; Fehler `{fehler}` mit 400/404.
+  - `/strom`: SSE, `event:` = `art`, Daten `{art, vorgang_id, seq, …}`; Keepalive alle 15 s.
+- Brücke baut die echte Pipeline mit `KeineKI` und `stufe2=False` (kein Gemini im Gesprächspfad, Antwortzeit bleibt).
+- Weg-Name `storno` (Pipeline) wird im JSON zu `storno_angebot` (Vertrag §5).
+- Backend-Tests dieser Session laufen mit `voice-agent/.venv` (`pip install -e ../backend --config-settings editable_mode=compat`).
+- Berührungen mit Session 1: T17 und T25 ändern beide `zuordnen.py`; T37 und T39 beide `wegwahl.py`; T20 braucht einen Aufruf in `kern.py` (kommt unter „Bedarf“, sobald dran).
