@@ -159,8 +159,8 @@ Four questions before any ticket goes out:
 
 ## Open questions for Arbio's mentors
 
-1. Does a hold on an alternative flat block it on Airbnb and Booking.com?
-2. Who approves repair money at weekends?
+1. ~~Does a hold on an alternative flat block it on Airbnb and Booking.com?~~ **Answered:** yes, a hold blocks all channels. So a hold costs real revenue and must be released as soon as the path changes.
+2. ~~Who approves repair money at weekends?~~ **Answered:** the full-time leads approve budget and are always reachable (startup). At weekends an external phone service handles guest communication; it talks to guests but never approves money.
 3. Is 30 minutes the right time to wait for a guest's answer before calling?
 4. Is early check-in free or paid? Our process notes disagree [HWW §2].
 5. May guest communication start a move before guest experience agrees, and how long does the empty flat stay blocked [HWW §10]?

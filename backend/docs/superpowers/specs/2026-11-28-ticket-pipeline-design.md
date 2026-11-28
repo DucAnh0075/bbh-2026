@@ -198,12 +198,14 @@ Kennung: `V<Vorgang>/<Abteilung>/<Art>[/<Bezug>]#<Runde>`, z. B. `V1/handwerker/
 
 **Grundsatz (Entscheidung Jonas):** Die Pipeline arbeitet ohne Freigabe. Ein Mensch wird nur gefragt, wenn Geld ab einer Schwelle fließt (`FREIGABE_SCHWELLE_EUR`, Standard 300). Ein offener Betrag („plus Stunden“) gilt als über der Schwelle. Geld an Gäste braucht immer eine Freigabe; den Betrag legt nie die KI fest.
 
-**Wer freigibt, hängt von Art und Erreichbarkeit ab** (HOW_WE_WORK §11.5 und die Zeiten aus `people.json`):
+**Wer freigibt (Antwort der Mentoren, 28.11.):** Budget geben die Vollzeit-Leads frei. Arbio ist ein Startup, die Leads sind immer erreichbar, auch nachts und am Wochenende. Es gibt deshalb keine Ausweich-Kette für Freigaben.
 
-| Geld für | Freigabe durch | Wenn nicht erreichbar |
-|---|---|---|
-| Reparatur, Teil, Technikerzuschlag | Objektbetreuung der Stadt | Rufbereitschaft der Objektbetreuung |
-| Erstattung, Entschädigung, Hotel | Guest Experience | Gästekommunikation |
+| Geld für | Freigabe durch |
+|---|---|
+| Reparatur, Teil, Technikerzuschlag | Lead Objektbetreuung (`lead_objektbetreuung`) |
+| Erstattung, Entschädigung, Hotel | Lead Guest Experience (`lead_gaesteservice`) |
+
+**Gästekommunikation am Wochenende (Antwort der Mentoren):** Am Wochenende übernimmt ein externer Telefonservice (`telefonservice_extern`) die Gästekommunikation. Er spricht mit dem Gast und trägt Antworten ein, gibt aber nie Geld frei und trifft keine Entscheidungen. Werktags innerhalb der Schichtzeiten ist es die Gästekommunikation selbst.
 
 Finanzen gibt nichts frei. Finanzen bekommt jede Buchung als eigenes Ticket zur Kenntnis.
 
@@ -388,6 +390,8 @@ Echte Schnittstellen gibt es im Paket nicht. Die Abteilungssysteme sind nachgeba
 
 **Kalender:** Buchungen aus den Daten plus Holds und Änderungen aus Signalen. `frei(wohnung, von, bis)`.
 
+**Ein Hold sperrt alle Kanäle (Antwort der Mentoren, 28.11.).** Solange ein Hold auf einer Wohnung liegt, kann sie auch über Airbnb, Booking.com und Co. nicht gebucht werden. Eine eingehende Buchung auf eine Wohnung mit Hold wird abgelehnt und als `IGNORIERT … weil Hold` protokolliert. Deshalb kostet ein Hold echten Umsatz (Kostenkarte, Abschnitt 4.2), und er wird sofort aufgehoben, wenn der Weg wechselt.
+
 **Finanzbuch:** Buchungen `id, vorgang, ticket, art, betrag, bezug_buchung?, zeit, grund`. Zwei Spalten je Vorgang:
 - **zugesagt:** `obligo` (was wir beauftragt haben)
 - **gebucht:** `ausgabe`, `verrechnung`, `gutschrift`
@@ -570,4 +574,4 @@ Dazu Bausteintests ohne Gemini für jede Regel aus den Abschnitten 3 bis 7.
 1. Umzug ins Team-Repo: nur aktuelle Dateien, ohne die alte Git-Geschichte und ohne das Review.
 2. Voice-Format mit Teammitglied 1 festlegen; bis dahin gilt das Format aus 3.1.
 3. Scan: Wohnung und Zeitpunkt kommen beim Laden dazu.
-4. Mit den Mentoren bestätigen: Sperrt ein Hold die Kanäle? Wer gibt am Wochenende Reparaturgeld frei? Stimmen die vier Stufen und die 30 Minuten Antwortfrist? Wer entscheidet über den Weg, wenn ein Umzug anderswo Umsatz kostet? Was kostet die Absage eines Handwerkers, der schon unterwegs ist?
+4. Von den Mentoren beantwortet (28.11.): Ein Hold sperrt alle Kanäle. Budget geben die Vollzeit-Leads frei, sie sind immer erreichbar. Am Wochenende macht ein externer Telefonservice die Gästekommunikation. Noch offen: Stimmen die vier Stufen und die 30 Minuten Antwortfrist? Wer entscheidet über den Weg, wenn ein Umzug anderswo Umsatz kostet? Was kostet die Absage eines Handwerkers, der schon unterwegs ist?
