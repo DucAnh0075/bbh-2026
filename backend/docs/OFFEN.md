@@ -65,3 +65,12 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 - **Echtmodus, gesehen 01:05** (`PIPELINE=an`, Signal mit `verstanden`): Die Oberfläche läuft damit. Zwei Dinge fehlen ihr:
   1. Die Zeile `EINGANG` hat `vorgang_id: null`, auch wenn direkt danach `ZUORDNEN V1` kommt. Bitte die Eingangszeile dem Vorgang zuordnen (oder in `vorgang.protokoll` aufnehmen). Sonst bleibt links „Eingänge zum Vorgang“ leer, wenn kein Anruf läuft.
   2. Im Vorgang ist `gast` `null`, obwohl `reservierung_id` mitkam. Die Gast-Sicht und die Zuordnung Anruf → Vorgang brauchen `gast.reservierung_id`.
+
+## Session 2: Stand Tag `bruecke` (für Session 3)
+
+- Echtmodus: in `voice-agent/.env` `PIPELINE=an` setzen, Server neu starten. `GET /api/pipeline` zeigt `modus: echt` (bei Startfehler `fehler_echt`, dann Beispielmodus). Pipeline läuft auf dem Datenpaket, Start = `SIM_NOW`.
+- Erledigt aus „Bedarf Session 3 an Session 2“:
+  - `GET /api/pipeline/szenario` → `{name, schritt, gesamt, naechster, verfuegbar}` (im Beispielmodus 404). `POST /api/pipeline/szenario {name: "dusche", schritt: true}` lädt das Szenario (setzt die Demo zurück, Voice-Uhr springt auf den Szenario-Start) und spielt den nächsten Schritt; danach nur `{schritt: true}`. `neu: true` startet von vorn, `welt: "mini"` wahlweise. Antwort wie GET plus `zeilen`, `jetzt`. Nach dem letzten Schritt 400.
+  - Nach `POST /uhr`, `/zuruecksetzen` und jedem Szenario-Schritt: `/strom`-Ereignis `{"art": "uhr", "jetzt": ...}`.
+  - `GET /gast/{res}`: jede Nachricht zusätzlich `ticket` und `gesendet_um`; `version` = `.vN` aus der ID, sonst laufende Nummer je Nachricht (die Pipeline hängt seit R54 ein Hash statt `.vN` an).
+- Fälle aus Gesprächen: Ein Vorgang, der aus einem Anruf kommt, übernimmt den offenen Fall des Anrufs (ein Fall, alte Aktionen wie SMS bleiben daneben). Titel des Vorgangs = Satz aus dem Voice-Tool (z. B. „Replace lock battery in Studio 11“).
