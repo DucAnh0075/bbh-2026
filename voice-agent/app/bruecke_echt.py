@@ -456,6 +456,7 @@ class Echt:
         """Vorverstandenes Signal aus einem Tool einliefern, spiegeln, Ergebnis für den Agenten liefern."""
         from pipeline import eingang  # noqa: PLC0415
 
+        objekt = verstanden.pop("_objekt", None)
         with self.lock:
             zeilen = self._uhr_nachziehen()
             self._n += 1
@@ -463,7 +464,7 @@ class Echt:
             sig = eingang.nachricht(zeit, "gast", ctx.guest_name or "Gast", text, self.p.welt,
                                     wohnung=ctx.unit_id, reservierung=ctx.reservation_id,
                                     vorgang=verstanden.pop("_vorgang", None), verstanden=verstanden, quelle="voice")
-            sig = dataclasses.replace(sig, id=f"voice-{ctx.call_id}-{self._n}")
+            sig = dataclasses.replace(sig, id=f"voice-{ctx.call_id}-{self._n}", objekt=objekt)
             neu = list(self.p.einliefern(sig) or [])
             zeilen += neu
             vids = []

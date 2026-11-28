@@ -329,7 +329,9 @@ def test_abschluss_schliesst_gespiegelten_fall_nicht(pipeline_an, at):
     n = len(fake.signale)
     res = run(tools.dispatch("confirm_resolution", {"fix_confirmed": True, "guest_confirmed": True,
                                                     "summary": "Battery out, beeping stopped"}, ctx))
-    assert len(fake.signale) == n  # Auftrag noch offen: kein defekt=nein vom Gast
+    assert len(fake.signale) == n + 1  # Auftrag noch offen: nur symptom_beendet, kein defekt=nein vom Gast
+    assert [(m.fakt, m.wert) for m in fake.signale[-1].vorverstanden.meldungen] == [("symptom_beendet", "ja")]
+    assert fake.signale[-1].vorgang_id == 1
     assert cases.get_case(out["case_id"])["status"] != "closed"
     assert res["cases"][0]["status"] != "closed"
 

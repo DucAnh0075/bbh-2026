@@ -165,3 +165,26 @@ def test_signal_ueber_http_kennt_gast_und_eingang(echt_an):
     assert vd["protokoll"][0].split()[1] == "EINGANG"
     p = c.get("/api/pipeline/protokoll").json()
     assert next(z for z in p["zeilen"] if z["art"] == "EINGANG")["vorgang_id"] == vid
+
+
+def test_rauchmelder_symptom_beendet_auftrag_bleibt(echt_an):
+    """S06: Melder abgenommen, Piepen weg -> Stufe 1, der Tausch bleibt beauftragt."""
+    ctx = _anruf(HOFFMANN_PHONE)
+    _job(ctx, "replace_item", "Replace smoke detector in the kids room", "guest twisted it off")
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    assert echt_an.p.vorgaenge[vid].objekt == "geraet:Smoke detector"
+    run(tools.dispatch("confirm_resolution", {"fix_confirmed": True, "guest_confirmed": True,
+                                              "summary": "Beeping stopped, detector removed"}, ctx))
+    v = echt_an.p.vorgaenge[vid]
+    assert any(e.fakt == "symptom_beendet" and e.wert == "ja" for e in v.tagebuch)
+    auftraege = [t for t in v.tickets.values() if t.soll.aktion == "auftrag"]
+    assert auftraege and all(t.status != "zurueckgezogen" for t in auftraege)
+    assert v.status != "erledigt"
+
+
+def test_zwei_probleme_zwei_vorgaenge(echt_an, at):
+    at(S02_NOW)
+    ctx = _anruf(OKAFOR_PHONE)
+    _job(ctx, "battery", "Replace lock battery Studio 11", "keypad offline")
+    _job(ctx, "repair", "Shower has no hot water", "since tonight")
+    assert len(echt_an.vorgaenge_des_anrufs(ctx.call_id)) == 2

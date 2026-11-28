@@ -356,6 +356,8 @@ SYMPTOM_WORTE: list[tuple[str, str, str]] = [
     (r"abfluss|drain|clog|verstopf", "abfluss_verstopft", "abfluss_verstopft"),
     (r"schloss|lock|keypad|tür|door", "kein_zugang", "kein_zugang"),
 ]
+OBJEKT = {"rauchmelder": "geraet:Smoke detector", "schloss_akku": "zugang:apartment_door",
+          "kein_zugang": "zugang:apartment_door", "zugang_fehlgeschlagen": "zugang:apartment_door"}
 TRADE_SYMPTOM = {"plumbing": "wasserschaden", "electric": "kein_strom", "heating": "keine_heizung",
                  "locksmith": "kein_zugang"}
 
@@ -417,6 +419,8 @@ def auftrag(ctx: Any, kind: str, title: str, priority: str, details: str = "",
                   "meldungen": [["defekt", "ja"]], "merkmale": ["notfall"] if priority == "urgent" else []}
     if fallart == "nicht_sauber":
         verstanden["symptom"] = "unsauber"
+    if OBJEKT.get(verstanden["symptom"]):
+        verstanden["_objekt"] = OBJEKT[verstanden["symptom"]]
     return _melden(ctx, verstanden, text)
 
 
@@ -435,21 +439,31 @@ def notfall(ctx: Any, args: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def abschluss(ctx: Any, fix_confirmed: bool, guest_confirmed: bool, summary: str) -> None:
-    """confirm_resolution: nur wenn Gast und Lösung bestätigt sind und kein Auftrag mehr offen ist, meldet der Gast
-    `defekt=nein`. Sonst entscheidet die Pipeline (Handwerker bestätigt den Nachweis)."""
+    """confirm_resolution -> Fakten des Gastes an jeden Vorgang des Anrufs (Spec §17.10, R40):
+    * Vorgang `geloest` und Gast bestätigt -> `gast_bestaetigt=ja` (dann `erledigt`).
+    * Lösung und Gast bestätigt, Auftrag noch offen -> `symptom_beendet=ja` (Stufe 1, der Auftrag bleibt:
+      z. B. Melder abgenommen, Piepen weg, Tausch steht noch aus).
+    * Lösung und Gast bestätigt, kein Auftrag offen -> `defekt=nein`.
+    Sonst nichts: dass etwas wirklich behoben ist, bestätigt der Handwerker (Nachweis), nicht das Gespräch."""
     e = aktiv()
-    if e is None or not (fix_confirmed and guest_confirmed):
+    if e is None or not guest_confirmed:
         return
+    from app import bruecke_json as bj
+
     for vid in e.vorgaenge_des_anrufs(ctx.call_id):
         vd = _sicher(lambda: e.vorgang(vid))
         if not vd or vd["status"] == "erledigt":
             continue
-        from app import bruecke_json as bj
-
-        if any(t["aktion"] == "auftrag" and t["status"] in bj.OFFEN for t in bj.alle_tickets(vd["tickets"])):
+        if vd["status"] == "geloest":
+            fakt = ["gast_bestaetigt", "ja"]
+        elif not fix_confirmed:
             continue
-        _sicher(lambda: e.melden(ctx, {"fallart": vd["fallart"], "symptom": None, "meldungen": [["defekt", "nein"]],
-                                       "_vorgang": vid}, f"Guest confirms it works: {summary}", HUB.senden))
+        elif any(t["aktion"] == "auftrag" and t["status"] in bj.OFFEN for t in bj.alle_tickets(vd["tickets"])):
+            fakt = ["symptom_beendet", "ja"]
+        else:
+            fakt = ["defekt", "nein"]
+        _sicher(lambda: e.melden(ctx, {"fallart": vd["fallart"], "symptom": None, "meldungen": [fakt],
+                                       "_vorgang": vid}, f"Guest confirms: {summary}", HUB.senden))
 
 
 def gespiegelt(case_id: str) -> bool:
