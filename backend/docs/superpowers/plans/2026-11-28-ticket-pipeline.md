@@ -315,6 +315,88 @@ Personen (`people.json`): Teams `guest_comm_de_at` („Shifts 07:00 to 23:00 eve
 
 **V6. Testhelfer in `tests/conftest.py`:** `t("2026-12-03T09:00")` gibt ein `datetime` in Europe/Berlin. Fixture `welt` lädt die Miniwelt. Marker `paket` überspringt ohne `ARBIO_PACK_DIR`.
 
+## Vorab-Entscheidungen aus dem Preflight-Scan (verbindlich)
+
+Vor dem Bau wurde der Plan auf Widersprüche geprüft. Jede Entscheidung unten **hat Vorrang vor dem Text der genannten Tasks**. Wer einen Task baut, liest zuerst die Einträge, die seine Task-Nummer nennen.
+
+Zusätzlich gelten die Antworten der Mentoren vom 28.11. (Spec §3.8 und §7): Freigaben durch immer erreichbare Leads (`lead_objektbetreuung`, `lead_gaesteservice`), am Wochenende Gästekommunikation durch `telefonservice_extern` (spricht nur, gibt nie frei), ein Hold sperrt alle Kanäle (eingehende Buchung auf eine Wohnung mit Hold wird abgelehnt, `IGNORIERT`). Das betrifft Task 4, 7 und 13.
+
+### Would block an implementer
+
+**R1 (T1; unblocks T5 and every reinstall).** T1's `pyproject.toml` declares `[build-system] requires = ["setuptools>=69"]`, `build-backend = "setuptools.build_meta"` and `[tool.setuptools.packages.find] include = ["pipeline*"]`. Nothing else is packaged. Spec §14.
+
+**R2 (T1; affects T2, T16, T19).** `tests/conftest.py`: (a) the `welt` fixture imports `from pipeline.welt import Welt` inside the fixture body; (b) add fixture `pack_dir` returning `einstellungen.laden().pack_dir` (skips if `None`); (c) at import set `os.environ["GEMINI_MODUS"] = "abspielen"`, and `laden()` uses `load_dotenv(override=False)` so the test value wins. V6, Global "Tests setzen GEMINI_MODUS=abspielen".
+
+**R3 (T4, T8).** T4 adds `Kalender.abreise_setzen(res_id, abreise: date) -> date` (no direction check, returns the old departure). `verkuerzen` keeps its `ValueError`. T8's Verkürzen Gegenzug calls `abreise_setzen(res, date.fromisoformat(beleg))`. Spec §7 table "Umbuchung/Verkürzen → zurückbuchen".
+
+**R4 (T4; affects T9, T13, T15).** T4 adds to `lager.py`: `Lager.bestaende() -> dict[str, int]` (copy) and module function `preise_laden(datei: Path) -> dict[str, float]` (drops keys starting with `_`). T9 tests and T13 `bauen` use `preise_laden`; T15 `lager()` uses `bestaende()`. The internal attribute is `_bestand` (see R27).
+
+**R5 (T10, T13).** `beruhigung_pruefen(v, aw, protokoll, jetzt, *, schwelle, beruhigung_min, freigeber)` and `freigeben(v, schluessel, aw, protokoll, jetzt, *, schwelle, beruhigung_min, freigeber)`. The Kern passes the same three values it passes to `abgleichen`.
+
+**R6 (T11; unblocks T13 `test_lage_hebt_an`).** `lage.ausloeser` takes the time for `"nacht"` from `v.stufe_seit or v.eroeffnet_um`. Then both runs in `test_lage_hebt_an` yield `["baby", "nacht"]`, the context key is stable and `len(ki.aufrufe) == 1`. Spec §5.1 "die Meldung kam zwischen 22 und 7 Uhr".
+
+**R7 (T13; unblocks T18).** Kern `einliefern` step 7 (Quer-Meldungen for `bezugsfertig`) runs for every signal, also when `zuordnen` returns `[]` (`kein_vorgang`). Spec §3.1 Scan and §4.1 "Erst ein Scan bereit löst die Umbuchung aus".
+
+**R8 (T13; unblocks T18b).** (a) Default bezug lookup is `BEZUG_STANDARD.get(fakt, "")`; it applies to every path that enters Meldungen (signals, `folgen`, `folgevorgaenge`). (b) For a `kalender` signal of art `storno`, the Kern takes the Wohnung from `kalender.reservierung(res_id).wohnung_id` before cancelling, then recomputes Vorgänge whose `ausweich_basis` contains it.
+
+**R9 (T6, T9a; unblocks T18b, T19 `haus_voll_storno`).** Spec §6.3: after acceptance the Weg no longer changes and "Reparatur-Dringlichkeit richtet sich nach der nächsten Anreise".
+- T6 `berechnen`: also `res = None` when `v.wert("storno_zustimmung", res.id) == "ja"`.
+- T9a `waehlen`: right after the `mensch` override, if any Stand key `("storno_zustimmung", r)` has value `ja` and `v.weg` is set, return `v.weg` unchanged (same name, Grund and kosten). Add a test: after acceptance, Weg stays `storno` and `kosten` stay `(("Erstattung Restnächte: 3", 360.0),)`.
+- Result at 09:40 in T18b: Reparatur `niedrig` (next arrival 09.12.), Weg `storno`, chain built; the second run changes nothing.
+
+**R10 (T10; unblocks T18b, T19).** Abgleich step 1 propagates only from tickets that this same step 1 moved from `ausgefuehrt` to `erledigt` through the `erledigt` set. It walks all their descendants transitively (through any status) and sets each `ausgefuehrt` one to `erledigt`. Tickets that became `erledigt` because `endgueltig` was set never propagate. Spec §3.5 rule 4 ("mit ihm") and T18b "So endet die Sperre mit der Reparatur". Akt 3 still holds: the Auftrag is newly erledigt at 12:00, so Obligo, Teilkauf, Ausgabe, Entnahme, Verrechnung and Gutschrift follow.
+
+**R11 (T14; unblocks T19; T15 Konsole).** In `pipeline/szenario.py`:
+- Klick forms (`erledigt`, `freigeben`, `ablehnen`): every `/`-separated segment matching `S\d\d` is replaced by `welt.aufloesen(seg, "reservierung")` before the call. Scenario files therefore write `V1/gaesteservice/erstattung/S14#1`. T15's Konsole applies the same resolver to ticket arguments.
+- Mail form: fields `mail`, `als`, `verstanden` (**required**; Spec §9: mail texts from the mailbox never go to Gemini), optional `wohnung`, `reservierung`. The runner builds the signal with `eingang.nachricht(zeit, als, mail["from"]["name"], subject + "\n" + body, welt, wohnung=…, reservierung=…, verstanden=…, quelle="mail")`.
+- Paket form: the runner sets `signal.vorverstanden` from `verstanden` itself, since `aus_paket` has no such parameter.
+
+### Would cause a wrong result
+
+**R12 (T10; affects T18b).** `starten` stores `ticket.beleg = aw.ausfuehren(…)`. Step 3 stores the return value of `aw.aendern` in `ticket.beleg` unless it is `"ok"`. `aw.belege` stays in sync.
+
+**R13 (T9).** (a) When a step-3 block applies (zutritt or Eigentümer), the only guest message is `wir_klaeren`; step 6 is skipped. (b) Steps 3 and 6 use `res` only when it is not `None`. (c) `meldet` for `reinigung/behebung…` also returns `[Meldung("defekt", "nein", w)]`, like `handwerker/auftrag…`. Spec §3.9 rule 2, §6.1(4).
+
+**R14 (T9; Spec §3.4 "Gleicher Rang … Rückfrage an die Abteilung", §13 chaos "Rückfrage ans Lager").** `defekt.soll`, from step 2 onwards: for each `(bleibt, abgelehnt)` in `v.widersprueche` whose `bleibt.rolle` is a department, one ticket `f"{bleibt.rolle}/klaerung/{fakt}[/{bezug}]#{r}"` (`aktion="frage"`, Ergebnis „Widerspruch klären: {bleibt.absender} meldet {bleibt.wert}, {abgelehnt.absender} meldet {abgelehnt.wert}. Richtigen Wert eintragen.“). `erledigt(v, k)` contains this key once that widerspruch is no longer in the list, or when `antwort`/`erledigt` is set. Add `test_widerspruch_rueckfrage`.
+
+**R15 (T13; kept by T17).** zuordnen: Wohnungen = `[signal.wohnung_id]` when it is set; otherwise `vs.wohnung_ids`. Spec §3.2 "Harte Schlüssel gehen vor".
+
+**R16 (T17; Kern unchanged).** `zuordnen` returns only the Vorgänge that should receive the signal's Meldungen: the Haus-Vorgang first (when the signal is `gebaeude` or just created one), then the sender's own Wohnungs-Vorgang(e). It sets `ursache` on other children itself and does not return them; the Kern recomputes them through its existing step 9 ("jeder Vorgang mit `ursache` gleich einem berührten Vorgang"). `test_zweite_wohnung_macht_haus_vorgang` stays as written.
+
+**R17 (T17, T18).** Workflows never read `k.jetzt`. "heute" in `gebaeude.soll` is `v.seit[("umfang_bestaetigt", "")].date()`; in `nicht_sauber.soll` it is `v.seit[("defekt", w)].date()`. Spec §3.6 "Die Uhrzeit wirkt nur über Meldungen `frist_abgelaufen`", Review Focus 4.
+
+**R18 (T11; affects T16).** `FAKTEN_FUER_KI` also contains `gast_selbsthilfe auslage_eur storno_zustimmung ursache_extern dauer_bis reparatur_fruehestens handwerker_unterwegs ueberbrueckung gast_meldet_behoben`. Spec §4.2, §6.2, §6.3, §1 success criterion 4.
+
+**R19 (T15; uses T16).** `python -m pipeline live` builds `GeminiKI(dataclasses.replace(einstellungen, gemini_modus="aufnehmen"), welt)`. `szenario` keeps the `.env` mode. Spec §10 "Die Live-Konsole spielt ab, wenn es eine Aufzeichnung gibt, und ruft sonst live auf und speichert".
+
+**R20 (T1, T16, T21).** The setup command everywhere (Global Constraints, T21 README) is `uv venv --python 3.12 && uv pip install -e ".[dev,ki]"`. T16 imports `google.genai` inside the functions that need it, and `tests/test_gemini.py` starts with `pytest.importorskip("google.genai")`.
+
+**R21 (T19).** Every T19 scenario except `baby_nachts` sets `"stufe2": false` (as `dusche` does, Spec §8). `test_szenarien` builds those with `ki=None` (KeineKI).
+
+**R22 (T21).** T21 **modifies** `backend/README.md`. Keep the English summary, "In einem Satz" and the "Zum Verstehen" table with the two docs links; replace "Stand" and add sections 2–7 of the task.
+
+### Cosmetic
+
+**R23 (T1).** T1 also modifies `backend/.gitignore` by appending `*.egg-info/` and `privat/` (T0 Step 3 list). Keep `docs/superpowers/reviews/`.
+
+**R24 (T1, T6, T9, T9a, T11, T13, T18).** One home per rule. `modell.py` (T1) defines `SYMPTOME`, `GRUNDFUNKTION`, `GEFAHR_SYMPTOME`, `SICHERHEITSRELEVANT`, `BEZUG_STANDARD` (V2 table, values `"wohnung" | "ausweich" | "res" | "teil" | ""`). T6 imports them, keeps its names as aliases, and adds `ist_nacht(zeit) -> bool` (22:00–07:00) and `zuschlag_faellig(stufe, seit) -> bool` (dringend and Sat/Sun or night). T9, T9a and T11 call these. T18's Frist is `frist_fuer("niedrig", v.seit[("defekt", w)], anreise)` (the 24-hour fallback is then from that seit).
+
+**R25 (T9a).** Row 3 also requires `v.wert("umzug_zustimmung", d.ausweich_id) != "nein"` (Spec §4: declined → "Reparatur in 2 Std."). Row 4 reads "keine Gefahr und (keine Grundfunktion oder `not d.gast_da`)" (Spec §4: Gefahr → dringend "immer"). Tickets are unchanged; only Weg labels and WEG lines change.
+
+**R26 (T3, T10).** T3 `test_gleicher_rang_kein_kippen` uses `teil_im_lager`, bezug `Mischbatterie`. T3 `test_ignoriert` second case calls with `gueltig=None` and asserts the reason names `NUR_VON`. T10 `test_beruhigung_verhindert_kauf`: "keine Buchung" means `gebucht(1) == 0` and no `ausgabe` booking (the Obligo exists). T10 `test_nach_erledigung`: Soll is `[auftrag, obligo, teilkauf, ausgabe, rueckgabe, gutschrift]` with Reparatur `dringend`.
+
+**R27 (T1, T4).** `FesteKI` defaults are `None` (→ `{}` inside). `Lager` stores its dict as `self._bestand` so the method `bestand()` is not shadowed.
+
+**R28 (T2, T12, T14).** Every parsed datetime is normalised to `TZ`: naive → `.replace(tzinfo=TZ)`, aware → `.astimezone(TZ)`. ISO dates in details stay `date.isoformat()`.
+
+**R29 (T17, T18, T18b).** Each workflow module defines `QUELLE` (e.g. `"HOW_WE_WORK §11"`, `"§9"`, `"Spec §4.3"`).
+
+**R30 (T13).** Folgeaufgaben are collected only in the `durchrechnen` that writes `ABSCHLUSS` (Spec §6.4 "nach dem Abschluss"). `IGNORIERT` for rejected Lage reasons is written once per new `lage_schluessel`, like `LAGE`.
+
+**R31 (T9).** All `finanzen/*` tickets have `aktion="buchung"`. `gast_info.text` fills missing placeholders with `""` (`format_map` with a default dict), and `gast_info.ticket` always passes `wohnung` and `ausweich` names when known.
+
+**R32 (T19).** `chaos` uses one Handwerker absender and one Gast absender throughout (a different Handwerker would make an extra WIDERSPR at equal rank). "Vorgang zu S04" in `haus` means the Vorgang with `fallart == "defekt"`. Step 3's `aufzeichnungen/verstehen/*.json` and `aufzeichnungen/lage/*.json` (Miniwelt) belong to T19's commit.
+
 ## Review Focus
 
 1. **Nichts aus dem Paket im Repo.** Jede neue Datei daraufhin lesen. Erfundene Daten tragen `_hinweis`.
