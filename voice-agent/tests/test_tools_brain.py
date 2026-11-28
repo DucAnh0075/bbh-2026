@@ -236,14 +236,17 @@ def test_goodwill_late_checkout_rules(at, spy):
     assert res["next_guests_informed"] == "yes, flat ready from 15:00"  # told automatically
 
 
-def test_goodwill_money_becomes_approval_request(at, spy):
+def test_goodwill_money_is_decided_by_the_ai(at, spy):
     ctx = hoffmann_call(at)
-    res = call("offer_goodwill", {"kind": "refund", "amount_eur": 150, "reason": "no sleep"}, ctx)
-    assert res["granted"] is False and res["status"] == "approval_requested" and res["team"] == "guest_experience"
-    action = cases.get_case(res["case_id"])["actions"][-1]
-    assert action["kind"] == "approval_request" and action["status"] == "planned"
+    res = call("offer_goodwill", {"kind": "refund", "nights": 1, "reason": "no sleep"}, ctx)
+    assert res["granted"] and res["amount_eur"] > 0
+    res = call("offer_goodwill", {"kind": "compensation", "amount_eur": 99999, "reason": "no sleep"}, ctx)
+    assert res["granted"] is False and res["max_eur"] > 0  # above the limit: offer the maximum, no human
+    res = call("offer_goodwill", {"kind": "compensation", "amount_eur": res["max_eur"], "reason": "no sleep"}, ctx)
+    assert res["granted"]
     res = call("offer_goodwill", {"kind": "move", "reason": "x"}, ctx)
-    assert res["team"] == "central_ops"
+    assert "relocate_guest" in res["next"]
+    assert not any(a["kind"] == "approval_request" for c in cases.list_cases() for a in c["actions"])
 
 
 def test_inform_next_guest_uses_role_not_number(at, spy):
@@ -272,19 +275,42 @@ def test_update_lexikon_marks_equipment(at):
     assert any(k["body"].startswith("Kids room") for k in store.knowledge_for_unit(ctx.unit_id))
 
 
-def test_escalation_with_danger_and_transfer(at, spy):
+def test_emergency_is_handled_without_handover(at, spy):
     ctx = hoffmann_call(at)
     transferred = []
 
-    async def on_transfer(summary):
-        transferred.append(summary)
+    async def on_transfer(target):
+        transferred.append(target)
 
     ctx.on_transfer = on_transfer
-    res = call("escalate_to_human", {"reason": "smell of burning", "summary": "Guest smells smoke.", "danger": True,
-                                     "transfer_call": True}, ctx)
-    assert "112" in res["say_first"] and res["transferred"] and transferred == ["property_management"]
-    assert "Say nothing more" in res["say"]
-    assert spy.calls[0]["to_role"] == "property_management" and spy.calls[0]["person_name"] == "Katharina Gruber"
+    res = call("handle_emergency", {"what": "Water is dripping from the ceiling in the bathroom", "trade": "plumbing",
+                                    "building_wide": True, "danger_to_life": True}, ctx)
+    assert "112" in res["say_first"] and transferred == []  # nobody takes the call over
+    roles = [c["to_role"] for c in spy.calls]
+    assert "technician" in roles and "building_management" in roles
+    assert "escalate_to_human" not in {t["name"] for t in tools.TOOL_SCHEMAS}
+
+
+def test_relocate_guest_moves_the_booking(at, spy):
+    # The weekend is fully booked; Mateusz Wojcik (Stadtbahn Studio, from 29.11.) has free alternatives.
+    at("2026-11-29T11:00:00+01:00")
+    ctx = CallContext(channel="text", demo_reservation_id="rsv-640448e63676")
+    call("identify_caller", {}, ctx)
+    old = ctx.unit_id
+    free = call("check_availability", {}, ctx)
+    assert free["options"] and all(o["relation"] != "same_unit" for o in free["options"]), free
+    res = call("relocate_guest", {"apartment": free["options"][0]["name"], "reason": "bed bugs"}, ctx)
+    assert res["moved"] and ctx.unit_id != old
+    assert store.reservation("rsv-640448e63676")["unitResourceId"] == ctx.unit_id
+    assert any(sms["to_role"] == "guest" for sms in spy.sms)
+
+
+def test_move_when_nothing_is_free_offers_hotel(at, spy):
+    ctx = okafor_call(at)
+    free = call("check_availability", {}, ctx)
+    assert free["options"] == [] and "hotel" in free["note"]
+    res = call("relocate_guest", {"apartment": "Lindenhof Studio 11", "reason": "x"}, ctx)
+    assert res["moved"] is False
 
 
 def test_confirm_resolution_close_rules(at, spy):

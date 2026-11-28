@@ -18,6 +18,29 @@ Role = Literal["guest", "agent", "tool", "system"]
 SUPPORTED_LANGUAGES = ("de", "en", "fr", "es", "pt")
 
 
+_STOPWORDS = {
+    "de": {"ich", "und", "nicht", "das", "ist", "wir", "sie", "bitte", "hallo", "danke", "es", "die", "der", "ein",
+           "eine", "haben", "kann", "können", "mit", "auf", "noch", "auch", "hier", "gibt", "wohnung", "was", "wie"},
+    "en": {"the", "and", "is", "my", "you", "please", "hello", "thanks", "it", "we", "can", "with", "not", "have",
+           "this", "there", "what", "how", "apartment", "door", "i'm", "don't", "of", "to"},
+    "fr": {"je", "et", "est", "pas", "le", "la", "les", "nous", "vous", "bonjour", "merci", "une", "appartement"},
+    "es": {"yo", "y", "es", "no", "el", "los", "las", "nosotros", "hola", "gracias", "una", "apartamento", "por"},
+    "pt": {"eu", "e", "é", "não", "os", "as", "nós", "olá", "obrigado", "obrigada", "uma", "apartamento", "você"},
+}
+
+
+def detect_language(text: str) -> str | None:
+    """Cheap stop-word guess of the guest's language, so voice and recognition follow a switch at once.
+    Returns None when the text is too short or unclear."""
+    words = [w.strip(".,!?;:\"'()").lower() for w in text.split()]
+    if len(words) < 3:
+        return None
+    scores = {lang: sum(w in sw for w in words) for lang, sw in _STOPWORDS.items()}
+    best = max(scores, key=scores.get)
+    second = sorted(scores.values())[-2]
+    return best if scores[best] >= 2 and scores[best] > second else None
+
+
 @dataclass
 class TranscriptLine:
     role: Role

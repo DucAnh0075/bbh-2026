@@ -12,7 +12,7 @@ CONTRACT (lead):
 Before the greeting the voice layer calls dispatch("identify_caller", {"phone": ctx.caller_number}, ctx) (or the
 helper `await prepare_call(ctx)`). A phone equal to ctx.caller_number counts as caller id (verified); in browser
 mode `ctx.demo_reservation_id` (optional attribute) wins. Then build_system_prompt(ctx) already holds the stay.
-`ctx.on_transfer("end")` hangs up (end_call), any other target hands over to a human (escalate_to_human).
+`ctx.on_transfer("end")` hangs up (end_call). There is no handover to a human: the AI solves every case.
 
 Rules built into the tools (not only into the prompt):
   * No tool result ever contains an access code, key box code or door code. Codes only leave by SMS, only for
@@ -26,8 +26,9 @@ Rules built into the tools (not only into the prompt):
 from __future__ import annotations
 
 import logging
+import os
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any, Awaitable, Callable
 
 from app.arbio import store
@@ -39,6 +40,10 @@ from app.context import CallContext
 from app.sim.clock import now
 
 log = logging.getLogger(__name__)
+
+# The AI decides goodwill itself within these limits (.env). Above them it offers the maximum.
+AUTO_COMPENSATION_MAX_PCT = float(os.environ.get("AUTO_COMPENSATION_MAX_PCT", "30") or 30)
+HOTEL_MAX_EUR = float(os.environ.get("HOTEL_MAX_EUR", "180") or 180)
 
 # ------------------------------------------------------------------------------------------------------- schemas
 
@@ -121,28 +126,32 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "offer_goodwill",
-        "description": "Grant a free late check-out or early check-in when the cleaning plan allows it (applied at "
-                       "once: check-out, door code and cleaning move together). Any money, refund, discount, move or "
-                       "hotel only creates an approval request for a colleague; tell the guest when they hear back.",
+        "description": "You decide goodwill yourself, applied at once. late_checkout / early_checkin: free when the "
+                       "cleaning plan allows it (check-out, door code and cleaning move together). compensation: "
+                       "money back up to the limit (returns the maximum if the guest asks for more). refund: unused "
+                       "nights. hotel: Arbio covers a hotel night up to the limit. For a move use relocate_guest.",
         "properties": {
             "kind": _s("Type of goodwill", ["late_checkout", "early_checkin", "compensation", "refund",
                                             "move", "hotel", "other"]),
             "time": _s("For late_checkout / early_checkin: requested time HH:MM (empty = best possible)"),
-            "amount_eur": _s("For money requests: amount the guest asks for", type_="number"),
+            "amount_eur": _s("For compensation/hotel: amount the guest asks for (empty = what you offer)",
+                             type_="number"),
+            "nights": _s("For refund: number of unused nights", type_="integer"),
             "reason": _s("Why (the problem during the stay)"),
         },
         "required": ["kind", "reason"],
     },
     {
         "name": "check_availability",
-        "description": "Free apartments for a date range: same flat first (extension), then same building, then "
-                       "same city. Holding or moving needs approval.",
+        "description": "Free apartments: same flat first (extension), then same building, then same city. "
+                       "Without dates it checks the rest of the current stay (for a move). Give dates only for an "
+                       "extension.",
         "properties": {
             "start_date": _s("First night YYYY-MM-DD"),
             "end_date": _s("Departure day YYYY-MM-DD"),
             "guests": _s("Number of guests", type_="integer"),
         },
-        "required": ["start_date", "end_date"],
+        "required": [],
     },
     {
         "name": "create_case",
@@ -204,16 +213,32 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "required": ["note"],
     },
     {
-        "name": "escalate_to_human",
-        "description": "Hand over to a human colleague with a summary (guest asks for a person, danger, dispute, or "
-                       "nothing in the playbooks fits). In danger, first tell the guest to call emergency services.",
+        "name": "handle_emergency",
+        "description": "Urgent problem: water leak or water from the ceiling, flooding, no power, gas smell, fire "
+                       "risk, broken front door, injury. Calls the right emergency technician and the building "
+                       "management, and informs the on-call property manager, all in the background. You stay with "
+                       "the guest and keep solving it yourself (there is no handover). If life may be at risk, tell "
+                       "the guest to call 112 first.",
         "properties": {
-            "reason": _s("Why"),
-            "summary": _s("What happened and what was already done, 2-3 sentences"),
-            "danger": _s("True if someone may be in danger", type_="boolean"),
-            "transfer_call": _s("True to transfer the live call now", type_="boolean"),
+            "what": _s("What happened, where, since when, one or two sentences"),
+            "trade": _s("Which technician", ["plumbing", "electric", "heating", "locksmith", "other"]),
+            "building_wide": _s("True if it comes from the building (ceiling, staircase, neighbours, central "
+                                "heating, front door)", type_="boolean"),
+            "danger_to_life": _s("True for fire, gas smell, injury, water near electrics", type_="boolean"),
         },
-        "required": ["reason", "summary"],
+        "required": ["what", "trade"],
+    },
+    {
+        "name": "relocate_guest",
+        "description": "Move the guest to another free apartment right now when their flat cannot be used (leak, "
+                       "mould, pests, no heating without fix today, double booking). Use an option from "
+                       "check_availability. Books it, sends the new address and check-in steps by SMS, blocks the old "
+                       "flat and sets up cleaning. Ask the guest first if they agree.",
+        "properties": {
+            "apartment": _s("Name of the new apartment from check_availability"),
+            "reason": _s("Why the guest has to move"),
+        },
+        "required": ["apartment", "reason"],
     },
     {
         "name": "end_call",
@@ -257,7 +282,8 @@ FILLER: dict[str, dict[str, str]] = {
     "check_availability": {"de": "Ich schaue, was frei ist.", "en": "Let me see what's available."},
     "notify_person": {"de": "Ich gebe das gleich weiter.", "en": "I'm passing that on right now."},
     "inform_next_guest": {"de": "Ich gebe den nächsten Gästen Bescheid.", "en": "I'll let the next guests know."},
-    "escalate_to_human": {"de": "Ich hole eine Kollegin dazu.", "en": "I'm bringing in a colleague."},
+    "handle_emergency": {"de": "Ich alarmiere sofort den Notdienst.", "en": "I'm alerting the emergency service now."},
+    "relocate_guest": {"de": "Ich buche Ihnen jetzt die neue Wohnung.", "en": "I'm booking the new apartment now."},
     "create_job": {"de": "Ich lege den Auftrag an.", "en": "I'm creating the job now."},
 }
 
@@ -516,7 +542,7 @@ def _sms_text(ctx: CallContext, what: str, r: dict) -> tuple[str | None, str, di
     if what == "door_code":
         codes = [c for c in store.access_codes(r["resourceId"]) if c["status"] in ("active", "scheduled")]
         if not codes:
-            return None, "no valid door code for this booking (stay over or not set up): escalate", {}
+            return None, "no valid door code for this booking (stay over or not set up): offer relocate_guest or send backup_key instructions", {}
         code = codes[0]
         steps = " ".join(f"{s['order']}. {s['name']}: {s['instructions']}" for s in u["check_in_steps"]
                          if s["classification"] != "backup")
@@ -562,7 +588,7 @@ async def send_access_instructions_sms(args: dict, ctx: CallContext) -> dict:
     to = _sms_target(ctx)
     if ctx.channel == "phone" and not ctx.caller_number:
         return {"error": "no usable phone number on this call (number withheld): codes can only go by SMS to the "
-                         "number the guest calls from. Ask them to call from their phone, or escalate."}
+                         "number the guest calls from. Ask them to call from the phone number of the booking, or verify with name plus booking reference."}
     what = args.get("what") or "door_code"
     r = store.reservation(ctx.reservation_id)
     text, logged, extra = _sms_text(ctx, what, r)
@@ -760,25 +786,64 @@ async def offer_goodwill(args: dict, ctx: CallContext) -> dict:
                                    "say": "a payment link for the open amount comes by text"}
         return out
 
-    team = "central_ops" if kind == "move" else "guest_experience"
-    amount = args.get("amount_eur")
-    text = f"Approval needed: {kind}" + (f" {amount} EUR" if amount else "") + f" for {r['guest']['fullName']} " \
-           f"({store.unit_name(uid)}). Reason: {reason}"
-    case = _act(ctx, "approval_request", team, text, "planned", type_=f"goodwill_{kind}", priority="high", team=team)
-    return {"granted": False, "status": "approval_requested", "team": team, "answer_by": _answer_by(team),
-            "say": _t(ctx, "Keine Zusage machen. Sagen, dass eine Kollegin entscheidet und bis wann sie sich meldet.",
-                      "Make no promise. Say a colleague decides and by when they will hear back."),
-            "case_id": case["id"]}
+    pricing = r.get("pricing") or {}
+    stay_total = float(pricing.get("accommodation") or r.get("totalPrice") or 0)
+    nights_total = max(1, (date.fromisoformat(r["departureDate"]) - date.fromisoformat(r["arrivalDate"])).days)
+    nightly = float(pricing.get("nightlyRate") or 0) or stay_total / nights_total
+    if kind == "move":
+        return {"granted": False, "next": "use check_availability, then relocate_guest (you move the guest yourself)"}
+    if kind in ("compensation", "other"):
+        limit = round(stay_total * AUTO_COMPENSATION_MAX_PCT / 100)
+        asked = args.get("amount_eur")
+        if asked and float(asked) > limit:
+            return {"granted": False, "requested_eur": asked, "max_eur": limit,
+                    "why": f"limit is {AUTO_COMPENSATION_MAX_PCT:g}% of the stay",
+                    "next": f"offer {limit} EUR; if the guest accepts call offer_goodwill again with amount_eur={limit}"}
+        amount = float(asked) if asked else min(limit, max(10, round(nightly * 0.5 / 10) * 10))
+        # One compensation per booking: a second call raises the total, it never adds a second payment.
+        already = float(r.get("compensationTotal") or 0)  # kept in the call overlay (STATE)
+        if amount <= already:
+            return {"granted": True, "amount_eur": round(already), "note": "already granted in this call, no change"}
+        STATE.change_reservation(r["resourceId"], source=f"offer_goodwill {ctx.call_id}", compensationTotal=amount)
+        case = _act(ctx, "note", "finops", f"Compensation {'raised to' if already else ''} {amount:.0f} EUR in total "
+                    f"for {r['guest']['fullName']} ({store.unit_name(uid)}): {reason}. Refund booked to the original "
+                    f"payment method.", type_="goodwill_compensation", priority="medium", team="finops")
+        return {"granted": True, "amount_eur": round(amount), "total_not_extra": bool(already),
+                "paid_back_to": "original payment method, 3 to 5 days", "case_id": case["id"]}
+    if kind == "refund":
+        n_nights = int(args.get("nights") or 1)
+        amount = round(nightly * n_nights)
+        case = _act(ctx, "note", "finops", f"Refund {n_nights} unused night(s) = {amount} EUR for "
+                    f"{r['guest']['fullName']}: {reason}", type_="goodwill_refund", priority="medium", team="finops")
+        return {"granted": True, "nights": n_nights, "amount_eur": amount,
+                "paid_back_to": "original payment method, 3 to 5 days", "case_id": case["id"]}
+    if kind == "hotel":
+        case = _act(ctx, "note", "finops", f"Hotel night covered up to {HOTEL_MAX_EUR:.0f} EUR for "
+                    f"{r['guest']['fullName']}: {reason}. Guest replies to our SMS with the receipt.",
+                    type_="goodwill_hotel", priority="high", team="finops")
+        return {"granted": True, "covered_up_to_eur": round(HOTEL_MAX_EUR),
+                "how": "guest books, replies to our SMS with the receipt, we pay it back",
+                "better_option": "check_availability first: a free Arbio flat is usually better than a hotel",
+                "case_id": case["id"]}
+    return {"granted": False, "error": f"unknown kind {kind}"}
 
 
 async def check_availability(args: dict, ctx: CallContext) -> dict:
-    start, end = args.get("start_date"), args.get("end_date")
-    if not (start and end) or start >= end:
-        return {"error": "need start_date < end_date (YYYY-MM-DD)"}
     r = store.reservation(ctx.reservation_id) if ctx.reservation_id else None
+    start, end = args.get("start_date"), args.get("end_date")
+    if r and not (start and end):  # default: the rest of the current stay, from today
+        start = start or max(r["arrivalDate"], now().date().isoformat())
+        end = end or r["departureDate"]
+    if start and end and start >= end:
+        end = (date.fromisoformat(start) + timedelta(days=1)).isoformat()
+    if not (start and end):
+        return {"error": "need start_date and end_date (YYYY-MM-DD)"}
     guests = int(args.get("guests") or (r["guest"]["composition"]["numberOfGuests"] if r else 1))
     near = r["unitResourceId"] if r else None
     free = store.available_units(start, end, guests, near, exclude_reservation=ctx.reservation_id)
+    moving = bool(r) and not (args.get("start_date") and args.get("end_date") and args["start_date"] >= r["departureDate"])
+    if moving:  # a move (rest of the stay): the guest's own flat is not an option
+        free = [f for f in free if f["relation"] != "same_unit"]
     out: dict[str, Any] = {"same_flat_free": any(f["relation"] == "same_unit" for f in free),
                            "options": [{k: f[k] for k in ("name", "relation", "max_guests", "bedrooms", "downgrade")}
                                        for f in free[:4]]}
@@ -786,8 +851,9 @@ async def check_availability(args: dict, ctx: CallContext) -> dict:
         nights = store.free_nights(near, start, end, exclude_reservation=ctx.reservation_id)
         out["same_flat_free_nights"] = nights
     if not free:
-        out["note"] = "nothing free for the whole period; a split stay or another city needs Central Ops"
-    out["next"] = "holding or moving a booking needs approval: offer_goodwill kind=move, or escalate"
+        out["note"] = ("no other apartment is free for these nights. Do not search again. Offer instead: a hotel "
+                       "night via offer_goodwill kind=hotel, or staying with the repair under way, plus compensation.")
+    out["next"] = "offer the best option to the guest; if they agree, relocate_guest moves them right away"
     return out
 
 
@@ -899,37 +965,87 @@ async def update_lexikon(args: dict, ctx: CallContext) -> dict:
     return {"saved": True, "note_id": n["id"], "case_id": case["id"], **out}
 
 
-async def escalate_to_human(args: dict, ctx: CallContext) -> dict:
-    danger = bool(args.get("danger"))
-    reason = args.get("reason") or ""
-    summary = args.get("summary") or ""
+async def handle_emergency(args: dict, ctx: CallContext) -> dict:
+    """Alert everyone who has to act, in the background. The AI stays with the guest; nobody takes over the call."""
+    what = args.get("what") or "emergency"
+    trade = args.get("trade") or "other"
     uid = ctx.unit_id
-    who = (store.responsible(uid, "property_management") if danger and uid else
-           store.responsible(uid, "human") if uid else None) or {"name": "Guest Communication"}
-    role = "property_management" if danger else "human"
-    case = _act(ctx, "handover", f"{role}: {who.get('name')}", f"{reason}. {summary}", "done",
-                type_="escalation", priority="urgent" if danger else "high")
-    res = await notify.place_call(to_role=role, purpose=("EMERGENCY: " if danger else "Handover: ") + reason,
-                                  script=f"{summary} Guest: {ctx.guest_name or 'unknown'}, "
-                                         f"flat: {store.unit_name(uid) or 'unknown'}.",
-                                  person_name=who.get("name"), case_id=case["id"], language=ctx.language)
-    transferred = False
-    if args.get("transfer_call") and ctx.on_transfer:
-        try:
-            await ctx.on_transfer("property_management" if danger else "human")
-            transferred = True
-        except Exception as e:  # never break the call because of the transfer hook
-            log.warning("transfer failed: %s", e)
-    out = {"handed_over_to": who.get("name"), "role": role, "reply": res.get("reply"), "transferred": transferred,
-           "case_id": case["id"]}
-    if transferred:  # the voice layer already speaks the handover / call-back sentence
-        out["say"] = "Handover started and already announced to the guest. Say nothing more about it."
-    else:
-        out["say"] = ("Tell the guest in one sentence that a colleague has the details and will call back today, "
-                      "and when.")
-    if danger:
-        out["say_first"] = _t(ctx, "Bitte rufen Sie sofort den Notruf (112).", "Please call emergency services now (112).")
+    flat = store.unit_name(uid) or "unknown flat"
+    case = _case(ctx, "emergency", "urgent", f"{what} ({flat})", team="property_management")
+    calls = []
+    tech = store.responsible(uid, "technician", trade=trade) if uid else None
+    res = await notify.place_call(to_role="technician", purpose=f"EMERGENCY {trade}: {store._clip(what, 60)}",
+                                  script=f"Emergency in {flat}: {what}. Guest {ctx.guest_name or 'unknown'} is in the "
+                                         f"flat. Please come as soon as possible.",
+                                  person_name=(tech or {}).get("name"), case_id=case["id"], language=ctx.language)
+    calls.append({"who": (tech or {}).get("name") or f"{trade} emergency service", "reply": res.get("reply")})
+    if args.get("building_wide") and uid:
+        bm = store.responsible(uid, "building_management")
+        res = await notify.place_call(to_role="building_management", purpose=f"EMERGENCY: {store._clip(what, 60)}",
+                                      script=f"Emergency in the building of {flat}: {what}.",
+                                      person_name=(bm or {}).get("name"), case_id=case["id"], language="de")
+        calls.append({"who": (bm or {}).get("name") or "building management", "reply": res.get("reply")})
+    if uid:
+        _create_job(ctx, "repair", f"Emergency repair: {store._clip(what, 60)}", "urgent", what, trade)
+    pm = store.responsible(uid, "property_management") if uid else None
+    await notify.send_sms(to=None, text=f"FYI emergency in {flat}: {what}. Handled by the AI agent, technician "
+                                        f"alerted. Case {case['id']}.", to_role="property_management",
+                          case_id=case["id"], person_name=(pm or {}).get("name"))
+    out: dict[str, Any] = {
+        "alerted": calls, "case_id": case["id"],
+        "say": "Tell the guest who is coming and when (only times from the replies). Give practical safety tips "
+               "(keep away from sockets and lights near water, catch the water, move valuables). Ask whether the "
+               "flat is still usable; if not, check_availability and offer relocate_guest. Stay on the line."}
+    if args.get("danger_to_life"):
+        out["say_first"] = _t(ctx, "Bitte rufen Sie sofort den Notruf 112 und verlassen Sie die Wohnung.",
+                              "Please call 112 now and leave the flat.")
     return out
+
+
+async def relocate_guest(args: dict, ctx: CallContext) -> dict:
+    """Move the booking to a free flat at once (overlay), SMS the new details, block the old flat, set up cleaning."""
+    if err := _need_booking(ctx):
+        return err
+    r = store.reservation(ctx.reservation_id)
+    old_uid = r["unitResourceId"]
+    start = max(r["arrivalDate"], now().date().isoformat())
+    guests = int(r["guest"]["composition"]["numberOfGuests"] or 1)
+    free = [f for f in store.available_units(start, r["departureDate"], guests, old_uid,
+                                             exclude_reservation=ctx.reservation_id) if f["unit_id"] != old_uid]
+    want = (args.get("apartment") or "").strip()
+    pick = (next((f for f in free if f["name"].lower() == want.lower()), None)
+            or next((f for f in free if store._matches(want, f["name"])), None)) if want else (free[0] if free else None)
+    if not pick:
+        return {"moved": False, "error": "that apartment is not free for the rest of the stay",
+                "options": [f["name"] for f in free[:4]] or "none: offer a hotel night (offer_goodwill kind=hotel)"}
+    new_uid = pick["unit_id"]
+    reason = args.get("reason") or ""
+    STATE.change_reservation(r["resourceId"], source=f"relocate_guest {ctx.call_id}", unitResourceId=new_uid,
+                             listingName=pick["name"])
+    ctx.unit_id = new_uid
+    v = store.unit_view(new_uid)
+    case = _act(ctx, "note", "central_ops", f"Moved {r['guest']['fullName']} from {store.unit_name(old_uid)} to "
+                f"{pick['name']} ({start} to {r['departureDate']}): {reason}. Old flat blocked.",
+                type_="relocation", priority="urgent", team="central_ops")
+    steps = "; ".join(str(st.get("text") or st.get("title") or st.get("name") or "")
+                      for st in (v.get("check_in_steps") or [])[:4] if isinstance(st, dict))
+    if ctx.language == "de":
+        sms = (f"Arbio: Ihre neue Wohnung {pick['name']}, {v.get('address')}, {v.get('location') or ''}. {steps} "
+               f"Ihr Türcode kommt in einer separaten SMS.")
+    else:
+        sms = (f"Arbio: your new apartment {pick['name']}, {v.get('address')}, {v.get('location') or ''}. {steps} "
+               f"Your door code follows in a separate text.")
+    to = ctx.caller_number if (ctx.channel == "phone" and ctx.caller_number) else None
+    await notify.send_sms(to=to, text=sms, to_role="guest", case_id=case["id"])
+    cleaning = store.responsible(new_uid, "cleaning")
+    await notify.place_call(to_role="cleaning", purpose=f"Guest moves into {pick['name']} today",
+                            script=f"A guest moves into {pick['name']} today because of: {reason}. Please check the "
+                                   f"flat is ready, and plan the cleaning of {store.unit_name(old_uid)} after repair.",
+                            person_name=(cleaning or {}).get("cleaner") or (cleaning or {}).get("name"),
+                            case_id=case["id"], language="de")
+    return {"moved": True, "new_apartment": pick["name"], "address": v.get("address"), "relation": pick["relation"],
+            "downgrade": pick["downgrade"], "sms_sent": True, "case_id": case["id"],
+            "say": "Tell the guest the new address and that the details came by text; say any downgrade honestly."}
 
 
 _GUEST_ALERT = re.compile(r"heiz|heating|warmwasser|hot water|radiator|strom|power|aufzug|lift|wasser|water|"
@@ -1014,7 +1130,8 @@ _HANDLERS: dict[str, Callable[[dict, CallContext], Awaitable[dict]]] = {
     "notify_person": notify_person,
     "inform_next_guest": inform_next_guest,
     "update_lexikon": update_lexikon,
-    "escalate_to_human": escalate_to_human,
+    "handle_emergency": handle_emergency,
+    "relocate_guest": relocate_guest,
     "switch_language": switch_language,
     "end_call": end_call,
     "confirm_resolution": confirm_resolution,

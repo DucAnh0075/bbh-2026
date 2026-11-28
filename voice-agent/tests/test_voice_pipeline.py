@@ -112,6 +112,7 @@ async def _wait_for(pred, timeout=5.0):
 
 @pytest.mark.asyncio
 async def test_run_call_wiring(monkeypatch):
+    monkeypatch.setenv("STT_LANGUAGE_MODE", "fixed")  # this test checks the STT language switch
     import dataclasses
 
     s = dataclasses.replace(pl.settings, gradium_api_key="dummy", gemini_api_key="dummy")

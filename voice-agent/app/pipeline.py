@@ -100,10 +100,21 @@ def stt_delay_frames() -> int:
     """Gradium decoder delay in 80 ms frames. Lower = faster, less context. Allowed: 7,8,10,12,14,16,20,24,36,48."""
     allowed = (7, 8, 10, 12, 14, 16, 20, 24, 36, 48)
     try:
-        v = int(os.environ.get("STT_DELAY_FRAMES", "8"))
+        v = int(os.environ.get("STT_DELAY_FRAMES", "7"))
     except ValueError:
         v = 8
     return v if v in allowed else 8
+
+
+def eot_settings() -> dict[str, float]:
+    """Gradium end-of-turn tuning. A shorter horizon ends the turn sooner after the guest stops (Pipecat default 3.0 s
+    is cautious). Raise EOT_HORIZON_S or EOT_THRESHOLD if Clara cuts people off mid-sentence."""
+    def num(name: str, default: float) -> float:
+        try:
+            return float(os.environ.get(name, default))
+        except ValueError:
+            return default
+    return {"eot_horizon_s": num("EOT_HORIZON_S", 1.0), "eot_threshold": num("EOT_THRESHOLD", 0.5)}
 
 
 # --------------------------------------------------------------------------------------------- pure helpers
@@ -252,7 +263,8 @@ def make_stt(language: str) -> GradiumSTTService:
     return GradiumSTTService(
         api_key=settings.gradium_api_key,
         enable_turn_detection=turn_detection_mode() == "gradium",
-        settings=GradiumSTTService.Settings(language=lang, delay_in_frames=stt_delay_frames()),
+        settings=GradiumSTTService.Settings(language=lang, delay_in_frames=stt_delay_frames(),
+                                            **(eot_settings() if turn_detection_mode() == "gradium" else {})),
     )
 
 
@@ -461,6 +473,10 @@ async def run_call(transport: Any, ctx: CallContext, *, call_sid: str | None = N
     async def on_user_turn_stopped(aggregator, strategy, message):
         if message.content:
             ctx.add_line("guest", message.content)
+            from app.context import detect_language
+            lang = detect_language(message.content)
+            if lang and lang != ctx.language:  # the guest speaks another language: voice + STT follow at once
+                await ctx.set_language(lang)
 
     @assistant_agg.event_handler("on_assistant_turn_stopped")
     async def on_assistant_turn_stopped(aggregator, message):

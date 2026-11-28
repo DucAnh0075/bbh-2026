@@ -171,7 +171,15 @@ def simulated_reply(channel: str, to_role: str, purpose: str, script: str, perso
             return f"{who}: Got it. I bring a new smoke detector and confirm once it is mounted."
         return f"{who}: Got it, it is on my list. I confirm when it is done."
     if to_role == "technician":
+        if any(w in low for w in ("emergency", "notfall", "leak", "wasser", "water", "flood", "no power", "gas")):
+            return f"{who}: Emergency accepted. A technician is on the way and will be there in about 60 minutes."
         return f"{who}: Received. I check my schedule and send you a time slot, I cannot promise a time yet."
+    if to_role == "building_management":
+        if any(w in low for w in ("emergency", "notfall", "leak", "wasser", "water", "flood")):
+            return f"{who}: Emergency line: we send the caretaker to check the flat above and the pipes now."
+        return f"{who}: Received, we look into it and report back."
+    if to_role == "property_management":
+        return f"{who}: Thanks, noted. Keep me posted on the case."
     if to_role == "human":
         return f"{who}: I have the summary and I am taking over from here."
     if to_role == "next_guest":
