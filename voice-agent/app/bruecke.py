@@ -304,6 +304,29 @@ async def api_zuruecksetzen(request: Request) -> JSONResponse:
     return _aendern(lambda: quelle().zuruecksetzen())
 
 
+def _szenario_quelle() -> Any:
+    q = quelle()
+    if not hasattr(q, "szenario"):
+        raise Fehler("Szenario-Steuerung gibt es nur mit echter Pipeline", 404)
+    return q
+
+
+@router.get("/szenario")
+def api_szenario_status() -> JSONResponse:
+    """Demo-Steuerung: {name, schritt, gesamt, naechster, verfuegbar}. 404 im Beispielmodus (Knopf verstecken)."""
+    return _lesen(lambda: _szenario_quelle().szenario_status())
+
+
+@router.post("/szenario")
+async def api_szenario(request: Request) -> JSONResponse:
+    """{name, schritt: true, neu?: true}: Szenario laden (setzt die Demo zurück) und den nächsten Schritt spielen."""
+    try:
+        q = _szenario_quelle()
+    except Fehler as e:
+        return _json({"fehler": e.text}, e.status)
+    return await _post(request, lambda _q, b: q.szenario(b))
+
+
 # ---------------------------------------------------------------------------------------------------- Hinweg (Tools)
 #
 # Die Tools in app/brain/tools.py rufen diese Funktionen. Sie geben None zurück, wenn die Brücke nicht aktiv ist

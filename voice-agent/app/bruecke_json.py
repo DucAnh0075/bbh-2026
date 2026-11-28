@@ -63,9 +63,10 @@ def _naechster_schritt(v: dict[str, Any]) -> tuple[str | None, str | None]:
     return schritt, (fristen[0] if fristen else None)
 
 
-def _version(ticket_id: str) -> int:
-    m = re.search(r"\.v(\d+)$", ticket_id or "")
-    return int(m.group(1)) if m else 1
+def _basis(ticket_id: str) -> str:
+    """Nachrichten-ID ohne Versions-Anhang ('…#1.v3' oder '…#1.70e2d1' -> '…#1')."""
+    kopf, raute, rest = (ticket_id or "").rpartition("#")
+    return f"{kopf}{raute}{rest.split('.', 1)[0]}" if raute else ticket_id
 
 
 def gast(vorgaenge: Iterable[dict[str, Any]], reservierung_id: str) -> dict[str, Any]:
@@ -82,10 +83,19 @@ def gast(vorgaenge: Iterable[dict[str, Any]], reservierung_id: str) -> dict[str,
         ersatz_zeit = tagebuch[-1].get("zeit") if tagebuch else None  # Ticket ohne Sendezeit: letzter Eintrag
         for t in alle_tickets(v.get("tickets") or []):
             if t.get("aktion") in ("nachricht", "angebot") and t.get("status") in ("ausgefuehrt", "erledigt"):
+                m = re.search(r"\.v(\d+)$", t.get("id", ""))
                 nachrichten.append({"zeit": t.get("gesendet_um") or ersatz_zeit,
                                     "text": t.get("text") or t.get("ergebnis"),
-                                    "version": t.get("version") or _version(t.get("id", ""))})
+                                    "version": t.get("version") or (int(m.group(1)) if m else None),
+                                    "ticket": t.get("id"), "gesendet_um": t.get("gesendet_um"),
+                                    "_basis": _basis(t.get("id", ""))})
     nachrichten.sort(key=lambda n: n.get("zeit") or "")
+    zaehler: dict[str, int] = {}
+    for n in nachrichten:  # Version = laufende Nummer je Nachricht, wenn die ID keine `.vN` trägt
+        zaehler[n["_basis"]] = zaehler.get(n["_basis"], 0) + 1
+        if n["version"] is None:
+            n["version"] = zaehler[n["_basis"]]
+        del n["_basis"]
     return {"reservierung_id": reservierung_id, "vorgaenge": sicht, "nachrichten": nachrichten}
 
 

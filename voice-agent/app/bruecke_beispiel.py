@@ -218,7 +218,8 @@ class Beispiel:
             self._jetzt += timedelta(minutes=float(body["plus_minuten"]))
         else:
             raise Fehler("plus_minuten oder auf angeben")
-        return {"ok": True, "jetzt": self._jetzt.isoformat(), "zeilen": []}, []
+        jetzt = self._jetzt.isoformat()
+        return {"ok": True, "jetzt": jetzt, "zeilen": []}, [{"art": "uhr", "vorgang_id": None, "jetzt": jetzt}]
 
     def zuruecksetzen(self) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         self._jetzt = datetime.fromisoformat(START)

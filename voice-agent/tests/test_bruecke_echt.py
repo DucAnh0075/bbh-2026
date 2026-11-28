@@ -122,3 +122,23 @@ def test_gast_entwarnt_zieht_zurueck(echt_an):
     case = cases.get_case(echt_an.spiegel.faelle[vid])
     failed = [a for a in case["actions"] if a["status"] == "failed"]
     assert failed and all((a["result"] or "").startswith("zurückgezogen") for a in failed)
+
+
+def test_szenario_dusche_schrittweise(echt_an):
+    from app.sim import clock
+
+    app = FastAPI()
+    app.include_router(bruecke.router)
+    c = TestClient(app)
+    leer = c.get("/api/pipeline/szenario").json()
+    assert leer["name"] is None and "dusche" in leer["verfuegbar"]
+    r = c.post("/api/pipeline/szenario", json={"name": "dusche", "schritt": True}).json()
+    assert r["schritt"] == 1 and r["gesamt"] >= 9 and r["naechster"]
+    assert clock.now().date().isoformat() == "2026-12-03"  # eine Uhr: die Voice-Uhr folgt dem Szenario
+    assert c.get("/api/pipeline/vorgaenge").json()[0]["id"] == 1
+    for _ in range(r["gesamt"] - 1):
+        r = c.post("/api/pipeline/szenario", json={"schritt": True}).json()
+    assert r["schritt"] == r["gesamt"] and r["naechster"] is None
+    v1 = c.get("/api/pipeline/vorgang/1").json()
+    assert v1["finanzen"]["gebucht_eur"] == 95
+    assert c.post("/api/pipeline/szenario", json={"schritt": True}).status_code == 400

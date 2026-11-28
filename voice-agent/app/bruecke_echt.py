@@ -264,11 +264,12 @@ class Spiegel:
         else:
             kind = "note"
         target = t["abteilung"] if t["an"] in (None, "", t["abteilung"]) else f"{t['abteilung']}: {t['an']}"
-        text = t["ergebnis"] or t["aktion"]
+        text = (t.get("text") if kind == "sms" else None) or t["ergebnis"] or t["aktion"]
         if t.get("betrag_eur"):
             text += f" · {t['betrag_eur']:.0f} €"
         if t.get("frist"):
-            text += f" (bis {t['frist'][11:16]})"
+            f = datetime.fromisoformat(t["frist"])
+            text += f" (bis {f:%H:%M})" if f.date() == clock.now().date() else f" (bis {f:%d.%m. %H:%M})"
         return kind, target, f"{text} · {titel}"
 
     def spiegeln(self, vorgaenge: list[dict[str, Any]], ctx_fuer: Callable[[int], CallContext | None]
@@ -332,6 +333,8 @@ class Echt:
         self.ctx: dict[int, CallContext] = {}     # Vorgang -> Anruf, der ihn eröffnet hat
         self.anrufe: dict[str, list[int]] = {}    # call_id -> Vorgänge
         self._n = 0
+        self._sz: dict[str, Any] | None = None    # laufendes Demo-Szenario
+        self._sz_i = 0
 
     # ------------------------------------------------------------------ Uhr
 
@@ -542,16 +545,95 @@ class Echt:
                 raise Fehler("Die Uhr läuft nicht zurück")
             clock.start_at(ziel)  # eine Uhr: erst die Voice-Uhr, dann die Pipeline
             zeilen = list(self.p.vorspulen(ziel) or [])
-            return ({"ok": True, "jetzt": _iso(self.p.uhr.jetzt()), "zeilen": self._zeilen_json(zeilen)},
-                    self._nach(zeilen))
+            jetzt = _iso(self.p.uhr.jetzt())
+            return ({"ok": True, "jetzt": jetzt, "zeilen": self._zeilen_json(zeilen)},
+                    self._nach(zeilen) + [{"art": "uhr", "vorgang_id": None, "jetzt": jetzt}])
 
     def zuruecksetzen(self) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        from app.config import settings  # noqa: PLC0415  SIM_NOW wie beim Serverstart
+
         with self.lock:
-            clock.start_at(os.environ.get("SIM_NOW_START") or os.environ.get("SIM_NOW") or clock.now().isoformat())
+            clock.start_at(settings.sim_now)
             self.p = self._fabrik()
             self._neu_anfangen()
             cases.reset(transcripts=False)
-            return {"ok": True, "jetzt": _iso(self.p.uhr.jetzt())}, [{"art": "vorgang", "vorgang_id": None}]
+            jetzt = _iso(self.p.uhr.jetzt())
+            return {"ok": True, "jetzt": jetzt}, [{"art": "vorgang", "vorgang_id": None},
+                                                  {"art": "uhr", "vorgang_id": None, "jetzt": jetzt}]
+
+    # ------------------------------------------------------------------ Demo-Szenario (Wunsch Session 3)
+
+    @staticmethod
+    def _schritt_text(s: dict[str, Any] | None) -> str | None:
+        if s is None:
+            return None
+        if s.get("titel") or s.get("text"):
+            return s.get("titel") or s.get("text")
+        for k in ("scan", "kalender", "erledigt", "freigeben", "ablehnen", "transkript", "mail", "paket"):
+            if k in s:
+                return f"{k}: {s[k]}" if isinstance(s[k], str) else k
+        return "Uhr läuft weiter" if s.get("uhr") else "Schritt"
+
+    def szenario_status(self) -> dict[str, Any]:
+        from pathlib import Path  # noqa: PLC0415
+
+        from pipeline import szenario as sz_mod  # noqa: PLC0415
+
+        with self.lock:
+            ordner = Path(sz_mod.__file__).resolve().parent.parent / "szenarien"
+            verfuegbar = sorted(p.stem for p in ordner.glob("*.json"))
+            sz = self._sz
+            if sz is None:
+                return {"name": None, "schritt": 0, "gesamt": 0, "naechster": None, "verfuegbar": verfuegbar}
+            schritte = sz.get("schritte") or []
+            naechster = schritte[self._sz_i] if self._sz_i < len(schritte) else None
+            return {"name": sz.get("name"), "schritt": self._sz_i, "gesamt": len(schritte),
+                    "naechster": self._schritt_text(naechster), "verfuegbar": verfuegbar}
+
+    def szenario(self, body: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """{name, schritt: true, neu?: true, welt?: "paket"|"mini"}: Szenario (neu) laden, nächsten Schritt spielen."""
+        from pipeline import eingang  # noqa: PLC0415
+        from pipeline import szenario as sz_mod  # noqa: PLC0415
+        from pipeline.ki import KeineKI  # noqa: PLC0415
+
+        name = body.get("name") or (self._sz or {}).get("name")
+        if not name:
+            raise Fehler("Feld name fehlt")
+        with self.lock:
+            zeilen: list[Any] = []
+            ereignisse: list[dict[str, Any]] = []
+            if self._sz is None or self._sz.get("name") != name or body.get("neu"):
+                try:
+                    sz = sz_mod.laden(name)
+                except (OSError, KeyError, ValueError) as e:
+                    raise Fehler(f"Szenario {name} gibt es nicht", 404) from e
+                start = eingang._zeit(sz["start"])
+                clock.start_at(start)
+                self.p = sz_mod.pipeline_fuer(sz, body.get("welt") or "paket", ki=KeineKI())
+                self._neu_anfangen()
+                cases.reset(transcripts=False)
+                self._sz, self._sz_i = sz, 0
+                ereignisse.append({"art": "vorgang", "vorgang_id": None})
+            if body.get("schritt"):
+                schritte = self._sz.get("schritte") or []
+                if self._sz_i >= len(schritte):
+                    raise Fehler("Szenario ist zu Ende")
+                schritt = schritte[self._sz_i]
+                n0 = len(self.p.protokoll.zeilen)
+                ziel = eingang._zeit(schritt["zeit"])
+                if ziel > clock.now():
+                    clock.start_at(ziel)
+                self.p.vorspulen(ziel)
+                if schritt.get("annahme"):
+                    self.p.protokoll.schreiben("SZENARIO", "Annahme: " + (self._schritt_text(schritt) or "Schritt"))
+                sz_mod._ausfuehren(schritt, self.p)
+                self._sz_i += 1
+                zeilen = self.p.protokoll.zeilen[n0:]
+                ereignisse += self._nach(zeilen)
+            jetzt = _iso(self.p.uhr.jetzt())
+            ereignisse.append({"art": "uhr", "vorgang_id": None, "jetzt": jetzt})
+            status = self.szenario_status()
+            return {"ok": True, **status, "jetzt": jetzt, "zeilen": self._zeilen_json(zeilen)}, ereignisse
 
 
 # ---------------------------------------------------------------------------------------------------- Tool-Ergebnis

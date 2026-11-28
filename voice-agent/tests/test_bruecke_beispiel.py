@@ -176,3 +176,29 @@ def test_server_bindet_router_ein(monkeypatch):
     monkeypatch.setenv("PIPELINE", "aus")
     r = TestClient(app).get("/api/pipeline/vorgaenge")
     assert r.status_code == 200 and r.json()[0]["id"] == 1
+
+
+def test_uhr_meldet_sich_im_strom(client):
+    import asyncio
+
+    async def lauf():
+        q = bruecke.HUB.abonnieren()
+        try:
+            await asyncio.to_thread(client.post, "/api/pipeline/uhr", json={"plus_minuten": 5})
+            return await asyncio.wait_for(q.get(), 2)
+        finally:
+            bruecke.HUB.abbestellen(q)
+
+    e = asyncio.run(lauf())
+    assert e["art"] == "uhr" and e["jetzt"].startswith("2026-12-03T12:05")
+
+
+def test_gastnachricht_mit_ticket(client):
+    n = client.get("/api/pipeline/gast/rsv-mini00000001").json()["nachrichten"][0]
+    assert n["ticket"] == "V1/gaestekommunikation/gast_info/rsv-mini00000001#1.v3"
+    assert "gesendet_um" in n
+
+
+def test_szenario_gibt_es_im_beispielmodus_nicht(client):
+    assert client.get("/api/pipeline/szenario").status_code == 404
+    assert client.post("/api/pipeline/szenario", json={"name": "dusche", "schritt": True}).status_code == 404
