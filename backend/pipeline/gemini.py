@@ -198,6 +198,19 @@ PROMPT_PRUEFEN = (
     "Erfinde nichts."
 )
 
+SCHEMA_SONDERWEG: dict = _objekt({
+    "schritte": {"type": "array", "items": _objekt({
+        "aktion": {"type": "string"},
+        "begruendung": {"type": "string"},
+    })},
+})
+PROMPT_SONDERWEG = (
+    "Ein Gast braucht eine Überbrückung, bis eine Reparatur erledigt ist oder er abreist. "
+    "Wähle aus `katalog` die Aktionen, die helfen, und ordne sie nach Nutzen. Nimm nur Namen aus "
+    "`katalog`. Begründe jede Aktion kurz mit dem Kontext. Lege keine Beträge fest und schreibe "
+    "keine Zahlenfolgen."
+)
+
 MAX_TOKENS = 8000
 
 
@@ -483,6 +496,17 @@ class GeminiKI:
             if a and b and any(a in t for t in texte) and any(b in t for t in texte):
                 gueltig.append({f: (bool(k[f]) if f == "sicher" else str(k[f])) for f in felder})
         return gueltig
+
+    # ---------- Stufe 3 ----------
+
+    def sonderweg(self, kontext: dict) -> list[tuple[str, str]]:
+        """Katalog-Aktionen mit Begründung (Spec §5.2); bei jedem Fehler leer."""
+        kontext = geschuetzt(kontext)
+        try:
+            roh = self._fragen("sonderweg", kontext, kontext, PROMPT_SONDERWEG, SCHEMA_SONDERWEG)
+            return [(str(s["aktion"]), str(s["begruendung"])) for s in roh["schritte"]]
+        except (KIFehler, AufzeichnungFehlt, AttributeError, KeyError, TypeError, ValueError):
+            return []
 
 
 def _texte(wert):
