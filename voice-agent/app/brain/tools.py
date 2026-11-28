@@ -570,11 +570,12 @@ async def send_access_instructions_sms(args: dict, ctx: CallContext) -> dict:
         return {"sent": False, "error": logged}
     res = await notify.send_sms(to=to, text=text, to_role="guest")
     ok = bool(res.get("ok"))
-    case = _act(ctx, "sms", f"guest {r['guest']['fullName']} (…{_tail(ctx.caller_number)})",
+    tail = _tail(ctx.caller_number or r["guest"].get("phone"))  # browser/text mode: the booking's phone
+    case = _act(ctx, "sms", f"guest {r['guest']['fullName']} (…{tail})",
                 f"SMS {what}: {logged}", "done" if ok else "failed", res.get("error"),
                 type_="lockout" if what in ("backup_key", "door_code") else "guest_request",
                 priority="urgent" if what == "backup_key" else "medium")
-    out: dict[str, Any] = {"sent": ok, "to": f"number ending {_tail(ctx.caller_number)}", "contains": what,
+    out: dict[str, Any] = {"sent": ok, "to": f"the guest's mobile, number ending {tail}", "contains": what,
                            "case_id": case["id"]}
     if not ok:
         out["error"] = res.get("error") or "SMS failed"

@@ -124,7 +124,7 @@ def test_sms_only_to_caller_number_and_code_not_in_result(at, spy, demo_phone):
     ctx = okafor_call(at, demo_phone)
     assert ctx.reservation_id == OKAFOR and ctx.verified
     res = call("send_access_instructions_sms", {"what": "door_code"}, ctx)
-    assert res["sent"] and res["to"] == "number ending 78"
+    assert res["sent"] and res["to"].endswith("number ending 78")
     assert spy.sms[0]["to"] == demo_phone and spy.sms[0]["to_role"] == "guest"
     assert "833445" in spy.sms[0]["text"]
     assert not secrets_in(res)
