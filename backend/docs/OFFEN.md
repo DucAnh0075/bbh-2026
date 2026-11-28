@@ -54,3 +54,11 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 - **Szenario über die Schnittstelle** (für die Demo-Steuerung, §6 Punkt 7): `GET /api/pipeline/szenario` → `{name, schritt, gesamt, naechster}` (naechster = kurzer Text des nächsten Schritts) und `POST /api/pipeline/szenario {name: "dusche", schritt: true}` → nächster Schritt, danach `/strom`-Ereignisse wie gewohnt. Die Oberfläche fragt `GET` nach jedem Laden; 404 = Knopf versteckt. Platzhalter bis dahin: die Offline-Demo spielt die Dusche selbst ab.
 - **Uhr im Strom**: nach `POST /uhr` ein Ereignis `{"art": "uhr", "jetzt": ...}` auf `/strom`, damit alle offenen Oberflächen die Uhr nachziehen (heute nur die, die geklickt hat).
 - **Gastnachrichten** (`GET /gast/{res}`): je Nachricht zusätzlich `ticket` (ID der Nachricht, z. B. `…/gast_info/<res>#1.v3`) und `gesendet_um` (echte Sendezeit). Die Oberfläche streicht damit ältere Versionen derselben Nachricht durch. Platzhalter heute: Version n gilt als ersetzt, wenn eine n+1 folgt; Zeit = `zeit`.
+
+## Stand Session 1, 00:27 (Tag `faden`)
+
+- Kern steht: `Pipeline.einliefern`, `erledigt(ticket_id, text, absender)`, `freigeben(ticket_id, absender="", betrag=None)`, `ablehnen(ticket_id, grund, absender="")`, `vorspulen(bis)`, `fakt(vorgang_id, fakt, wert, bezug="", rolle="mensch", absender="", gilt_ab=None)`.
+- `pipeline/sichten.py` liefert JSON-fertige Daten für §5: `vorgang_daten(p, id)` (Form wie `api-beispiel/vorgang.json`), `vorgaenge_liste`, `abteilung_daten`, `gast_daten`, `finanzen_daten`, `lager_daten`, `protokoll_daten`, `waechter_daten` (bis T26 leer). Die Brücke kann diese direkt nutzen.
+- Gelöst heißt bestätigt (R40): nach der Behebung `geloest` + Ticket `gaestekommunikation/nachfragen/<res>#r`; `erledigt` erst mit `gast_bestaetigt` (Fakt) oder beantworteter Nachfrage.
+- Geheimnisse: Token-Form `[geheim:<4 Buchstaben a–p>]` (R54), Platzhalter `{geheim:<schlüssel>}` werden nur beim Senden eingesetzt.
+- Entscheidungen R51–R54 (Rückzug bucht endgültige Kinder zurück; Internet → Objektbetreuung; R18 nur eine Nacht; Token nur Buchstaben) stehen im Ledger von Session 1.
