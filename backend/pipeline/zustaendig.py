@@ -18,12 +18,17 @@ ALLE_TAGE = frozenset(range(7))
 FREIGABE_ROLLE = {
     "reparatur": "lead_objektbetreuung",
     "gast_geld": "lead_gaesteservice",
+    # Task 24: Kredit und Storno aus Kulanz gibt die Leitung Gästeservice frei
+    "kredit": "lead_gaesteservice",
+    "storno_kulanz": "lead_gaesteservice",
 }
 # Rollen, die Geld freigeben oder einen Betrag entscheiden dürfen (R46 `betrag_entschieden`)
 FREIGABE_ROLLEN = frozenset({"lead_objektbetreuung", "lead_gaesteservice", "mensch"})
 
 GAST_GELD = frozenset({"erstattung", "entschaedigung", "hotel"})
 REPARATUR_GELD = frozenset({"auftrag", "teilkauf"})
+# Aktionen, deren Freigabe-Art gleich dem Aktionsnamen ist (Task 24)
+EIGENE_FREIGABE = frozenset({"kredit", "storno_kulanz"})
 
 _TAG = r"(mon|tue|wed|thu|fri|sat|sun)"
 _UHR = r"(\d{1,2}):(\d{2})"
@@ -95,7 +100,9 @@ def hat_notdienst(person: dict | None) -> bool:
 
 
 def braucht_freigabe(soll: SollTicket, schwelle: float) -> str | None:
-    """Art der nötigen Freigabe: `gast_geld`, `reparatur` oder `None`."""
+    """Art der nötigen Freigabe: `gast_geld`, `kredit`, `storno_kulanz`, `reparatur` oder `None`."""
+    if soll.aktion in EIGENE_FREIGABE:
+        return soll.aktion
     if soll.aktion in GAST_GELD:
         return "gast_geld"
     if soll.detail("freigabe") == "leitung":

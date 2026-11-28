@@ -372,3 +372,86 @@ class Ressource:
     id: str                            # Wohnungs-, Teil-, Geräte- oder Schloss-ID
     von: datetime | None = None
     bis: datetime | None = None
+
+
+# ---------- Fassung 4 (Task 24) ----------
+
+def probleme_von(vs: Verstaendnis) -> list[Problem]:
+    """Probleme eines Verständnisses (V8). Ohne `probleme` gilt genau ein Problem aus
+    `fallart`, `symptom`, Objekt `wohnung` und `meldungen`, außer bei `kein_vorgang` oder leerer Fallart."""
+    if vs.probleme:
+        return list(vs.probleme)
+    if not vs.fallart or vs.fallart == "kein_vorgang":
+        return []
+    return [Problem(vs.fallart, vs.symptom, "wohnung", tuple(vs.meldungen))]
+
+
+# Aktionen, deren Ausführung selbst der Nachweis ist (Spec §17.7, V10 „Endgültig: ja“, R10 neu).
+ENDGUELTIGE_AKTIONEN: frozenset[str] = frozenset({
+    "buchung", "lagerentnahme", "nachricht", "angebot", "umbuchung", "verkuerzen", "verlaengern",
+    "reinigung_verschieben", "reinigung_streichen", "reinigung_anlegen",
+    "wissen_sperren", "zahlungslink", "abbuchung_stoppen",
+})
+ENDGUELTIGE_PRAEFIXE: tuple[str, ...] = ("code_", "automatik_")
+
+
+def ist_endgueltig(aktion: str) -> bool:
+    """Ausgeführt heißt erledigt (Spec §17.7). Alle anderen brauchen einen eigenen Nachweis."""
+    return aktion in ENDGUELTIGE_AKTIONEN or aktion.startswith(ENDGUELTIGE_PRAEFIXE)
+
+
+# V9: neue Symptome (angehängt, damit GRUNDFUNKTION = die ersten sieben bleibt).
+SYMPTOME = SYMPTOME + (
+    "schaedlinge", "hautreizung", "rauchmelder", "zugang_fehlgeschlagen", "schloss_akku",
+    "laerm", "haustier_verstoss", "schaden_gast", "unsauber_verdacht",
+)
+# Rauchmelder: „Piepen aus“ ist nicht „Melder ersetzt“ (Spec §17.10, Beispiel S06) – der Gast entwarnt nicht.
+SICHERHEITSRELEVANT = SICHERHEITSRELEVANT | {"rauchmelder"}
+
+# V9: neue Fakten mit Standard-Bezug. Neue Bezugs-Kürzel zusätzlich zu V2:
+# "objekt" = Objekt des Vorgangs, sonst erste Wohnung; "schloss" = Schloss-ID;
+# "ersatz" = "ersatz:<wohnung>"; "zusage" = Zusage-Schlüssel; "gegenstand" = Gegenstand der Behauptung;
+# "eintrag" = Wissenseintrag; "quelle" = Quelle der Meldung (Signal-ID). "" wie in V2
+# (Ticket-Schlüssel nennt die Meldung selbst, oder kein Bezug).
+BEZUG_STANDARD.update({
+    "symptom_beendet": "objekt",
+    "funktion_ok": "objekt",
+    "nachweis": "objekt",
+    "gast_bestaetigt": "objekt",
+    "eingezogen": "res",
+    "ausgezogen": "res",
+    "ankunft_eta": "res",
+    "zutritt_tor": "res",
+    "zutritt_haus": "res",
+    "gast_drin": "res",
+    "reinigung_start": "wohnung",
+    "reinigung_ende": "wohnung",
+    "reinigung_frueheste_start": "wohnung",
+    "akku_prozent": "schloss",
+    "code_bestaetigt": "ersatz",
+    "zusage": "zusage",
+    "zusage_erfuellt": "zusage",
+    "behauptung": "gegenstand",
+    "wissen_korrigiert": "eintrag",
+    "wissen_gesperrt": "eintrag",
+    "gilt_fuer": "",
+    "eigentuemer_zustimmung_bis_eur": "",
+    "eigentuemer_lehnt_ab": "",
+    "eigentuemer_anwesend_noetig": "",
+    "betrag_entschieden": "",
+    "gefordert_eur": "",
+    "vorschlag_eur": "",
+    "bewertung_bis": "res",
+    "beschwerde_nr": "quelle",
+    "personen_anwesend": "quelle",
+    "befall_frei": "",
+    "termin": "",
+    "termin2": "",
+    "rueckbau_geklaert": "",
+    "gutschrift_beleg": "",
+    "teil_zurueck": "",
+    "ausgezahlt": "",
+    "ergebnis": "",
+    "angebot_eur": "",
+    "fruehere_meldungen": "",
+})

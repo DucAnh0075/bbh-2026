@@ -38,6 +38,16 @@ NUR_VON: dict[str, set[str]] = {
     "betrag_entschieden": {"lead_gaesteservice", "lead_objektbetreuung", "mensch"},
 }
 
+# Alle bekannten Rollen (Signal.rolle); R46 ergänzt die Rollen der Fassung 4.
+ROLLEN: frozenset[str] = frozenset({
+    "gast", "handwerker", "lager", "reinigung", "scan", "objektbetreuung", "hausverwaltung",
+    "gaestekommunikation", "gaesteservice", "zentrale_planung", "finanzen", "lieferant",
+    "system", "mensch", "gemini",
+    # R46
+    "auto_reply", "team", "geraet", "eigentuemer", "plattform", "lead_objektbetreuung",
+    "lead_gaesteservice", "telefonservice_extern", "aussenwelt",
+})
+
 # Fakten, die jeder Workflow annimmt.
 IMMER_GUELTIG = {"frist_abgelaufen", "erledigt", "antwort", "lage", "lage_schluessel",
                  "sonderweg", "gast_unbekannt", "bezugsfertig"}
