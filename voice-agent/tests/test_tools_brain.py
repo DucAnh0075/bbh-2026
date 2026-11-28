@@ -233,7 +233,7 @@ def test_goodwill_late_checkout_rules(at, spy):
     assert store.reservation(HOFFMANN)["checkOutTime"] == "12:00"
     assert store.departure_cleaning(HOFFMANN)["scheduledTime"] == "12:00"  # cleaning moved with it
     assert all(c["validUntil"].startswith("2026-11-28T12:00") for c in store.access_codes(HOFFMANN))
-    assert "inform_next_guest" in res["next"]
+    assert res["next_guests_informed"] == "yes, flat ready from 15:00"  # told automatically
 
 
 def test_goodwill_money_becomes_approval_request(at, spy):
@@ -330,7 +330,7 @@ def test_prompt_s02_knows_lock_and_building(at):
 
 def test_greetings(at):
     ctx = hoffmann_call(at)
-    assert prompt.greeting(ctx).startswith("Guten Morgen Herr Hoffmann, hier ist Clara von Arbio")
+    assert prompt.greeting(ctx).startswith("Guten Morgen Markus Hoffmann, hier ist Clara von Arbio")
     ctx2 = okafor_call(at)
     assert prompt.greeting(ctx2) == "Good evening Daniel, this is Clara from Arbio. How can I help?"
     anon = CallContext(channel="text", language="de")

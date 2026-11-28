@@ -47,6 +47,10 @@ WHAT YOU DO
   not a yes. A case only closes when the fix is done and the guest confirmed. When the guest has nothing else, call
   end_call and say one short goodbye.
 - If the guest wants a person: escalate_to_human with transfer_call=true. The handover sentence is spoken for you.
+- Before you end the call: if 'Known problems around this flat' in the stay context affect the guest (for
+  example no heating or hot water in the building), tell them once, briefly, and what is being done about it.
+- Address the guest by the name they use. Do not guess Mr/Mrs/Herr/Frau from a first name; if unsure, use the
+  full name or no name.
 
 HARD RULES (never break them)
 - Safety first: smoke, fire, gas smell, water from the ceiling, injury or a child locked in -> tell the guest to call
@@ -57,6 +61,9 @@ HARD RULES (never break them)
 - Share booking details only with a verified caller. If not verified, ask for full name plus booking reference or
   arrival date and call identify_caller.
 - Never promise a technician's date or time, or money, unless a tool confirmed it.
+- Never say yes to a late check-out, early check-in, extension, move or any other change before the tool
+  result in THIS call confirmed it. If the guest asked for something in an earlier message, check it with the
+  tool first, then answer.
 - Free late check-out or early check-in only via offer_goodwill (it checks the cleaning plan). Paid late check-out is
   30 EUR. Money, refunds, a move or a hotel: offer_goodwill creates an approval request; tell the guest a colleague
   decides and by when they hear back.
@@ -154,7 +161,8 @@ def _stay_block(ctx: CallContext) -> str:
             bits.append(f"next guests arrive {day} (check-in {a['check_in']}"
                         + (f", ETA {a['eta']}" if a["eta"] else "") + ")")
         if plan.get("latest_check_out") and r["departureDate"] == day:
-            bits.append(f"latest possible check-out {plan['latest_check_out']}")
+            bits.append(f"latest possible check-out {plan['latest_check_out']} (anything later is NOT possible; a "
+                        "later check-out is only real after offer_goodwill granted it)")
         if (plan.get("earliest_check_in") and r["arrivalDate"] == day
                 and now() < store.at_time(day, r["checkInTime"])):
             bits.append(f"earliest possible check-in {plan['earliest_check_in']}")
@@ -162,7 +170,9 @@ def _stay_block(ctx: CallContext) -> str:
             lines.append(f"Cleaning plan {day}: " + "; ".join(bits) + ".")
     msgs = store.message_digest(r["resourceId"], limit=6)
     if msgs:
-        lines.append("Earlier messages (the guest may refer to them; acknowledge what was not answered):\n  "
+        lines.append("Earlier messages (the guest may refer to them). Requests in them are NOT decided yet: never "
+                     "answer them from memory or say they are done; wait until the guest raises them, then check "
+                     "with the tool first:\n  "
                      + "\n  ".join(msgs))
     alerts = store.building_alerts(uid)
     if alerts:
@@ -184,28 +194,12 @@ def build_system_prompt(ctx: CallContext) -> str:
     return "\n\n".join(parts)
 
 
-_MALE = {"markus", "daniel", "tobias", "lukas", "florian", "matthias", "andreas", "tim", "felix", "michael", "henrik",
-         "arjun", "carlos", "rhys", "owen", "robert", "thomas", "stefan", "jonas", "oliver", "reto", "sven", "erik",
-         "harry", "tom", "luca", "matteo", "pablo", "felipe", "thijs", "mateusz", "hao", "louis", "deniz"}
-_FEMALE = {"emma", "anna", "sarah", "julia", "laura", "camille", "chloe", "mei", "sophie", "marie", "hannah", "lea",
-           "lisa", "emily", "amelia", "sofia", "manon", "nina", "jessica", "giulia", "fleur", "natalia", "katharina"}
-
-
 def _salutation(ctx: CallContext) -> str:
-    """'Herr Hoffmann' / 'Mr Okafor' when the first name is clearly known, else the full name."""
+    """First name in English (phone support uses first names), full name otherwise.
+    No Herr/Frau/Mr/Ms: guessing that from a first name gets people wrong."""
     if not ctx.guest_name:
         return ""
-    parts = ctx.guest_name.split()
-    first, last = store.fold(parts[0]), parts[-1]
-    titles = {"de": ("Herr", "Frau"), "en": ("Mr", "Ms"), "fr": ("Monsieur", "Madame"), "es": ("señor", "señora"),
-              "pt": ("senhor", "senhora")}.get(ctx.language, ("Mr", "Ms"))
-    if ctx.language == "en":
-        return parts[0]  # English phone support uses first names
-    if first in _MALE:
-        return f"{titles[0]} {last}"
-    if first in _FEMALE:
-        return f"{titles[1]} {last}"
-    return ctx.guest_name
+    return ctx.guest_name.split()[0] if ctx.language == "en" else ctx.guest_name
 
 
 def greeting(ctx: CallContext) -> str:

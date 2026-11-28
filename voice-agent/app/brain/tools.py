@@ -730,9 +730,16 @@ async def offer_goodwill(args: dict, ctx: CallContext) -> dict:
                     f"extended to {until}.", type_="late_checkout")
         out = {"granted": True, "check_out": until, "free": True, "door_code_extended_to": until,
                "cleaning": (moved or {}).get("cleaning") or clean, "case_id": case["id"]}
-        if plan.get("arriving"):
-            out["next"] = "inform_next_guest that the flat is ready at " + store.hhmm(
-                store.at_time(day, until) + timedelta(hours=plan["cleaning_hours"]))
+        if plan.get("arriving"):  # tell the next guests right away, so it never depends on the model remembering
+            ready = store.hhmm(store.at_time(day, until) + timedelta(hours=plan["cleaning_hours"]))
+            ready = max(ready, plan["arriving"].get("check_in") or ready)
+            nxt = store.next_arrival(uid, day)
+            lang = ((nxt or {}).get("guest") or {}).get("preferredLanguage", "en")
+            msg = (f"Hallo, hier ist Arbio. Ihre Wohnung {r['listingName']} ist heute ab {ready} Uhr für Sie bereit."
+                   if lang == "de" else
+                   f"Hi, this is Arbio. Your apartment {r['listingName']} is ready for you today from {ready}.")
+            told = await inform_next_guest({"message": msg}, ctx)
+            out["next_guests_informed"] = f"yes, flat ready from {ready}" if told.get("sent") else "no"
         return out
 
     if kind == "early_checkin":
@@ -817,8 +824,12 @@ def _create_job(ctx: CallContext, kind: str, title: str, priority: str, details:
 async def create_job(args: dict, ctx: CallContext) -> dict:
     if err := _need_booking(ctx):
         return err
-    return _create_job(ctx, args.get("kind") or "repair", args.get("title") or "Repair",
-                       args.get("priority") or "medium", args.get("details") or "", args.get("trade"))
+    out = _create_job(ctx, args.get("kind") or "repair", args.get("title") or "Repair",
+                      args.get("priority") or "medium", args.get("details") or "", args.get("trade"))
+    if isinstance(out, dict) and "error" not in out:
+        out["say"] = ("Tell the guest a colleague takes care of it. Do not promise a time of day; any visit during "
+                      "the stay is announced to the guest first, and nobody comes in if they say no.")
+    return out
 
 
 async def notify_person(args: dict, ctx: CallContext) -> dict:
@@ -850,6 +861,8 @@ async def notify_person(args: dict, ctx: CallContext) -> dict:
         out["note"] = routed
     if not ok:
         out["error"] = res.get("error")
+    out["say"] = ("Tell the guest the colleague has been informed. Do not promise a time or that someone comes "
+                  "'soon' unless the reply names a confirmed time; visits during the stay are announced first.")
     return out
 
 
@@ -919,6 +932,23 @@ async def escalate_to_human(args: dict, ctx: CallContext) -> dict:
     return out
 
 
+_GUEST_ALERT = re.compile(r"heiz|heating|warmwasser|hot water|radiator|strom|power|aufzug|lift|wasser|water|"
+                          r"türcode|door code", re.I)
+
+
+def _pending_alert(ctx: CallContext, consume: bool = True) -> str | None:
+    """A known building problem that affects the guest (heating, hot water, power, lift, new door code), once per call.
+    Lock trouble of neighbours and noise complaints are not for the guest."""
+    if getattr(ctx, "_alert_told", False) or not ctx.unit_id:
+        return None
+    alerts = [a for a in store.building_alerts(ctx.unit_id) if _GUEST_ALERT.search(a)]
+    if not alerts:
+        return None
+    if consume:
+        ctx._alert_told = True  # type: ignore[attr-defined]
+    return " | ".join(store._clip(a, 220) for a in alerts[:3])
+
+
 async def end_call(args: dict, ctx: CallContext) -> dict:
     """Hang up after the goodbye (the voice layer waits until the goodbye has been spoken)."""
     if ctx.on_transfer:
@@ -927,6 +957,9 @@ async def end_call(args: dict, ctx: CallContext) -> dict:
         except Exception as e:
             log.warning("end call failed: %s", e)
             return {"ending": False, "error": str(e)}
+    if alert := _pending_alert(ctx):
+        return {"ending": True, "say": "Before the goodbye, tell the guest in one or two sentences about this known "
+                f"problem in the building and what it means for them (no codes): {alert}. Then a short goodbye."}
     return {"ending": True, "say": "Say a short, warm goodbye now (one sentence)."}
 
 
@@ -944,11 +977,18 @@ async def confirm_resolution(args: dict, ctx: CallContext) -> dict:
         if not cases.get_case(cid):
             continue
         cases.add_action(cid, "note", "call", f"Call summary: {summary}")
-        c = cases.close_case(cid, fix_confirmed=fix, guest_confirmed=guest)
-        out.append({"case_id": cid, "status": c["status"]})
+        open_jobs = [a for a in cases.get_case(cid)["actions"] if a["kind"] == "job" and a["status"] == "planned"]
+        # The fix is only confirmed by whoever does the job (AI_POLICY), not by the call itself.
+        c = cases.close_case(cid, fix_confirmed=fix and not open_jobs, guest_confirmed=guest)
+        out.append({"case_id": cid, "status": c["status"], "open_jobs": len(open_jobs)})
     still_open = [c for c in out if c["status"] != "closed"]
-    return {"cases": out, "note": ("all closed" if not still_open else
-                                   "stays open until the fix is done and the guest confirms; follow-up is logged")}
+    res: dict[str, Any] = {"cases": out, "note": (
+        "all closed" if not still_open else
+        "stays open until the jobs are done and confirmed; that is normal, do not mention case status to the guest")}
+    if alert := _pending_alert(ctx, consume=False):  # end_call repeats it if the goodbye comes later
+        res["before_goodbye"] = ("Tell the guest in one or two sentences about this known problem in the building and "
+                                 f"what it means for them (no codes): {alert}")
+    return res
 
 
 async def prepare_call(ctx: CallContext) -> dict:
