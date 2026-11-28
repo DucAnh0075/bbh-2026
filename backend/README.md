@@ -1,8 +1,8 @@
-# Ticket-Pipeline (Ebene 3)
+# Backend: Ticket-Pipeline (Ebene 3)
 
 *English summary: the layer behind every guest problem. Every input (voice, 3D scan, chat, mail, calendar, clicks) becomes a signal. Each problem becomes exactly one case in the background, and every department gets its own ticket derived from it. When something changes, all tickets follow automatically, and work that is no longer needed is withdrawn with a counter-booking.*
 
-Teil von **ArbioOS**. Voice (Ebene 1) und `room-scan/` liefern ihre Ergebnisse als Eingänge an diese Pipeline.
+Teil von **ArbioOS**. Dieser Ordner ist das Backend. Voice (Ebene 1) und `room-scan/` liefern ihre Ergebnisse als Eingänge an diese Pipeline.
 
 ## In einem Satz
 
@@ -12,17 +12,18 @@ Teil von **ArbioOS**. Voice (Ebene 1) und `room-scan/` liefern ihre Ergebnisse a
 
 | Was | Wo |
 |---|---|
-| **Mindmap** zum Durchklicken: 8 Kapitel, dazu das Beispiel „Dusche“ | [`docs/Pipeline_Mindmap.html`](docs/Pipeline_Mindmap.html), im Browser öffnen |
+| **Mindmap** zum Durchklicken: 9 Kapitel, dazu das Beispiel „Dusche“ | [`docs/Pipeline_Mindmap.html`](docs/Pipeline_Mindmap.html), im Browser öffnen |
+| **Arbios Feinfummel-Fälle** (Englisch): alle Kopfschmerz-Fälle aufgelistet | [`docs/ARBIO_EDGE_CASES.md`](docs/ARBIO_EDGE_CASES.md) |
 | **Spezifikation**: was die Pipeline tut und warum | [`docs/superpowers/specs/`](docs/superpowers/specs/) |
 | **Bauplan**: Aufgaben für die Umsetzung | [`docs/superpowers/plans/`](docs/superpowers/plans/) |
 
-## Die Pipeline in 6 Schritten
+## Die Pipeline in 7 Schritten
 
 ```
-Eingänge ─► 1 Eingang ─► 2 Zuordnen ─► DER VORGANG ─► 3 Priorität ─► 4 Wer muss was tun? ─► 5 Abgleich ─► 6 Freigabe ─► Abteilungstickets
-(Voice, Scan,             (welcher      (Tagebuch,     (aus der Lage   (Arbios Regeln        (Soll gegen   (nur bei     (Handwerker, Finanzen,
- Chat, Kalender,           Vorgang?)     nichts wird    gerechnet)      → Soll)               Ist, von      Geld)        Lager, Reinigung …)
- Klicks, Wächter)                        überschrieben)                                       unten zurück)
+Eingänge ─► 1 Eingang ─► 2 Zuordnen ─► DER VORGANG ─► 3 Priorität ─► 4 Weg wählen ─► 5 Wer muss was tun? ─► 6 Abgleich ─► 7 Freigabe ─► Abteilungstickets
+(Voice, Scan,             (welcher      (Tagebuch,     (aus der Lage   (jetzt, später,  (aus dem Weg        (Soll gegen   (nur bei     (Handwerker, Finanzen,
+ Chat, Kalender,           Vorgang?)     nichts wird    gerechnet)      umziehen, Storno, → Soll)             Ist, von      Geld)        Lager, Reinigung …)
+ Klicks)                                 überschrieben)                 extern?)                              unten zurück)
       ▲                                                                                                                        │
       └──────────────────────────────── was eine Abteilung herausfindet, meldet sie nach oben ◄───────────────────────────────┘
 ```

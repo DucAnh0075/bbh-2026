@@ -1,6 +1,8 @@
 # Ticket-Pipeline (Ebene 3): Spezifikation
 
-Stand: 28.11.2026, Fassung 3. Enthält die Änderungen aus dem Architektur-Review vom 28.11. und Jonas' Entscheidungen danach. Status: freigegeben zum Bauen.
+Stand: 28.11.2026, Fassung 3.1. Enthält die Änderungen aus dem Architektur-Review, Jonas' Entscheidungen und die Einwände aus dem Team: Erst wird der **Weg** gewählt, die Tickets sind nur seine Folge. Status: freigegeben zum Bauen.
+
+Gebaut wird im Team-Repo `bbh-2026` im Ordner `backend/`, neben `room-scan/`. Dieses Dokument zieht dorthin um (`backend/docs/`).
 
 Dieses Dokument steht in einem öffentlichen Repo. Es nennt deshalb keine Namen, Texte, Codes oder Belegungsdaten aus dem privaten Datenpaket. Wohnungen und Gäste heißen hier nach ihrer Situation im Paket: „Wohnung S14“ ist die Wohnung aus Situation S14, „Gast S14“ der Gast dieser Situation. Die Regeln dazu stehen in Abschnitt 11.
 
@@ -23,6 +25,8 @@ Die Pipeline nimmt alles, was reinkommt, ordnet es einem **Vorgang** zu, rechnet
 4. **Schweigen ist kein Ja.** Das gilt für Gäste, Eigentümer und Abwesenheitsnotizen.
 5. **Nichts wird gelöscht, alles wird gegengebucht.**
 6. **Regeln für den Standard, Gemini nur für das Verstehen von Freitext und für die Abweichung.** Gemini darf vorsichtiger machen, nie leichtsinniger.
+7. **Erst der Weg, dann die Tickets.** Reparieren, überbrücken, umziehen oder entschädigen: Das wird zuerst entschieden und steht im Tagebuch. Wechselt der Weg, zieht der Abgleich die alten Tickets zurück.
+8. **Jede Folgeaufgabe hat einen Besitzer.** Was nach dem Gastfall offen bleibt, hängt an der Wohnung, nicht am Gast.
 
 **Erfolg heißt:**
 1. Jonas versteht jeden Schritt und kann ihn erklären.
@@ -52,6 +56,10 @@ Die Pipeline nimmt alles, was reinkommt, ordnet es einem **Vorgang** zu, rechnet
 | **Haus-Vorgang** | Ein Vorgang für die Technik eines ganzen Hauses. Wohnungs-Vorgänge hängen als Kinder daran. |
 | **Lagebeurteilung** | Gemini prüft, ob die gerechnete Dringlichkeit zu diesem Gast passt (Stufe 2). |
 | **Blocker** | Eine gezielte Frage an einen Menschen, wenn eine Regel fehlt oder ein Gegenzug nicht geht. |
+| **Weg** | Die gewählte Art der Lösung: Reparatur jetzt, Reparatur später mit Überbrückung, Umzug, Storno-Angebot, Entschädigen, oder „extern“ (nicht unser Auftrag). Steht als Fakt `weg` im Tagebuch. |
+| **Buchungskette** | Der Gast jetzt, die Lücke danach und die nächste Anreise in derselben Wohnung. Sie zeigt, für wen eine Reparatur eigentlich eilt. |
+| **Kostenkarte** | Was jeder mögliche Weg kostet und wer darüber entscheidet. |
+| **Folgeaufgabe** | Eine Aufgabe an der Wohnung, die den Gastfall überlebt (nachfragen, bei der nächsten Reinigung prüfen, Ursache klären). Hat Abteilung und Fälligkeit. |
 
 ## 3. Die Pipeline
 
@@ -62,9 +70,11 @@ Die Pipeline nimmt alles, was reinkommt, ordnet es einem **Vorgang** zu, rechnet
  Chat  ─┼─► (Signal) ─► (Gemini oder  ─► (Wohnung,     ─►      │               │              └─ Teilkauf ── Finanzen (Ausgabe)
  Mail  ─┤              fertige Struktur)  Haus, Vorgang)       ▼               ├─ Lager ── Finanzen (Verrechnung)
  Kalender┤                          5 Dringlichkeit (Regeln, dann Lagebeurteilung)  ├─ Zentrale Planung (Hold, Umbuchung)
- Klick ─┤                          6 Workflow: Stand → SOLL-Tickets            ├─ Reinigung (Bezugscheck)
- Frist ─┘                          7 Abgleich SOLL gegen IST, von unten        └─ Gästekommunikation
-   ▲                               8 Freigabe nur bei Geld ab Schwelle
+ Klick ─┤                          6 WEGWAHL: wessen Problem, jetzt oder später,   ├─ Reinigung (Bezugscheck)
+ Frist ─┤                            wer, was kostet es → Fakt `weg`            └─ Gästekommunikation
+        │                          7 Workflow: Weg + Stand → SOLL-Tickets
+        │                          8 Abgleich SOLL gegen IST, von unten
+   ▲                               9 Freigabe nur bei Geld ab Schwelle
    └────────── jede Rückmeldung einer Abteilung ist wieder ein Signal ◄─────────────────┘
 ```
 
@@ -155,7 +165,7 @@ Kennung: `V<Vorgang>/<Abteilung>/<Art>[/<Bezug>]#<Runde>`, z. B. `V1/handwerker/
 ### 3.6 Workflow → Soll
 
 - Ein Workflow ist lesbarer Python-Code: „wenn Stand, dann dieses Ticket“, mit Quellenangabe aus `HOW_WE_WORK`.
-- Das Soll hängt nur vom Stand, von der Dringlichkeit und von den Daten ab. Die Uhrzeit wirkt nur über Meldungen `frist_abgelaufen`.
+- Das Soll hängt nur vom gewählten Weg (Abschnitt 4.2), vom Stand, von der Dringlichkeit und von den Daten ab. Die Uhrzeit wirkt nur über Meldungen `frist_abgelaufen`.
 - Auch Rückabwicklungen stehen im Soll. Es gibt keine Sonderlogik „Ersatz-Ticket“: Ist ein Teil gekauft und liegt doch im Lager, verlangt der Workflow ein Rückgabe-Ticket.
 - Wartet ein Ticket auf eine Antwort, ist es erledigt, sobald die Antwort als Fakt da ist (z. B. die Lager-Anfrage, sobald `teil_im_lager` bekannt ist).
 
@@ -169,6 +179,18 @@ Kennung: `V<Vorgang>/<Abteilung>/<Art>[/<Bezug>]#<Runde>`, z. B. `V1/handwerker/
 | Gegenzug geht nicht mehr (Handwerker vor Ort, Teil verbaut) | Blocker an einen Menschen | `BLOCKER` |
 | bleibt, abgeleiteter Teil ändert sich | anpassen, die Abteilung sieht die Änderung | `GEÄNDERT` |
 | Antwort oder Erledigung liegt als Fakt vor | erledigt, samt ausgeführter Sub-Tickets | `ERLEDIGT` |
+
+**Wann welches Abteilungsticket verschwindet.** Niemand zieht Tickets von Hand zurück. Es passiert, weil der Weg oder der Stand sich ändert:
+
+| Abteilung | Wird zurückgezogen, wenn |
+|---|---|
+| Gästekommunikation | nie; sie bleibt für den Gast zuständig. Gesendete Nachrichten bleiben, der neue Stand ist eine neue Nachricht. |
+| Objektbetreuung | die Ursache extern ist (dann bleibt nur „beim Zuständigen nachfassen“) |
+| Handwerker | die Ursache extern ist, der Gast es nachweislich selbst behoben hat, oder die Reparatur in eine Lücke rückt (dann ändert sich nur die Frist) |
+| Reinigung | die Wohnung gesperrt ist oder der Umzug entfällt |
+| Zentrale Planung | der Gast sich selbst geholfen hat oder der Ausweich wegfällt |
+| Guest Experience | der Gast ein Angebot annimmt, das keine Freigabe braucht, oder der Weg wechselt |
+| Finanzen | noch nichts gebucht wurde (sonst Gegenbuchung) |
 
 **Beruhigungszeit:** Käufe und Bestellungen warten 15 Minuten (`BERUHIGUNG_MIN`). Fällt das Ticket in der Zeit aus dem Soll, wurde nie etwas ausgelöst. Bei Reparatur „dringend“ entfällt die Wartezeit.
 
@@ -185,7 +207,7 @@ Kennung: `V<Vorgang>/<Abteilung>/<Art>[/<Bezug>]#<Runde>`, z. B. `V1/handwerker/
 
 Finanzen gibt nichts frei. Finanzen bekommt jede Buchung als eigenes Ticket zur Kenntnis.
 
-Erreichbarkeit wird zur Laufzeit aus den Angaben in `people.json` gelesen. Ein Handwerker mit Notdienst gilt außerhalb seiner Zeiten als erreichbar, aber mit Zuschlag. Ist der Handwerker der Stadt gar nicht erreichbar und die Reparatur dringend, gibt es keinen Standardweg (Abschnitt 5.2).
+Erreichbarkeit wird zur Laufzeit aus den Angaben in `people.json` gelesen. Ein Handwerker mit Notdienst gilt außerhalb seiner Zeiten als erreichbar, aber mit Zuschlag. Ist der Handwerker der Stadt gar nicht erreichbar und die Reparatur dringend, greift das Storno-Angebot (Abschnitt 6.3).
 
 **Eigentümer nur über die Objektbetreuung.** Die Pipeline schreibt nie selbst an einen Eigentümer. Sie legt ein Ticket bei der Objektbetreuung an: „Eigentümer anrufen, Zustimmung für diese Reparatur einholen, Ergebnis eintragen“. Solange die Zustimmung fehlt, gibt es keinen Handwerker-Auftrag. Eine Abwesenheitsnotiz ist Schweigen (`eigentuemer_erreichbar = nein`), keine Zustimmung.
 
@@ -193,14 +215,14 @@ Erreichbarkeit wird zur Laufzeit aus den Angaben in `people.json` gelesen. Ein H
 
 ### 3.9 Feste Regeln für jeden Vorgang
 
-1. **Abschluss** erst, wenn der Defekt als behoben gilt, jeder betroffene Gast es erfahren hat und jedes Ticket im Soll erledigt ist. Eine offene Rückgabe hält den Vorgang offen.
+1. **Abschluss** erst, wenn der Defekt als behoben gilt, jeder betroffene Gast es erfahren hat und jedes Ticket im Soll erledigt ist (eine ausgeführte Finanzbuchung zählt als erledigt). Eine offene Rückgabe hält den Vorgang offen.
 2. **Der Gast kennt den Stand.** Eine Gastnachricht hängt an dem, was der Gast sieht (Angebot, Umzug, Handwerker, behoben), nicht an internen Änderungen. Interne Schritte wie die Lager-Rückabwicklung erzeugen keine Gastnachricht.
 3. **Keine „Bitte prüfen“-Tickets.** Jedes Ticket nennt das geschuldete Ergebnis.
 4. **Blocker statt Raten.**
 5. **Schweigen ist kein Ja.**
 6. **Nichts wird gelöscht.**
 
-## 4. Dringlichkeit aus der Lage (Stufe 1, Regeln)
+## 4. Dringlichkeit und Wegwahl (Stufe 1, Regeln)
 
 Ein Vorgang hat zwei Dringlichkeiten. So bleibt der Gast wichtig, auch wenn die Reparatur warten darf.
 
@@ -240,6 +262,30 @@ Jeder Vorgang merkt sich die geprüften Wohnungen. Ändert sich an einer davon e
 
 **Der Umzug braucht einen Bezugscheck.** Nach der Zustimmung bekommt die Reinigung ein Ticket: Ausweich-Wohnung bezugsfertig machen und per Scan bestätigen. Erst ein Scan „bereit“ löst die Umbuchung aus. Findet der Scan einen Schaden, entsteht dafür ein eigener Vorgang, und der Ausweich fällt weg.
 
+### 4.2 Wegwahl: erst der Weg, dann die Tickets
+
+Zwischen Dringlichkeit und Soll steht ein eigener Schritt. Er beantwortet vier Fragen und schreibt die Antwort als Fakt `weg` ins Tagebuch, mit Begründung, Entscheider und Kosten. Die Tickets leiten sich aus dem Weg ab. Wechselt der Weg, fallen die Tickets des alten Wegs aus dem Soll und werden über den normalen Abgleich zurückgezogen oder gegengebucht.
+
+| Frage | Regel | Gebaut |
+|---|---|---|
+| **1. Wessen Problem ist es?** | Unseres, Hausverwaltung, Internet-Anbieter oder Eigentümer. Fakt `ursache_extern` (aus einer Mail, einer Störungsseite, einer Meldung vor Ort) oder ein Haus-Vorgang als Ursache. Dann ist der Weg „extern“: kein eigener Reparaturauftrag, nur Gast-Information mit der erwarteten Dauer und, außer beim Anbieter, ein Ticket „beim Zuständigen nachfassen“. | jetzt |
+| **2. Muss es jetzt sein?** | Keine Grundfunktion oder Wohnung leer: Reparatur später, in der nächsten Lücke der Buchungskette, mit einer Überbrückung für den Gast, falls eine gemeldet ist (z. B. Waschsalon bei kaputter Waschmaschine, S05). Grundfunktion mit Gast: Umzug, wenn ein Ausweich frei ist; sonst Reparatur jetzt; ist die Reparatur nicht rechtzeitig möglich, das Storno-Angebot (Abschnitt 6.3). | jetzt |
+| **3. Wer löst es am billigsten und ist ohnehin dort?** | Eine Tabelle Symptom → Abteilung. Ein verstopfter Abfluss geht an die Reinigung, die nach jeder Abreise kommt, nicht an den Installateur. Mehrere offene Aufträge in derselben Anlage als eine Tour zu bündeln, ist beschrieben, aber nicht gebaut. | Tabelle jetzt, Tour später |
+| **4. Was kostet jeder Weg, und wer entscheidet?** | Die Kostenkarte zeigt für den gewählten und die anderen möglichen Wege Zahlen: Umzug = Nächte, die der Hold eine buchbare Wohnung blockiert, mal ihr Nachtpreis, plus zwei Reinigungen. Reparatur jetzt = Anfahrt, am Wochenende plus Zuschlag. Storno = Restnächte mal Nachtpreis. Entschädigen = die Auslage des Gastes. | jetzt |
+
+**Wer über den Weg entscheidet:** Umzug die Zentrale Planung (die Rettung kostet anderswo Umsatz), Reparatur die Objektbetreuung, Storno und Entschädigung Guest Experience. Die Pipeline wählt nach Regel und handelt sofort. Der Entscheider steht auf der Karte und kann den Weg mit `fakt V<n> weg=<name> als mensch` übersteuern.
+
+**Gast hilft sich selbst, der Weg wechselt.** Bucht ein Gast selbst ein Hotel (Muster S11) oder parkt einfach auf der Straße (Muster S05), ist der Umzug bzw. die ursprüngliche Hilfe gegenstandslos. Der Weg wird „entschädigen“: Hold und Angebot fallen weg, Guest Experience bekommt die Auslage zur Entscheidung, die Reparatur richtet sich nach der nächsten Anreise.
+
+### 4.3 Buchungskette
+
+Zu jedem Vorgang gehört der Blick nach vorn: Gast bis wann, wie lang die Lücke, wann die nächste Anreise, und wann die Reparatur frühestens fertig ist (`reparatur_fruehestens`, z. B. „Teil kommt Montag“). Die Baumansicht zeigt das in einer Zeile.
+
+- Die Frist einer aufgeschobenen Reparatur ist die nächste Anreise, nicht „irgendwann“.
+- Ein Zuschlag heute kann sich für den **nächsten** Gast lohnen, auch wenn der jetzige ohnehin kalt bleibt (Muster S01: Das Teil kommt erst nach dem Wochenende, die nächste Anreise ist am Tag darauf). Die Karte zeigt beides nebeneinander.
+- Ist die Wohnung zur nächsten Anreise voraussichtlich nicht fertig, bekommt dieser Gast **seinen eigenen Vorgang** („Anreise gefährdet“), verknüpft mit dem Defekt. Darin entscheidet die Zentrale Planung bis 48 Stunden vor der Anreise: vorab umbuchen oder informieren.
+- Später: Wird dieselbe Lücke zweimal gebraucht (als Reparaturfenster und als einziger Ausweich für einen anderen Fall), ist das ein Konflikt, der auf die Karte der Zentralen Planung gehört (Muster S08).
+
 ## 5. Gemini für die Abweichung
 
 ### 5.1 Stufe 2: Lagebeurteilung
@@ -264,9 +310,9 @@ Jeder Vorgang merkt sich die geprüften Wohnungen. Ändert sich an einer davon e
 
 ### 5.2 Stufe 3: Sonderweg (zuletzt gebaut, optional)
 
-**Wann:** Der Workflow meldet „kein Standardweg“. Beispiel S01: Reparatur dringend, kein Ausweich in der Stadt, Techniker heute nur mit Zuschlag oder erst am Montag.
+**Wann:** Der Weg ist „Storno-Angebot“ (Abschnitt 6.3) und der Gast braucht bis zur Reparatur oder Abreise eine Überbrückung. Beispiel S01: Reparatur dringend, kein Ausweich in der Stadt, Techniker heute nur mit Zuschlag oder erst am Montag.
 
-**Ohne Stufe 3** entsteht ein Blocker an die Rufbereitschaft der Objektbetreuung mit der Lage und den Katalog-Aktionen als Auswahl. Das entspricht HOW_WE_WORK §11.5 und reicht für den Pitch.
+**Ohne Stufe 3** bekommt die Objektbetreuung (am Wochenende die Rufbereitschaft) ein Ticket „Überbrückung organisieren“ mit der Lage und den Katalog-Aktionen als Auswahl. Das entspricht HOW_WE_WORK §11.5 und reicht für den Pitch.
 
 **Mit Stufe 3** ordnet Gemini die Katalog-Aktionen und begründet sie. Aktionen ohne Geld werden sofort Tickets, Aktionen mit Geld warten auf Freigabe. Unbekannte Aktionen werden verworfen. Der Vorschlag ist ein Tagebuch-Eintrag (Fakt `sonderweg`).
 
@@ -290,7 +336,9 @@ Jeder Vorgang merkt sich die geprüften Wohnungen. Ändert sich an einer davon e
 
 ### 6.1 Defekt in der Wohnung
 
-1. Ist der Vorgang Kind eines Haus-Vorgangs: nur die Gast-Information. Sonst weiter.
+Die Punkte gelten je nach gewähltem Weg (Abschnitt 4.2). Der Handwerker-Auftrag gehört zu jedem Weg außer „extern“.
+
+1. Weg „extern“ (Kind eines Haus-Vorgangs oder `ursache_extern`): nur die Gast-Information mit der erwarteten Dauer, dazu „beim Zuständigen nachfassen“ bei der Objektbetreuung. Sonst weiter.
 2. **Ausweich frei, Gast da, kein schneller Fix:** Hold bei der Zentralen Planung (vor der Nachricht an den Gast, HOW_WE_WORK §10.4), Angebot an den Gast mit 30 Minuten Antwortfrist.
 3. **Gast stimmt zu:** Bezugscheck bei der Reinigung, darunter die Umbuchung (startet erst nach „bereit“).
 4. **Gast lehnt ab:** kein Hold mehr.
@@ -301,8 +349,38 @@ Jeder Vorgang merkt sich die geprüften Wohnungen. Ändert sich an einer davon e
    - Lager sagt ja, Teil schon gekauft, nicht verbaut: Kauf und Ausgabe bleiben stehen (sie sind passiert). Dazu kommen ein Ticket an den Handwerker „Teil an den Lieferanten zurückgeben“, darunter die Gutschrift (erst wenn die Rückgabe erledigt ist), Lagerentnahme und Verrechnung. Der Auftrag bekommt den Hinweis „Teil aus dem Lager“.
    - Teil gekauft und schon verbaut: nichts wird rückabgewickelt, nur ein Vermerk im Protokoll.
 7. **Kosten über dem Eigentümer-Limit:** Abschnitt 3.8.
-8. **Reparatur dringend und Handwerker nicht erreichbar:** kein Standardweg (Abschnitt 5.2).
+8. **Reparatur dringend, kein Ausweich, nicht rechtzeitig reparierbar** (Handwerker nicht erreichbar oder `reparatur_fruehestens` nach heute): Weg „Storno-Angebot“, Abschnitt 6.3. Das ist ein Standardweg.
 9. **Besuch während des Aufenthalts** wird dem Gast angekündigt. Verweigert der Gast den Zutritt (`zutritt = nein`), wartet der Auftrag und die Objektbetreuung bekommt einen Blocker (HOW_WE_WORK §7.4).
+
+### 6.2 Der Gast behebt es selbst
+
+1. **„Geht wieder“ vom Gast zählt nur, wenn der Defekt allein vom Gast kam.** Hat ein Handwerker, ein Scan oder die Objektbetreuung den Defekt bestätigt, übernimmt deren Meldung den Stand. Die Entwarnung des Gastes bleibt dann ohne Wirkung, und der Handwerker bekommt eine Frage: „Gast meldet, es geht wieder. Absagen oder trotzdem kommen?“
+2. **Sicherheitsrelevante Defekte entwarnt nie der Gast:** Gasgeruch, Strom, Wasserschaden, Schimmel, Störung der Therme nach einem Fehlercode. Das Muster dazu steht in S01: Ein Reset half kurz, dann kam der Fehler zurück. Die Meldung des Gastes wird festgehalten (`gast_meldet_behoben`), der Handwerker bleibt.
+3. **Absage kostet die Anfahrt.** Ist der Handwerker schon unterwegs, wird der Auftrag abgesagt, das Obligo storniert und die Anfahrt als echte Ausgabe gebucht. Das ist eine Buchung, kein Blocker.
+4. **Nachsorge als Folgeaufgaben** an der Wohnung: nach vier Stunden beim Gast nachfragen, und ein Hinweis für die nächste Reinigung, die Stelle zu prüfen (wie die Regel zum Ersatzschlüssel in HOW_WE_WORK §6.3). Meldet der Gast den Defekt erneut, beginnt Runde 2.
+
+### 6.3 Haus voll: Storno-Angebot als Standardweg
+
+Kein Ausweich in der Stadt und die Reparatur ist nicht rechtzeitig möglich: Der Gast bekommt das Angebot, die Restnächte kostenlos zu stornieren (HOW_WE_WORK §10 und §6.4). Hotel oder Teilerstattung bleiben Möglichkeiten aus dem Katalog (Abschnitt 5.2). Die dringende Reparatur und eine Überbrückung laufen parallel weiter.
+
+| Antwort des Gastes | Was passiert |
+|---|---|
+| **noch keine** | Angebot mit 30 Minuten Frist, danach Ticket „Gast anrufen“. Schweigen ist kein Ja. |
+| **nimmt an** | Die Kette: Reservierung verkürzen · Abreise-Reinigung vorziehen · Restnächte erstatten (Freigabe: Geld an Gast; Betrag = Restnächte mal Nachtpreis aus den Daten) · Wohnung sperren, bis repariert · Reparatur-Dringlichkeit richtet sich nach der nächsten Anreise · Buchungskette prüfen: ist die nächste Anreise gefährdet, eigener Vorgang für diesen Gast (Abschnitt 4.3) |
+| **lehnt ab** | Gast bleibt: dringende Reparatur plus Überbrückung. |
+
+- **Rücknahme:** Taucht vor der Zustimmung ein Ausweich oder ein früherer Technikertermin auf, wechselt der Weg, und das Storno-Angebot fällt über den Abgleich weg. Der Gast bekommt den neuen Stand.
+- **Arbio storniert nie von sich aus.** Wegen der Plattform-Strafen innerhalb von 48 Stunden vor der Anreise wird nur verkürzt oder storniert, wenn der Gast zugestimmt hat (`storno_zustimmung = ja`).
+- **Später:** der Teil-Ausweich (für zwei von drei Nächten frei): diesen anbieten und den Rest stornieren.
+
+### 6.4 Folgeaufgaben brauchen einen Besitzer
+
+Was nach dem Abschluss eines Gastfalls offen bleibt, wird eine Folgeaufgabe an der **Wohnung**: Abteilung, Text, Fälligkeit, Herkunft. Sie hat nichts mit dem Gast zu tun und bleibt sichtbar, bis jemand sie erledigt (`zeige wohnung`).
+
+- Nach einer Selbstreparatur: nachfragen und bei der nächsten Reinigung prüfen (6.2).
+- Nach Runde 2 oder mehr: „Ursache klären“ bei der Objektbetreuung. Ein Schaden, der dreimal als Symptom bezahlt wurde, braucht ein eigenes Ticket für die Ursache (Muster S03).
+- Frühere Meldungen in derselben Wohnung stehen im Kopf jedes neuen Vorgangs („2 frühere Meldungen“). So wird aus der billigsten Erklärung nicht die falsche Diagnose (Muster S11).
+- Später: Folgeaufgaben aus Arbeiten ohne Gastfall (Wissenseintrag nach einem Gerätetausch aktualisieren, monatlicher Türcode, ein gelesenes, aber liegen gebliebenes Angebot; Muster S09, S05, S01).
 
 ## 7. Außenwelt: Kalender, Finanzbuch, Lager, Posteingänge
 
@@ -352,9 +430,9 @@ Läuft auf den echten Daten, ohne eine Buchung zu ändern. Die Uhr steht auf Don
 
 | Akt | Signal | Was die Pipeline zeigt |
 |---|---|---|
-| 1 | 09:00 Gast: Dusche kaputt | Vorgang V1. Gast „hoch“. Ausweich Wohnung S06. Hold, Angebot, Handwerker-Auftrag mit Obligo. Reparatur „mittel“, weil die Antwort fehlt. |
+| 1 | 09:00 Gast: Dusche kaputt | Vorgang V1. Gast „hoch“. Weg „Umzug“ mit Kostenkarte. Ausweich Wohnung S06. Hold, Angebot, Handwerker-Auftrag mit Obligo. Reparatur „mittel“, weil die Antwort fehlt. |
 | 1 | 09:10 Gast stimmt zu | Reparatur „niedrig“. Bezugscheck bei der Reinigung, Umbuchung wartet. Frist des Handwerkers rückt nach hinten. |
-| 2 | 09:40 Scan der Reinigungskraft in Wohnung S06: Schaden | Eigener Vorgang V2. V1 rechnet neu: kein Ausweich mehr, Reparatur „dringend“ mit Begründung. Umbuchung und Bezugscheck zurück, Hold aufgehoben, Handwerker sofort, neue Nachricht an den Gast. |
+| 2 | 09:40 Scan der Reinigungskraft in Wohnung S06: Schaden | Eigener Vorgang V2. V1 rechnet neu: kein Ausweich mehr, der Weg wechselt auf „Reparatur jetzt“, Reparatur „dringend“ mit Begründung. Umbuchung und Bezugscheck zurück, Hold aufgehoben, Handwerker sofort, neue Nachricht an den Gast. |
 | 3 | 10:20 Handwerker braucht eine Mischbatterie | Anfrage ans Lager, 20 Minuten Frist. |
 | 3 | 10:40 Frist läuft ab | Teilkauf und Ausgabe. |
 | 3 | 10:55 Handwerker: gekauft · 11:05 Lager: „liegt seit gestern hier“ | Die Kette aus Abschnitt 7. |
@@ -377,14 +455,14 @@ Dieses Szenario fährt ohne Stufe 2 (`"stufe2": false`), damit die Geschichte ni
 ## 10. Aufzeichnen und Abspielen
 
 - Jeder Gemini-Aufruf wird gespeichert. Der Schlüssel entsteht aus Prompt-Version, Art des Aufrufs und den wenigen Eingaben, die den Inhalt bestimmen (bei Stufe 0: Text, Rolle, Kennung der Datenwelt). Der wechselnde Rest des Kontexts gehört nicht zum Schlüssel.
-- **Tests und Szenarien spielen nur ab.** Fehlt eine Aufzeichnung, schlägt der Test fehl, statt Geld auszugeben.
+- **Tests spielen nur ab**, damit sie ohne Netz und nach Ablauf des Schlüssels laufen. Fehlt eine Aufzeichnung, schlägt der Test fehl.
 - **Die Live-Konsole** spielt ab, wenn es eine Aufzeichnung gibt, und ruft sonst live auf und speichert.
-- Aufnehmen passiert einmal, mit Jonas' Erlaubnis.
+- Gemini darf beim Bauen frei aufgerufen werden (Entscheidung Jonas). Aufgenommen wird, damit jedes Szenario auf der Bühne auch ohne Netz läuft.
 - Der Schlüssel `GEMINI_API_KEY` steht nur in `.env`. Modell und Ausweichmodell stehen in `.env` und werden vor dem Bau mit einem einzigen billigen Aufruf geprüft. Der Schlüssel läuft nach dem Pitch ab.
 
 ## 11. Öffentliches Repo, privates Datenpaket
 
-Das Repo ist öffentlich. Das Datenpaket ist privat. Daraus folgen feste Regeln:
+Das Team-Repo `bbh-2026` ist öffentlich. Das Datenpaket ist privat. Alle Pfade unten gelten ab `backend/`. Daraus folgen feste Regeln:
 
 | Was | Wo | Im Repo? |
 |---|---|---|
@@ -399,9 +477,10 @@ Das Repo ist öffentlich. Das Datenpaket ist privat. Daraus folgen feste Regeln:
 - **Tests laufen auf der Miniwelt** und brauchen das Paket nicht. Die Miniwelt bildet die Lage der Demo nach. Wenige Tests prüfen dasselbe auf dem Paket und werden übersprungen, wenn es fehlt.
 - **Szenario-Dateien nennen keine Paket-Inhalte.** Sie verweisen auf Wohnungen und Reservierungen über die Situationsnummer (`"S14"`). Die Miniwelt hat dieselben Nummern. Dieselbe Datei läuft so auf beiden Welten. Texte in Szenarien sind selbst geschrieben. Ereignisse aus dem Paket werden nur über Nummer und Position angesprochen, nie mit ihrem Text.
 - **Im Code stehen nur Feldnamen und Team-Kennungen des Schemas**, keine Inhalte.
-- **Ein Test bewacht das Repo:** Ist das Paket da, sucht er in allen von Git verfolgten Dateien nach Gastnamen, Wohnungsnamen, Nachrichtentexten und Codes aus dem Paket. Erwartet: null Treffer.
-- Der Ordner `docs/superpowers/reviews/` enthält Paket-Details und ist von Git ausgeschlossen.
-- **Offen vor der Abgabe:** Die bisherige Git-Geschichte enthält Fassung 2 mit Namen aus dem Paket. Vor dem Veröffentlichen muss die Geschichte neu aufgesetzt werden (Abschnitt 16).
+- **Ein Test bewacht das Repo:** Ist das Paket da, sucht er in allen von Git verfolgten Dateien unter `backend/` nach Gastnamen, Wohnungsnamen, Nachrichtentexten und Codes aus dem Paket. Erwartet: null Treffer.
+- Das Review mit Paket-Details zieht nicht mit um.
+- Ins Team-Repo kommen nur die aktuellen Dateien, nicht die Git-Geschichte des alten Ordners (dort steht Fassung 2 mit Namen aus dem Paket).
+- Es gibt im Paket keine Lagerliste (HOW_WE_WORK §5). Lager und Preise bleiben erfundene Beispieldaten und sind so markiert.
 
 ## 12. Bedienung
 
@@ -418,13 +497,14 @@ Das Repo ist öffentlich. Das Datenpaket ist privat. Daraus folgen feste Regeln:
 | `scan <Datei> <Wohnung>` / `transkript <Datei>` | Datei-Lader für die Teamkollegen |
 | `baum [V<n>]` | Baumansicht eines Vorgangs mit Markierung der Änderungen seit der letzten Ansicht |
 | `zeige <Abteilung>` / `zeige finanzen` / `zeige lager` / `zeige gast <Reservierung>` | Sicht einer Perspektive |
+| `zeige wohnung <Wohnung>` | Vorgänge, Buchungskette und Folgeaufgaben einer Wohnung |
 | `uhr +20m` / `uhr 10:40` | Zeit vorspulen; Fristen und Beruhigungszeiten laufen |
 | `szenario <name>` | Szenario einspielen |
 | `protokoll [V<n>]` | Protokoll mit Grund je Zeile |
 
 `python -m pipeline szenario <name> [--welt mini|paket] [--schritt]` spielt ein Szenario ab und zeigt nach jedem Schritt die Baumansicht.
 
-Die Baumansicht ist die Bühne des Pitches: ein Vorgang, darunter die Tickets als Baum, je Zeile Status, Frist und Betrag. Geänderte Zeilen tragen ein Zeichen: `+` neu, `~` geändert, `-` zurückgezogen, `✓` erledigt.
+Die Baumansicht ist die Bühne des Pitches: ein Vorgang, im Kopf Dringlichkeit, Weg mit Entscheider und Kosten und die Buchungskette, darunter die Tickets als Baum, je Zeile Status, Frist und Betrag. Geänderte Zeilen tragen ein Zeichen: `+` neu, `~` geändert, `-` zurückgezogen, `✓` erledigt.
 
 Eine HTTP-Schnittstelle kommt später. Sie ruft dann nur `einliefern`, `erledigt`, `freigeben` und die Sichten auf.
 
@@ -440,6 +520,12 @@ Eine HTTP-Schnittstelle kommt später. Sie ruft dann nur `einliefern`, `erledigt
 | **scan_nacharbeit** | Scan „nacharbeiten“, fehlende Handtücher; später Scan „bereit“ | Ticket Reinigung, dann erledigt. |
 | **baby_nachts** | wie Akt 1, Meldung 23:10, Gast schreibt, dass ein Umzug mit Baby nachts nicht geht | Stufe 2 läuft. Geprüft werden nur die festen Regeln: nie niedriger als Stufe 1, jeder Grund mit gültigem Zitat. |
 | **notfall_eigentuemer** (nach S01) | Heizung aus, kein Ausweich, Kosten über Limit, Abwesenheitsnotiz | Kein Warten auf den Eigentümer: Freigabe bei der Leitung, Ticket „nachträglich informieren“. |
+| **externe_ursache** (nach S09) | Gast meldet Internet weg; Auftrag geht raus; dann Meldung „Störung beim Anbieter bis 13 Uhr“ | Weg wechselt auf „extern“. Auftrag und Obligo zurück. Gast erfährt die Dauer. |
+| **selbst_repariert** | (a) Gast meldet Therme gestört, dann „Reset hat geholfen“. (b) Gast meldet Fernseher kaputt, Handwerker ist unterwegs, Gast: „geht wieder“. | (a) Keine Entwarnung, Handwerker bleibt. (b) Absage, Obligo storniert, Anfahrt als Ausgabe, zwei Folgeaufgaben an der Wohnung. |
+| **haus_voll_storno** | Dusche kaputt, nichts frei; der Handwerker meldet, dass das Teil erst kurz vor der nächsten Anreise kommt; Gast nimmt das Storno-Angebot an | Storno-Kette vollständig, Erstattung wartet auf Freigabe, Wohnung gesperrt, eigener Vorgang für den nächsten Gast. |
+| **weg_wechsel** (nach S11) | Dusche kaputt, Umzug angeboten; Gast: „Habe mir selbst ein Hotel gebucht.“ | Weg „Umzug“ → „entschädigen“. Hold und Angebot zurück, Auslage bei Guest Experience zur Freigabe. |
+
+Alle Szenarien dieser Tabelle werden gebaut. `dusche` zuerst (Faden bis zur Vorführung), `externe_ursache` läuft schon mit dem Faden, die übrigen danach.
 
 Dazu Bausteintests ohne Gemini für jede Regel aus den Abschnitten 3 bis 7.
 
@@ -463,9 +549,25 @@ Dazu Bausteintests ohne Gemini für jede Regel aus den Abschnitten 3 bis 7.
 - Zweiter Technikertermin in derselben Runde.
 - Echte Anbindungen an Arbio-Systeme.
 
+**Beschrieben, aber bewusst nicht gebaut** (Fälle aus dem Team, für die Zeit nach dem Pitch):
+
+| Fall | Muster | Wo es andocken würde |
+|---|---|---|
+| Eine Tour statt vier Tickets in derselben Anlage | S01–S04 | Wegwahl, Frage 3 |
+| Kaufen hat ein Zeitfenster (sonntags zu) | S01 | Frist am Kauf-Ticket |
+| Dieselbe Lücke doppelt gebraucht | S08 | Buchungskette, Karte der Zentralen Planung |
+| Welche von zwei Buchungen zieht um; 48-Stunden-Strafe; automatische Check-in-Nachricht für die falsche Wohnung | S08 | Workflow Doppelbuchung |
+| Gast vor der Anreise umziehen, mit Zustimmung und Frist | S07 mit S14 | Vorgang „Anreise gefährdet“ |
+| Nicht abbuchen statt erstatten (Zahlung noch offen) | S13 | Aktion der Finanzen im Storno-Weg |
+| Offene Beträge prüfen, bevor eine Verlängerung zugesagt wird | S07 | eigener Workflow |
+| Ein „Ja“ im Chat erzeugt Folgetickets (Reinigungszeit, Zusatzgebühr) | S05 | Stufe 0, Zusagen |
+| Wer zahlt: Eigentümer lehnt Umzugskosten ab; Kaution null | S03, S10 | Kostenkarte |
+| Teil-Ausweich plus Storno der Restnächte | – | Abschnitt 6.3 |
+| Folgeaufgaben ohne Gastfall | S09, S05, S01 | Abschnitt 6.4 |
+
 ## 16. Offene Punkte
 
-1. **Git-Geschichte vor der Abgabe neu aufsetzen** (Fassung 2 und die Mindmap prüfen).
+1. Umzug ins Team-Repo: nur aktuelle Dateien, ohne die alte Git-Geschichte und ohne das Review.
 2. Voice-Format mit Teammitglied 1 festlegen; bis dahin gilt das Format aus 3.1.
 3. Scan: Wohnung und Zeitpunkt kommen beim Laden dazu.
-4. Mit den Mentoren bestätigen: Sperrt ein Hold die Kanäle? Wer gibt am Wochenende Reparaturgeld frei? Stimmen die vier Stufen und die 30 Minuten Antwortfrist?
+4. Mit den Mentoren bestätigen: Sperrt ein Hold die Kanäle? Wer gibt am Wochenende Reparaturgeld frei? Stimmen die vier Stufen und die 30 Minuten Antwortfrist? Wer entscheidet über den Weg, wenn ein Umzug anderswo Umsatz kostet? Was kostet die Absage eines Handwerkers, der schon unterwegs ist?

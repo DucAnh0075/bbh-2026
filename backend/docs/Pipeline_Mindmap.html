@@ -136,9 +136,9 @@ button { font-family: inherit; }
     { id: 'zuordnen', typ: 'schritt', x: S, y: 0, nr: 'Schritt 2', titel: 'Zuordnen', kurz: 'Zu welchem Vorgang?', text: 'Welche Wohnung, welcher Gast, gibt es schon einen Vorgang dazu? Gleiche Probleme im selben Haus werden ein Vorgang.' },
     { id: 'vorgang', typ: 'gross', x: 2 * S, y: 0, nr: 'Herzstück', titel: 'Der Vorgang', kurz: 'Ein Problem, genau einmal. Mit Tagebuch.', text: 'Im Hintergrund gibt es pro Problem genau einen Vorgang. Jede Meldung kommt in sein Tagebuch, nichts wird überschrieben. Daraus wird der aktuelle Stand berechnet.' },
     { id: 'prio', typ: 'schritt', x: 3 * S, y: 0, nr: 'Schritt 3', titel: 'Priorität', kurz: 'Aus der Lage gerechnet', text: 'Nicht geschätzt, sondern gerechnet: Ist eine Grundfunktion kaputt und kann der Gast nirgends hin? Dann brennt es. Gibt es eine freie, gleichwertige Wohnung und der Gast ist einverstanden, kann die Reparatur warten.' },
-    { id: 'workflow', typ: 'schritt', x: 4 * S, y: 0, nr: 'Schritt 4', titel: 'Wer muss was tun?', kurz: 'Arbios Regeln → Soll', text: 'Feste Regeln aus Arbios „How we work“ sagen, welche Abteilung jetzt was schuldet. Das ist das Soll.' },
-    { id: 'abgleich', typ: 'schritt', x: 5 * S, y: 0, nr: 'Schritt 5', titel: 'Abgleich', kurz: 'Soll gegen Ist', text: 'Was fehlt, wird angelegt. Was zu viel ist, wird zurückgezogen, mit Gegenbuchung. Nur der Unterschied passiert. So ist Zurückrollen kein Sonderfall.' },
-    { id: 'freigabe', typ: 'schritt', x: 6 * S, y: 0, nr: 'Schritt 6', titel: 'Freigabe', kurz: 'Nur bei Geld', text: 'Fast alles läuft automatisch. Ein Mensch klickt nur, wenn Geld über einer Schwelle fließt oder ein Gast Geld bekommt. Die Freigabe geht an jemanden, der gerade erreichbar ist, im Notfall an die Leitung.' },
+    { id: 'workflow', typ: 'schritt', x: 4 * S, y: 0, nr: 'Schritt 5', titel: 'Wer muss was tun?', kurz: 'Aus dem Weg folgen die Tickets', text: 'Aus dem gewählten Weg leiten feste Regeln aus Arbios „How we work“ ab, welche Abteilung jetzt was schuldet. Das ist das Soll. Ändert sich der Weg, ändert sich das Soll.' },
+    { id: 'abgleich', typ: 'schritt', x: 5 * S, y: 0, nr: 'Schritt 6', titel: 'Abgleich', kurz: 'Soll gegen Ist', text: 'Was fehlt, wird angelegt. Was zu viel ist, wird zurückgezogen, mit Gegenbuchung. Nur der Unterschied passiert. So ist Zurückrollen kein Sonderfall.' },
+    { id: 'freigabe', typ: 'schritt', x: 6 * S, y: 0, nr: 'Schritt 7', titel: 'Freigabe', kurz: 'Nur bei Geld', text: 'Fast alles läuft automatisch. Ein Mensch klickt nur, wenn Geld über einer Schwelle fließt oder ein Gast Geld bekommt. Die Freigabe geht an jemanden, der gerade erreichbar ist, im Notfall an die Leitung.' },
     { id: 'tickets', typ: 'gross', x: 7 * S + 30, y: 0, nr: 'Ergebnis', titel: 'Abteilungstickets', kurz: 'Jede Abteilung ihr eigenes Ticket', text: 'Jede Abteilung bekommt ihr eigenes Ticket mit eigenen Feldern und eigenem Status. Alle hängen am selben Vorgang. Ändert sich der Vorgang, ändern sich alle Tickets mit.' },
 
     // Abteilungen
@@ -171,15 +171,25 @@ button { font-family: inherit; }
     { id: 'ki3', typ: 'ki', x: 4 * S, y: -170, nr: 'Gemini', titel: 'Plan B vorschlagen', kurz: 'nur aus festem Katalog', text: 'Passt kein Standardweg, schlägt Gemini erlaubte Aktionen vor: Heizlüfter bringen, Techniker mit Zuschlag, Hotel. Unbekanntes wird ignoriert.' },
   ];
 
+  // Ab Spalte 4 rückt alles eine Spalte nach rechts: dort sitzt jetzt „Weg wählen“.
+  K.forEach(n => { if (n.x >= 4 * S - 1) n.x += S; });
+  K.push(
+    { id: 'weg', typ: 'schritt', x: 4 * S, y: 0, nr: 'Schritt 4', titel: 'Weg wählen', kurz: 'Erst der Weg, dann die Tickets', text: 'Bevor ein Ticket rausgeht, wird der Weg gewählt: jetzt reparieren, später reparieren mit Ausweichlösung, umziehen, Storno anbieten, entschädigen, oder: gar nicht unser Problem. Die Tickets folgen aus dem Weg. Wechselt der Weg, werden die alten Tickets zurückgezogen.', beispiel: 'Gast bucht sich selbst ein Hotel: Der Weg wechselt von „Umzug“ auf „Erstatten“. Ersatzwohnung und Umzugs-Tickets werden zurückgezogen, ein Erstattungs-Ticket entsteht.' },
+    { id: 'w1', typ: 'detail', x: 4 * S, y: 170, titel: 'Ist es unser Problem?', kurz: 'oder Hausverwaltung, Anbieter, Eigentümer', text: 'Erklärt eine Störungsmeldung des Internetanbieters oder eine Wartungsmail der Hausverwaltung das Problem, schickt Arbio keinen eigenen Handwerker. Der Gast erfährt, wie lange es dauert.' },
+    { id: 'w2', typ: 'detail', x: 4 * S, y: 250, titel: 'Muss es jetzt sein?', kurz: 'oder in die Lücke zwischen zwei Buchungen', text: 'Reicht eine Ausweichlösung (Waschsalon, Heizlüfter, andere Wohnung), kommt die Reparatur in die nächste Lücke. Die Buchungskette zeigt, wann der nächste Gast kommt. Ist dessen Anreise gefährdet, bekommt er einen eigenen Vorgang.' },
+    { id: 'w3', typ: 'detail', x: 4 * S, y: 330, titel: 'Wer ist am günstigsten?', kurz: 'und was kostet jeder Weg?', text: 'Wer kann es lösen und ist sowieso vor Ort, z. B. die Reinigung statt eines Installateurs? Jeder Weg hat eine Kostenkarte und einen Entscheider. Ein Mensch kann den Weg übersteuern.' }
+  );
+
   const KANTEN = [
     ...['gast','voice','scan','kalender','klick','waechter'].map(q => [q, 'eingang', 'baum']),
-    ['eingang','zuordnen','fluss'], ['zuordnen','vorgang','fluss'], ['vorgang','prio','fluss'], ['prio','workflow','fluss'],
+    ['eingang','zuordnen','fluss'], ['zuordnen','vorgang','fluss'], ['vorgang','prio','fluss'], ['prio','weg','fluss'], ['weg','workflow','fluss'],
     ['workflow','abgleich','fluss'], ['abgleich','freigabe','fluss'], ['freigabe','tickets','fluss'],
     ...['hw','fin','lager','reinigung','gaeste','planung'].map(a => ['tickets', a, 'baum']),
     ['hw','teil','baum'], ['teil','fibu','baum'],
     ['zuordnen','z1','baum'], ['z1','z2','baum'], ['z2','z3','baum'],
     ['vorgang','v1','baum'], ['v1','v2','baum'], ['v2','v3','baum'],
     ['prio','p1','baum'], ['p1','p2','baum'], ['p2','p3','baum'],
+    ['weg','w1','baum'], ['w1','w2','baum'], ['w2','w3','baum'],
     ['abgleich','a1','baum'], ['a1','a2','baum'], ['a2','a3','baum'],
     ['ki0','zuordnen','ki'], ['ki2','prio','ki'], ['ki3','workflow','ki'],
     ['tickets','klick','zurueck', 'meldet nach oben → läuft wieder durch'],
@@ -187,17 +197,18 @@ button { font-family: inherit; }
 
   const ZONEN = [
     { x: -330, y: -330, text: 'Eingänge', ab: 0 },
-    { x: 7 * S + 440, y: -330, text: 'Abteilungen', ab: 1 },
-    { x: 3 * S, y: -110, text: 'Die Pipeline', ab: 2 },
-    { x: 3 * S, y: -260, text: 'Wo Gemini hilft', ab: 6 },
+    { x: 8 * S + 440, y: -330, text: 'Abteilungen', ab: 1 },
+    { x: 3.5 * S, y: -110, text: 'Die Pipeline', ab: 2 },
+    { x: 3.5 * S, y: -260, text: 'Wo Gemini hilft', ab: 7 },
   ];
 
   const KAPITEL = [
     { titel: 'Das Problem', text: 'Bei Arbio kommt jedes Gastproblem über viele Wege rein: Chat, Anruf, Putzkraft, Kalender. Heute sortiert das eine Person von Hand.', neu: ['gast','voice','scan','kalender','klick','waechter'] },
     { titel: 'Die Idee', text: 'Alles geht durch eine Tür. Pro Problem gibt es im Hintergrund genau einen Vorgang. Jede Abteilung bekommt daraus ihr eigenes Ticket.', neu: ['eingang','vorgang','tickets','hw','fin','lager','reinigung','gaeste','planung'] },
-    { titel: 'Die Pipeline', text: 'Dazwischen liegen feste Schritte: zuordnen, Priorität rechnen, festlegen wer was tun muss, Soll gegen Ist abgleichen, nur bei Geld freigeben.', neu: ['zuordnen','prio','workflow','abgleich','freigabe'] },
+    { titel: 'Die Pipeline', text: 'Dazwischen liegen feste Schritte: zuordnen, Priorität rechnen, den Weg wählen, festlegen wer was tun muss, Soll gegen Ist abgleichen, nur bei Geld freigeben.', neu: ['zuordnen','prio','weg','workflow','abgleich','freigabe'] },
     { titel: 'Zuordnen und der Vorgang', text: 'Gleiche Probleme im selben Haus werden ein Vorgang. Im Vorgang wird nichts überschrieben, alles kommt ins Tagebuch.', neu: ['z1','z2','z3','v1','v2','v3'] },
     { titel: 'Priorität aus der Lage', text: 'Eine kaputte Dusche ist halb so wild, wenn eine gleichwertige Wohnung frei ist und der Gast ja sagt. Ist alles belegt oder schweigt der Gast, bleibt es dringend.', neu: ['p1','p2','p3'] },
+    { titel: 'Erst den Weg wählen', text: 'Vier Fragen, bevor ein Ticket rausgeht: Ist es unser Problem? Muss es jetzt sein? Wer ist am günstigsten? Was kostet jeder Weg und wer entscheidet? Die Tickets folgen aus dem Weg.', neu: ['w1','w2','w3'] },
     { titel: 'Zurückrollen ohne Chaos', text: 'Ändert sich die Lage, wird nur der Unterschied ausgeführt. Was überflüssig ist, wird von unten nach oben zurückgezogen und gegengebucht.', neu: ['a1','a2','a3','teil','fibu'] },
     { titel: 'Wo Gemini hilft', text: 'Die KI liest Freitext, prüft Besonderheiten und schlägt Plan B vor. Entscheiden tun feste Regeln. Die KI darf vorsichtiger machen, nie leichtsinniger.', neu: ['ki0','ki2','ki3'] },
     { titel: 'Der Kreis schließt sich', text: 'Was eine Abteilung herausfindet, meldet sie nach oben. Das läuft wieder durch dieselbe Pipeline, und alle Tickets passen sich an.', neu: [], kanten: ['tickets>klick'] },
@@ -209,10 +220,12 @@ button { font-family: inherit; }
     ['zuordnen', 'Zuordnen', 'Wohnung A, Gast bekannt, neuer Vorgang.'],
     ['vorgang', 'Tagebuch', 'Kein Warmwasser. Quelle: Gast.'],
     ['p2', 'Priorität', 'Dusche ist Grundfunktion. Wohnung B im selben Haus ist frei → wird reserviert, Umzug angeboten.'],
+    ['weg', 'Weg wählen', 'Weg: Umzug anbieten, Reparatur später. Kostenkarte: zwei Reinigungen statt Eil-Handwerker.'],
     ['planung', 'Tickets', 'Zentrale Planung reserviert Wohnung B, Gästekommunikation bietet den Umzug an.'],
     ['gast', 'Gast sagt ja', 'Der Gast ist einverstanden. Erst jetzt darf die Reparatur warten. Die Reinigung bekommt einen Bezugscheck für Wohnung B.'],
     ['scan', 'Die Lage kippt', 'Beim Bezugscheck scannt die Putzkraft Wohnung B: Schaden gefunden. Der Ausweich fällt weg.'],
     ['prio', 'Neu gerechnet', 'Kein Ausweich mehr → höchste Priorität, mit Begründung.'],
+    ['weg', 'Weg wechselt', 'Neuer Weg: Reparatur jetzt. Alles vom alten Weg wird zurückgezogen.'],
     ['abgleich', 'Abgleich', 'Reservierung und Umzugsangebot werden zurückgezogen, der Gast bekommt eine Korrektur. Der Handwerker kommt heute.'],
     ['teil', 'Handwerker kauft', 'Der Handwerker kauft eine Mischbatterie → Sub-Ticket mit Buchung bei Finanzen.'],
     ['lager', 'Lager meldet', '„Die Mischbatterie lag die ganze Zeit im Lager.“'],
@@ -222,7 +235,7 @@ button { font-family: inherit; }
 
   const byId = {}; K.forEach(n => byId[n.id] = n);
   const welt = document.getElementById('welt'), buehne = document.getElementById('buehne'), kG = document.getElementById('kantenGruppe');
-  const OFF = 5000, SPEICHER = 'arbio-mindmap2-pos';
+  const OFF = 5000, SPEICHER = 'arbio-mindmap3-pos';
   try { const s = JSON.parse(localStorage.getItem(SPEICHER) || 'null'); if (s) Object.keys(s).forEach(id => { if (byId[id]) { byId[id].x = s[id][0]; byId[id].y = s[id][1]; } }); } catch (e) {}
 
   K.forEach(n => {

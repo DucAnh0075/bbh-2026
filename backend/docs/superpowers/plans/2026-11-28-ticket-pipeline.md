@@ -2,30 +2,31 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task: one fresh agent per task, a review between tasks. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Eine Python-Pipeline, die jedes Signal einem Vorgang zuordnet, im Tagebuch festhält, die Dringlichkeit aus der Lage rechnet, daraus Abteilungstickets mit Sub-Tickets ableitet, per Soll/Ist-Abgleich verteilt oder mit Gegenbuchung zurückzieht und das als Baumansicht im Terminal zeigt.
+**Goal:** Eine Python-Pipeline, die jedes Signal einem Vorgang zuordnet, im Tagebuch festhält, die Dringlichkeit aus der Lage rechnet, den Weg wählt (reparieren, überbrücken, umziehen, entschädigen), daraus Abteilungstickets mit Sub-Tickets ableitet, per Soll/Ist-Abgleich verteilt oder mit Gegenbuchung zurückzieht und das als Baumansicht im Terminal zeigt.
 
 **Architecture:**
 - Die einzige Tür ist `Pipeline.einliefern(signal)`. Signale laufen nacheinander, ohne Threads.
-- Feste Regeln machen fast alles: Zuordnen, Tagebuch → Stand, Dringlichkeit mit Ausweich-Prüfung, Workflow (Stand → Soll), Abgleich, Freigabe, Fristen.
+- Feste Regeln machen fast alles: Zuordnen, Tagebuch → Stand, Dringlichkeit mit Ausweich-Prüfung, **Wegwahl**, Workflow (Weg + Stand → Soll), Abgleich, Freigabe, Fristen.
 - Gemini übersetzt nur Freitext (Stufe 0) und beurteilt Abweichungen (Stufe 2). Alles wird aufgezeichnet; Tests spielen nur ab.
-- **Erst ein dünner Faden von vorn bis hinten** (Tasks 1–15: Szenario „Dusche in drei Akten“ in der Konsole, ohne Modell). Danach wird verbreitert (Tasks 16–21).
+- **Erst ein dünner Faden von vorn bis hinten** (Tasks 0–15: Szenario „Dusche in drei Akten“ in der Konsole, ohne Modell). Danach wird verbreitert (Tasks 16–21).
 
 **Tech Stack:** Python 3.12 (über `uv`), `pytest`, `python-dotenv`, `google-genai` (erst ab Task 5 bzw. 16). Kein pydantic, kein FastAPI.
 
-**Spec:** `docs/superpowers/specs/2026-11-28-ticket-pipeline-design.md` (Fassung 3). Jede Aufgabe nennt die Abschnitte, die sie umsetzt. Vor jeder Aufgabe den genannten Abschnitt lesen.
+**Spec:** `docs/superpowers/specs/2026-11-28-ticket-pipeline-design.md` (Fassung 3.1), nach Task 0 unter `backend/docs/superpowers/specs/`. Jede Aufgabe nennt die Abschnitte, die sie umsetzt. Vor jeder Aufgabe den genannten Abschnitt lesen.
 
 ## Reihenfolge und parallele Gruppen
 
 | Schritt | Tasks | Parallel? |
 |---|---|---|
+| 0 | Task 0 Umzug ins Team-Repo | allein |
 | 1 | Task 1 Gerüst | allein |
 | Gruppe A | Task 2 Welt · Task 3 Tagebuch · Task 4 Bücher · Task 5 Gemini-Probe | parallel |
 | Gruppe B | Task 6 Dringlichkeit · Task 7 Zuständigkeit · Task 8 Außenwelt | parallel |
-| Gruppe C | Task 9 Workflow Defekt · Task 10 Abgleich · Task 11 Lage und KI-Kontext · Task 12 Eingang | parallel |
+| Gruppe C | Task 9 Workflow Defekt · Task 9a Wegwahl, Buchungskette, Kostenkarte · Task 10 Abgleich · Task 11 Lage und KI-Kontext · Task 12 Eingang | parallel |
 | 2 | Task 13 Kern | allein |
 | Gruppe D | Task 14 Szenario „Dusche“ · Task 15 Baumansicht und Konsole | parallel |
 | **Halt** | **Jonas spielt die Dusche auf Miniwelt und Paket durch** | – |
-| Gruppe E | Task 16 Gemini · Task 17 Haus-Vorgang · Task 18 Nicht sauber | parallel |
+| Gruppe E | Task 16 Gemini · Task 17 Haus-Vorgang · Task 18 Nicht sauber · Task 18a Selbst repariert und Folgeaufgaben · Task 18b Storno-Kette, Weg-Wechsel, nächster Gast | parallel |
 | 3 | Task 19 Szenarien, Aufnahme, Repo-Wächter | allein |
 | 4 | Task 20 Sonderweg (optional) · Task 21 README | parallel |
 
@@ -33,7 +34,8 @@ Tasks einer Gruppe fassen keine gemeinsamen Dateien an. Jeder Task ändert nur d
 
 ## Global Constraints
 
-- **Ordner:** `/Users/jonaskalwa/AI Developing/Hackathons/Arbio Track/ticket-pipeline`. Paket `pipeline/`, Tests `tests/`, Szenarien `szenarien/`, erfundene Daten `beispieldaten/`, Aufzeichnungen der Miniwelt `aufzeichnungen/`.
+- **Ordner:** Team-Repo `https://github.com/DucAnh0075/bbh-2026`, lokal `/Users/jonaskalwa/AI Developing/Hackathons/Arbio Track/bbh-2026`. **Projektwurzel ist `bbh-2026/backend/`.** Alle Pfade in diesem Plan sind relativ dazu: Paket `pipeline/`, Tests `tests/`, Szenarien `szenarien/`, erfundene Daten `beispieldaten/`, Aufzeichnungen der Miniwelt `aufzeichnungen/`, Dokumente `docs/`. Alle Befehle laufen in `backend/`. Außerhalb von `backend/` wird nichts angefasst (`room-scan/` gehört dem Teamkollegen).
+- **Git:** Gearbeitet wird auf dem Branch `backend` des Team-Repos. Gepusht wird nur, wenn Jonas es sagt.
 - **Python:** 3.12 über `uv` (`~/.local/bin/uv`). Einrichten: `uv venv --python 3.12 && uv pip install -e ".[dev]"`. Tests: `.venv/bin/pytest -q`.
 - **Namen:** Bezeichner deutsch ohne Umlaute. Texte für Menschen deutsch mit Umlauten.
 - **Zeit:** alle `datetime` mit `ZoneInfo("Europe/Berlin")`. Demo-Tag ist Donnerstag, 03.12.2026.
@@ -41,10 +43,10 @@ Tasks einer Gruppe fassen keine gemeinsamen Dateien an. Jeder Task ändert nur d
   - Nichts aus dem privaten Datenpaket: keine Namen von Gästen, Wohnungen, Personen, Firmen, keine Nachrichtentexte, Codes, Adressen. Erlaubt sind Feldnamen des Schemas, Team-Kennungen und Situationsnummern (`S01`–`S14`).
   - Tests laufen auf der **Miniwelt** (`beispieldaten/miniwelt/`, erfunden). Tests, die das Paket brauchen, tragen `@pytest.mark.paket` und werden ohne `ARBIO_PACK_DIR` übersprungen. Sie schreiben erwartete Werte nie als Paket-Text hin, sondern holen Namen zur Laufzeit aus der Welt.
   - Läufe auf dem Paket schreiben Aufzeichnungen und Protokolle nur nach `ARBIO_PRIVAT_DIR` (außerhalb des Repos).
-  - `.env` wird nie committet. `docs/superpowers/reviews/` ist von Git ausgeschlossen.
+  - `.env` wird nie committet. Das Review aus dem alten Ordner zieht nicht mit um.
 - **`.env`:** `GEMINI_API_KEY`, `GEMINI_MODELL=gemini-4-neon`, `GEMINI_AUSWEICH=gemini-4-hydrogen`, `ARBIO_PACK_DIR`, `ARBIO_PRIVAT_DIR`, `FREIGABE_SCHWELLE_EUR=300`, `BERUHIGUNG_MIN=15`, `GEMINI_MODUS` (`abspielen` oder `aufnehmen`). Tests setzen `GEMINI_MODUS=abspielen`.
-- **Kein Test und kein Task ruft Gemini live auf**, außer Task 5 (ein Aufruf) und Task 19 Step 3 (Aufnahme). Beide nur, nachdem Jonas dem Koordinator zugestimmt hat.
-- **Protokollzeile:** `f"{zeit:%H:%M}  {art:<9} {text}"`. Erlaubte Arten genau: `EINGANG ZUORDNEN FAKT IGNORIERT WIDERSPR WIEDER PRIO LAGE NEU ZURÜCK GEGENZUG GEÄNDERT WARTET FREIGABE ERLEDIGT BLOCKER FRIST BUCHUNG LAGER NACHRICHT ABSCHLUSS VERKNÜPFT`.
+- **Gemini darf beim Bauen frei aufgerufen werden** (Entscheidung Jonas). **Tests rufen trotzdem nie live auf:** Sie spielen Aufzeichnungen ab, damit sie ohne Netz und nach Ablauf des Schlüssels laufen. Wer ein Szenario mit Freitext baut, nimmt es danach auf (`GEMINI_MODUS=aufnehmen`).
+- **Protokollzeile:** `f"{zeit:%H:%M}  {art:<9} {text}"`. Erlaubte Arten genau: `EINGANG ZUORDNEN FAKT IGNORIERT WIDERSPR WIEDER PRIO WEG LAGE FOLGE NEU ZURÜCK GEGENZUG GEÄNDERT WARTET FREIGABE ERLEDIGT BLOCKER FRIST BUCHUNG LAGER NACHRICHT ABSCHLUSS VERKNÜPFT`.
 - **Commits:** nach jedem grünen Task, Betreff `feat(<modul>): …`. Jede Nachricht endet mit der Co-Authored-By-Zeile, die die Sitzung des ausführenden Agenten vorgibt. Vor jedem Commit `git status` prüfen: nichts aus `ARBIO_PRIVAT_DIR`, kein `.env`.
 
 ### Gemeinsame Verträge (gelten für alle Tasks)
@@ -111,6 +113,7 @@ class Reservierung:
     gast_name: str; sprache: str
     erwachsene: int; kinder: int; babys: int; haustiere: int
     notizen: str; aktiv: bool          # aktiv = lifecycleState nicht in cancelled, expired, no_show
+    nachtpreis: float | None = None    # pricing.nightlyRate
 
 @dataclass(frozen=True)
 class SollTicket:
@@ -155,6 +158,33 @@ class Dringlichkeit:
     umzug_anbieten: bool
     geprueft: list[tuple[str, str]]    # (wohnung_id, grund)
 
+@dataclass(frozen=True)
+class Weg:
+    name: str                          # extern reparatur_spaeter umzug reparatur_jetzt storno entschaedigen
+    grund: str
+    entscheider: str                   # objektbetreuung zentrale_planung gaesteservice
+    wer: str                           # Abteilung, die den Defekt behebt: handwerker | reinigung
+    kosten: tuple[tuple[str, float], ...] = ()
+
+@dataclass(frozen=True)
+class Kette:
+    gast_bis: date | None
+    naechste_anreise: date | None
+    naechste_res: str | None
+    luecke_tage: int | None
+    reparatur_fruehestens: date | None
+    gefaehrdet: bool                   # Reparatur frühestens am Tag vor der nächsten Anreise oder später
+
+@dataclass
+class Folgeaufgabe:
+    id: str                            # "F1", "F2" …
+    wohnung_id: str
+    abteilung: str
+    text: str
+    faellig: datetime | None
+    aus_vorgang: int
+    status: str = "offen"              # offen | erledigt
+
 @dataclass
 class Vorgang:
     id: int
@@ -169,10 +199,14 @@ class Vorgang:
     tagebuch: list[TagebuchEintrag] = field(default_factory=list)
     stand: dict[tuple[str, str], str] = field(default_factory=dict)
     geltend: dict[tuple[str, str], TagebuchEintrag] = field(default_factory=dict)
+    seit: dict[tuple[str, str], datetime] = field(default_factory=dict)   # seit wann der jetzige Wert ununterbrochen gilt
     widersprueche: list[tuple[TagebuchEintrag, TagebuchEintrag]] = field(default_factory=list)  # (bleibt, abgelehnt)
     tickets: dict[str, AbteilungsTicket] = field(default_factory=dict)   # Schlüssel → Ticket
     dringlichkeit: Dringlichkeit | None = None
     stufe_seit: datetime | None = None
+    weg: Weg | None = None
+    karte: list[Weg] = field(default_factory=list)   # gewählter Weg zuerst, dann die anderen möglichen
+    kette: Kette | None = None
     ausweich_basis: set[str] = field(default_factory=set)
     ursache: int | None = None         # Haus-Vorgang, an dem dieser hängt
     verknuepft: list[int] = field(default_factory=list)
@@ -197,6 +231,8 @@ class Lagebeurteilung:
     sicherheit: str                    # hoch mittel niedrig
 ```
 
+Dazu in `modell.py`: `GEWERK: dict[str, str] = {"abfluss_verstopft": "reinigung"}` und `wer(symptom: str | None) -> str` (Abteilung aus `GEWERK`, sonst `"handwerker"`).
+
 **V2. Fakten** (Name → Standard-Bezug, wenn die Meldung keinen nennt):
 
 | Fakt | Werte | Standard-Bezug |
@@ -212,11 +248,21 @@ class Lagebeurteilung:
 | `kosten_eur`, `eigentuemer_limit_eur` | Zahl | `""` |
 | `eigentuemer_zustimmung`, `eigentuemer_erreichbar` | ja, nein | `""` |
 | `gebaeude_behoben`, `umfang_bestaetigt` | ja, nein | `""` |
+| `weg` | Name eines Wegs | `""` |
+| `ursache_extern` | hausverwaltung, anbieter, eigentuemer | `""` |
+| `dauer_bis` | Text, z. B. „13 Uhr“ | `""` |
+| `reparatur_fruehestens` | ISO-Datum | `""` |
+| `ueberbrueckung` | Text, z. B. „Waschsalon um die Ecke“ | `""` |
+| `handwerker_unterwegs` | ja | `""` |
+| `gast_meldet_behoben` | ja | erste Wohnung des Vorgangs |
+| `gast_selbsthilfe` | hotel, sonstiges | `dringlichkeit.reservierung_id` |
+| `auslage_eur` | Zahl | `""` |
+| `storno_zustimmung` | ja, nein | `dringlichkeit.reservierung_id` |
 | `frist_abgelaufen`, `erledigt` | ja | Ticket-Schlüssel |
 | `antwort` | Text | Ticket-Schlüssel |
 | `lage`, `lage_schluessel`, `sonderweg`, `gast_unbekannt` | Text | `""` |
 
-Symptome: `dusche_defekt kein_warmwasser keine_heizung kein_strom kein_wc kein_zugang kein_internet geraet_defekt schaden schimmel unsauber fehlt sonstiges`. Die ersten sechs sind Grundfunktionen.
+Symptome: `dusche_defekt kein_warmwasser keine_heizung kein_strom kein_wc kein_zugang therme_stoerung kein_internet geraet_defekt abfluss_verstopft gasgeruch wasserschaden schaden schimmel unsauber fehlt sonstiges`. Die ersten sieben sind Grundfunktionen. `gasgeruch` und `wasserschaden` gelten immer als Gefahr. Sicherheitsrelevant (der Gast kann nicht entwarnen): `therme_stoerung gasgeruch wasserschaden schimmel kein_strom`.
 
 **V3. Aktionen und ihre `details`** (Vertrag zwischen Workflow und Außenwelt):
 
@@ -227,6 +273,8 @@ Symptome: `dusche_defekt kein_warmwasser keine_heizung kein_strom kein_wc kein_z
 | `nachricht`, `angebot` | `res`, `text` | Gastnachricht | immer möglich, Text „zurückgenommen“ (keine Nachricht) |
 | `hold` | `wohnung`, `von`, `bis` (ISO-Datum) | `kalender.hold` | `hold_aufheben` |
 | `umbuchung` | `res`, `nach` | `kalender.umbuchen` | zurückbuchen |
+| `verkuerzen` | `res`, `abreise` (ISO-Datum) | `kalender.verkuerzen` | alte Abreise wiederherstellen |
+| `sperre` | `wohnung`, `von`, `bis` | `kalender.sperren` | `entsperren` |
 | `buchung` | `buchungsart` (obligo, ausgabe, verrechnung, gutschrift), optional `bezug_ticket` (Schlüssel) | `finanzbuch.buchen` | `finanzbuch.stornieren` |
 | `lagerentnahme` | `teil` | `lager.entnehmen` | `rueckbuchen`; im Zustand `verbaut` → nicht möglich |
 
@@ -242,7 +290,7 @@ Symptome: `dusche_defekt kein_warmwasser keine_heizung kein_strom kein_wc kein_z
 | `N2` | `unt-mini00000006` | Lindenweg 21 | `8002.8103.8203` | Nordstadt | 3 | 1 | 0 | wie N1 |
 | `N3` | `unt-mini00000007` | Lindenweg 31 | `8002.8103.8204` | Nordstadt | 4 | 2 | 0 | Heizung „Gas boiler in the bathroom, heating and hot water“, Warmwasser „Own gas boiler“ |
 
-Alle Wohnungen: `maxInfantsAllowed = 1`. Reservierungen (`R1` = `rsv-mini00000001` usw., alle `during_stay` oder `confirmed`, außer R11):
+Alle Wohnungen: `maxInfantsAllowed = 1`. Jede Reservierung hat `pricing.nightlyRate`: R1 und R2 `120`, R3 und R4 `150`, alle anderen `100`. Die Anlage Musterhof hat `profile.fees = [{"name": "Cleaning fee", "amount": 70}]`, die anderen Anlagen keine. Reservierungen (`R1` = `rsv-mini00000001` usw., alle `during_stay` oder `confirmed`, außer R11):
 
 | Konst. | Wohnung | Anreise | Abreise | Gast | Gruppe |
 |---|---|---|---|---|---|
@@ -275,6 +323,21 @@ Personen (`people.json`): Teams `guest_comm_de_at` („Shifts 07:00 to 23:00 eve
 4. **Vergehen von Zeit allein ändert kein Ticket.** Zweimal `durchrechnen` ohne neues Signal: kein `GEÄNDERT`. Fristen hängen am Tagebuch-Eintrag.
 5. **Finanzbuch und Lager nach jeder Kette:** jede Gegenbuchung hat ein Original, Lagerbestand = Anfang − Entnahmen + Rückbuchungen.
 6. **Gemini kann die Hauptdemo nicht stoppen.** Szenario `dusche` läuft mit `KeineKI`.
+7. **Der Weg steht im Tagebuch, die Tickets folgen ihm.** Kein Workflow legt ein Ticket an, das nicht zum Fakt `weg` passt. Ein Wegwechsel erzeugt nur `ZURÜCK`, `GEGENZUG`, `NEU`, nie einen Sonderfall im Code des Abgleichs.
+
+---
+
+### Task 0: Umzug ins Team-Repo
+
+Spec: §11. Allein.
+
+**Files:** Create `backend/docs/superpowers/specs/2026-11-28-ticket-pipeline-design.md`, `backend/docs/superpowers/plans/2026-11-28-ticket-pipeline.md`, `backend/.gitignore`.
+
+- [ ] **Step 1:** Im lokalen Klon `/Users/jonaskalwa/AI Developing/Hackathons/Arbio Track/bbh-2026`: `git status` muss sauber sein. `git fetch`, dann `git switch -c backend` vom aktuellen Hauptbranch.
+- [ ] **Step 2:** Spec und Plan aus `/Users/jonaskalwa/AI Developing/Hackathons/Arbio Track/ticket-pipeline/docs/superpowers/` nach `backend/docs/superpowers/` kopieren (nur diese zwei Dateien, **nicht** `reviews/`, nicht `.git`).
+- [ ] **Step 3:** `backend/.gitignore` mit: `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.DS_Store`, `*.egg-info/`, `privat/`.
+- [ ] **Step 4:** Liegt im Team-Repo schon ein Ordner zur Pipeline außerhalb von `backend/`: nichts daran ändern, dem Koordinator melden.
+- [ ] **Step 5: Commit** `docs(backend): Spezifikation und Bauplan der Ticket-Pipeline`. Nicht pushen.
 
 ---
 
@@ -282,17 +345,16 @@ Personen (`people.json`): Teams `guest_comm_de_at` („Shifts 07:00 to 23:00 eve
 
 Spec: §2, §3.1, §9 (Zahlenschutz). Allein.
 
-**Files:** Create `pyproject.toml`, `.env.example`, `pipeline/__init__.py`, `pipeline/einstellungen.py`, `pipeline/modell.py`, `pipeline/uhr.py`, `pipeline/protokoll.py`, `pipeline/ki.py`, `tests/__init__.py`, `tests/conftest.py`, `tests/test_grundlagen.py`. Modify `.gitignore`.
+**Files:** Create `pyproject.toml`, `.env.example`, `pipeline/__init__.py`, `pipeline/einstellungen.py`, `pipeline/modell.py`, `pipeline/uhr.py`, `pipeline/protokoll.py`, `pipeline/ki.py`, `tests/__init__.py`, `tests/conftest.py`, `tests/test_grundlagen.py`.
 
 **Interfaces:**
 
 - **`pyproject.toml`:** Projekt `ticket-pipeline`, `requires-python = ">=3.12"`, Abhängigkeit `python-dotenv`, Extras `dev = ["pytest"]`, `ki = ["google-genai"]`. `[tool.pytest.ini_options] markers = ["paket: braucht das private Datenpaket"]`.
-- **`.gitignore`** ergänzen um: `docs/superpowers/reviews/`, `privat/`, `*.egg-info/`.
 - **`.env.example`:** die Namen aus den Global Constraints, ohne Werte.
 - **`einstellungen.py`:**
-  - `REPO: Path`, `MINIWELT = REPO / "beispieldaten" / "miniwelt"`, `TZ = ZoneInfo("Europe/Berlin")`
+  - `REPO: Path` (der Ordner `backend/`), `MINIWELT = REPO / "beispieldaten" / "miniwelt"`, `TZ = ZoneInfo("Europe/Berlin")`
   - `@dataclass(frozen=True) class Einstellungen(pack_dir: Path | None, privat_dir: Path | None, gemini_key: str, gemini_modell: str, gemini_ausweich: str, freigabe_schwelle_eur: float = 300.0, beruhigung_min: int = 15, gemini_modus: str = "abspielen")`
-  - `laden() -> Einstellungen`: liest `.env` im Repo (falls vorhanden) und die Umgebung. Fehlende Pfade → `None`.
+  - `laden() -> Einstellungen`: liest `backend/.env` (falls vorhanden) und die Umgebung. Fehlende Pfade → `None`.
 - **`modell.py`:** genau Vertrag V1. Dazu `ticket_id(vorgang_id: int, schluessel: str) -> str` (`"V3/handwerker/auftrag#1"`) und `tiefe(schluessel: str, soll: dict[str, SollTicket]) -> int` (Zahl der `eltern`-Schritte bis zur Wurzel).
 - **`uhr.py`:** `class Uhr(start: datetime)` mit `jetzt() -> datetime` und `stellen(auf: datetime)` (wirft `ValueError`, wenn `auf` vor `jetzt()` liegt).
 - **`protokoll.py`:**
@@ -329,9 +391,9 @@ Spec: §3.3 (Haustechnik), §11. Gruppe A.
 **Interfaces:**
 
 - **Miniwelt-Dateien** genau nach Vertrag V4, in der Form des Pakets:
-  - `properties.json`: Liste mit `resourceId, layer (city|property|building), pmsId, parent, city, profile.name`. Städte: `8001` Südstadt, `8002` Nordstadt. Anlagen: `8001.8101` Musterhof, `8001.8102` Bahnblick, `8002.8103` Lindenweg. Häuser: `8001.8101.8201`, `8001.8102.8202`, `8002.8103.8203` (Vorderhaus), `8002.8103.8204` (Hinterhaus).
+  - `properties.json`: Liste mit `resourceId, layer (city|property|building), pmsId, parent, city, profile.name, profile.fees`. Städte: `8001` Südstadt, `8002` Nordstadt. Anlagen: `8001.8101` Musterhof, `8001.8102` Bahnblick, `8002.8103` Lindenweg. Häuser: `8001.8101.8201`, `8001.8102.8202`, `8002.8103.8203` (Vorderhaus), `8002.8103.8204` (Hinterhaus).
   - `units.json`: `resourceId, pmsId (Haus + ".83xx"), parent, maxOccupancy, maxPetsAllowed, maxInfantsAllowed, profile{name, floor, beds[], technical{heating, boiler}}, equipmentAndAmenities[{name, status}]`.
-  - `reservations.json`: `resourceId, unitResourceId, lifecycleState, arrivalDate, departureDate, guest{fullName, preferredLanguage, composition{adults, children, infants, pets}}, operationalData{guestNotes}`.
+  - `reservations.json`: `resourceId, unitResourceId, lifecycleState, arrivalDate, departureDate, guest{fullName, preferredLanguage, composition{adults, children, infants, pets}}, pricing{nightlyRate}, operationalData{guestNotes}`.
   - `people.json`: `type, name, description, attributes{city, availability}`.
   - `situations.json`: `id, refs{unitResourceIds, reservationResourceIds}, whatCanStillHappen[{at, kind, by, text}]`. Für `S04` zwei erfundene Ereignisse: `{"at": "2026-11-28T10:40:00+01:00", "kind": "guest_message", "by": "guest", "text": "Die Dusche ist eiskalt und die Heizung auch."}` und ein zweites nach Wahl.
   - `emails.json`: eine Mail `{"id": "mail-mini-0001", "receivedAt": "2026-11-27T18:00:00+01:00", "from": {"name": "Hausverwaltung Beispiel"}, "subject": "Wartung Heizung Vorderhaus", "body": "Am Samstag wird im Vorderhaus Lindenweg die Heizungspumpe getauscht. Von 8 bis 16 Uhr gibt es dort keine Heizung und kein Warmwasser."}`.
@@ -346,14 +408,16 @@ Spec: §3.3 (Haustechnik), §11. Gruppe A.
   - `ereignis(situation: str, index: int) -> dict` (aus `whatCanStillHappen`)
   - `team(abteilung: str, stadt: str) -> dict | None`: `gaestekommunikation` → `guest_comm_de_at`, `gaesteservice` → `guest_experience`, `zentrale_planung` → `central_ops`, `finanzen` → `finops`, `objektbetreuung` → Team, dessen Name mit `property_management` beginnt und dessen `attributes.city == stadt`
   - `handwerker(stadt) -> dict | None`: erster Eintrag mit `type == "Technician"` und passender Stadt. `reinigung(stadt) -> dict | None`: erstes Team, dessen `description` mit „Cleaning partner“ beginnt und dessen Stadt passt.
-  - `eigene_technik(wohnung_id, symptom) -> bool | None`: `keine_heizung` liest `heizung`, `kein_warmwasser` liest `warmwasser`, sonst `None`. Text leer → `None`. Enthält der Text (klein geschrieben) `central`, `building` oder `district` → `False`. Enthält er `own`, `gas boiler`, `gastherme`, `electric`, `ac ` oder `night storage` → `True`. Sonst `None`. `central` gewinnt vor `gas boiler`.
+  - `nachtpreis(wohnung_id) -> float | None`: der `nachtpreis` der aktiven Reservierung mit der spätesten Anreise in dieser Wohnung, die einen hat. `reinigungspreis(wohnung_id) -> float`: Betrag der Gebühr mit Namen „Cleaning fee“ an der Anlage, sonst `0.0`.
+  - `eigene_technik(wohnung_id, symptom) -> bool | None`: `keine_heizung` und `therme_stoerung` lesen `heizung`, `kein_warmwasser` liest `warmwasser`, sonst `None`. Text leer → `None`. Enthält der Text (klein geschrieben) `central`, `building` oder `district` → `False`. Enthält er `own`, `gas boiler`, `gastherme`, `electric`, `ac ` oder `night storage` → `True`. Sonst `None`. `central` gewinnt vor `gas boiler`.
   - `Wohnung.betten` = Länge von `profile.beds`; `Wohnung.stadt` = `city` der Stadt-Ebene; `Wohnung.anlage` = `parent` des Hauses.
 
 - [ ] **Step 1: Failing tests** in `tests/test_welt.py` (Miniwelt):
   - `test_anzahl`: 7 Wohnungen, 12 Reservierungen; `welt.ist_paket is False`.
   - `test_ebenen`: `welt.wohnung(M1).haus == "8001.8101.8201"`, `.anlage == "8001.8101"`, `.stadt == "Südstadt"`; `welt.im_haus("8001.8101.8201") == [M1, M2, M3]`; `welt.in_stadt("Südstadt") == [M1, M2, M3, M4]`.
   - `test_wohnung_felder`: M2 hat `plaetze == 4`, `betten == 2`, `haustiere_max == 1`, `"Baby cot" in ausstattung`.
-  - `test_reservierung`: R1 hat `erwachsene == 2`, `babys == 1`, `sprache == "it"`, `aktiv is True`; R11 `aktiv is False`.
+  - `test_reservierung`: R1 hat `erwachsene == 2`, `babys == 1`, `sprache == "it"`, `aktiv is True`, `nachtpreis == 120`; R11 `aktiv is False`.
+  - `test_preise`: `welt.nachtpreis(M2) == 150`; `welt.reinigungspreis(M1) == 70`; `welt.reinigungspreis(N1) == 0`.
   - `test_aufloesen`: `welt.aufloesen("S14", "wohnung") == M1`; `welt.aufloesen("S14", "reservierung") == R1`; `welt.aufloesen(M3, "wohnung") == M3`.
   - `test_teams`: `welt.team("objektbetreuung", "Südstadt")["name"] == "property_management_at"`; `welt.handwerker("Südstadt")["name"] == "Installateur Muster"`; `welt.reinigung("Nordstadt")["name"] == "Putzteam Nord"`.
   - `test_eigene_technik`: `(N1, "kein_warmwasser")` → `False`; `(N3, "keine_heizung")` → `True`; `(M1, "kein_warmwasser")` → `None`; `(M1, "keine_heizung")` → `False`; `(M3, "keine_heizung")` → `True`.
@@ -385,12 +449,12 @@ Spec: §3.4 (alle Mechanismen und Rang). Gruppe A.
 - **`eintragen(v: Vorgang, m: Meldung, signal: Signal, gueltig: set[str] | None = None) -> Ergebnis`**
   1. `ignoriert` (nichts wird angehängt), wenn `gueltig` gesetzt ist und `m.fakt` weder darin noch in `IMMER_GUELTIG` liegt, oder wenn `NUR_VON` die Rolle ausschließt. `text` nennt den Grund.
   2. Eintrag anhängen: `nr = len(tagebuch) + 1`, `gemeldet_um = signal.zeit`, `gilt_ab = m.gilt_ab or signal.zeit`.
-  3. `stand_berechnen` aufrufen, `v.stand`, `v.geltend`, `v.widersprueche` setzen.
+  3. `stand_berechnen` aufrufen, `v.stand`, `v.geltend`, `v.widersprueche`, `v.seit` setzen.
   4. `neue_runde`, wenn `m.fakt == "defekt"`, der Stand vorher `nein` war und jetzt `ja` ist: `v.runde += 1`, `v.status = "offen"`.
   5. Sonst: `korrektur`, wenn der neue Eintrag gilt und einen Eintrag desselben Absenders mit anderem Wert ersetzt; `uebernommen`, wenn er gilt oder den geltenden Wert bestätigt; `widerspruch`, wenn er in `v.widersprueche` als abgelehnt steht; sonst `ohne_wirkung`.
-- **`stand_berechnen(tagebuch) -> tuple[dict, dict, list]`** (Stand, geltende Einträge, Widersprüche). Je `(fakt, bezug)` die Einträge nach `(gemeldet_um, nr)` ordnen und der Reihe nach anwenden; `aktuell` ist der bisher geltende Eintrag:
+- **`stand_berechnen(tagebuch) -> tuple[dict, dict, list, dict]`** (Stand, geltende Einträge, Widersprüche, `seit`). `seit[schluessel]` ist `gemeldet_um` des Eintrags, mit dem der jetzige Wert zuletzt **begonnen** hat; eine Bestätigung desselben Werts ändert `seit` nicht. Je `(fakt, bezug)` die Einträge nach `(gemeldet_um, nr)` ordnen und der Reihe nach anwenden; `aktuell` ist der bisher geltende Eintrag:
   1. kein `aktuell` → der Eintrag gilt
-  2. gleicher Wert → `aktuell` bleibt (der erste Zeitpunkt zählt)
+  2. gleicher Wert → bei höherem Rang gilt der Eintrag (die Bestätigung durch die höhere Quelle übernimmt den Stand, Spec §6.2), sonst bleibt `aktuell`
   3. gleiche Rolle und gleicher Absender → der Eintrag gilt (Korrektur)
   4. `ALARM[fakt] == wert` → der Eintrag gilt
   5. Fakt nicht in `RANG` → der Eintrag gilt
@@ -409,6 +473,7 @@ Spec: §3.4 (alle Mechanismen und Rang). Gruppe A.
   - `test_gleicher_rang_kein_kippen`: Lager A `ja` 11:00, Lager B `nein` 11:10. Stand `ja`, Ergebnis `widerspruch`, `len(v.widersprueche) == 1`.
   - `test_wiedereroeffnet`: `v.status = "erledigt"`, Stand `defekt=nein` (Handwerker), dann Gast `ja`. `v.status == "offen"`, `v.runde == 2`.
   - `test_ignoriert`: `gueltig={"defekt"}`, Meldung `wetter=schlecht` → `ignoriert`, Tagebuch leer. `umzug_zustimmung=ja` von Rolle `handwerker` → `ignoriert`.
+  - `test_bestaetigung_uebernimmt`: Gast `defekt=ja` 09:00, Handwerker `defekt=ja` 10:00, Gast `defekt=nein` 10:30. Stand `ja`, letztes Ergebnis `ohne_wirkung`; `v.geltend[("defekt", "W")].rolle == "handwerker"`; `v.seit[("defekt", "W")] == t("2026-12-03T09:00")`.
   - `test_bezug_trennt`: `defekt=ja` Bezug `W1` und `defekt=nein` Bezug `W2` stehen nebeneinander im Stand.
 - [ ] **Step 2:** Tests ausführen, sie müssen fehlschlagen.
 - [ ] **Step 3:** Implementieren.
@@ -427,11 +492,14 @@ Spec: §7. Gruppe A.
 - **`kalender.py`:** `class Kalender(reservierungen: list[Reservierung])` arbeitet auf Kopien. Nur aktive Reservierungen zählen. Eine Belegung überlappt `[von, bis)`, wenn `anreise < bis and abreise > von`.
   - `belegung(wohnung_id, von: date, bis: date, ausser_vorgang: int | None = None) -> str | None`: `None`, wenn frei. Sonst der Grund des frühesten Hindernisses: `f"belegt bis {abreise:%d.%m.}"`, wenn es am `von`-Tag schon läuft, sonst `f"belegt ab {anreise:%d.%m.}"`; bei einem Hold `f"Hold V{vorgang_id}"`.
   - `frei(wohnung_id, von, bis, ausser_vorgang=None) -> bool`
+  - `reservierung(res_id) -> Reservierung` (der aktuelle Stand im Kalender, nach Umbuchen oder Verkürzen; alle anderen Module lesen Reservierungen hier, nicht aus der Welt)
   - `reservierung_am(wohnung_id, tag: date) -> Reservierung | None` (`anreise <= tag < abreise`)
   - `naechste_anreise(wohnung_id, ab: date) -> date | None` (kleinste `anreise >= ab`)
   - `buchen(wohnung_id, von, bis, res_id: str | None = None) -> str` (ohne ID: `"NEU-1"`, `"NEU-2"` …), `stornieren(res_id) -> None`
   - `hold(wohnung_id, von, bis, vorgang_id) -> str` (`"H1"` …), `hold_aufheben(hold_id) -> None`
   - `umbuchen(res_id, neue_wohnung) -> str` (gibt die alte Wohnung zurück), `wohnung_von(res_id) -> str`
+  - `verkuerzen(res_id, neue_abreise: date) -> date` (gibt die alte Abreise zurück; spätere Abreise als bisher → `ValueError`)
+  - `sperren(wohnung_id, von, bis, vorgang_id) -> str` (`"SP1"` …; zählt wie eine Belegung mit Grund `f"gesperrt (V{vorgang_id})"`), `entsperren(sperre_id) -> None`
 - **`finanzbuch.py`:**
   - `@dataclass(frozen=True) class Buchung(id: str, vorgang_id: int, ticket_id: str, art: str, betrag: float, bezug: str | None, zeit: datetime, grund: str)`; `id` ist `"B1"`, `"B2"` …
   - `class Finanzbuch`: `buchen(vorgang_id, ticket_id, art, betrag, zeit, grund, bezug=None) -> Buchung` (Arten `obligo ausgabe verrechnung gutschrift`; `gutschrift` verlangt `bezug` auf eine vorhandene Buchung und einen negativen Betrag, sonst `ValueError`), `stornieren(buchung_id, zeit, grund) -> Buchung` (neue Buchung, Art `storno`, Betrag negiert, `bezug` = Original; zweites Storno derselben Buchung → `ValueError`), `zugesagt(vorgang_id) -> float` (Obligo samt deren Stornos), `gebucht(vorgang_id) -> float` (alles andere samt deren Stornos), `ohne_original() -> list[Buchung]`, `alle() -> list[Buchung]`
@@ -444,6 +512,7 @@ Spec: §7. Gruppe A.
   - `test_storno_gibt_frei`, `test_inaktive_zaehlen_nicht`.
   - `test_hold`: `hold("A", 3.12., 5.12., 7)` → `belegung(...) == "Hold V7"`; mit `ausser_vorgang=7` → `None`; nach `hold_aufheben` → `None`.
   - `test_umbuchen`: Reservierung von `B` nach `A`; `wohnung_von` liefert `A`; Rückgabewert ist `"B"`.
+  - `test_verkuerzen_und_sperre`: Reservierung in `A` 05.–08.12. auf 06.12. verkürzen → Rückgabe `date(2026,12,8)`, `belegung("A", 6.12., 8.12.) is None`; `sperren("A", 6.12., 8.12., 3)` → `belegung(...) == "gesperrt (V3)"`; nach `entsperren` frei.
   - `test_naechste_anreise`: `naechste_anreise("A", 3.12.) == date(2026, 12, 5)`; `naechste_anreise("A", 9.12.) is None`.
   - `test_storno_statt_loeschen`: `ausgabe` +95 buchen, stornieren. Zwei Buchungen, `gebucht(1) == 0`, die zweite hat `bezug == "B1"`, zweites Storno wirft.
   - `test_zwei_spalten`: `obligo` 180, `ausgabe` 95, `verrechnung` 95, `gutschrift` −95 mit Bezug auf die Ausgabe. `zugesagt(1) == 180`, `gebucht(1) == 95`, `ohne_original() == []`.
@@ -455,9 +524,9 @@ Spec: §7. Gruppe A.
 
 ---
 
-### Task 5: Gemini-Probe (ein Aufruf, nur mit Jonas' Zustimmung)
+### Task 5: Gemini-Probe (ein Aufruf)
 
-Spec: §10, §14. Gruppe A. **Vor dem Start fragt der Koordinator Jonas, ob der Aufruf gemacht werden darf.** Ohne Zustimmung wird nur Step 1 gemacht.
+Spec: §10, §14. Gruppe A. Der Aufruf braucht keine Rückfrage.
 
 **Files:** Create `werkzeug/gemini_probe.py`.
 
@@ -473,7 +542,7 @@ Spec: §10, §14. Gruppe A. **Vor dem Start fragt der Koordinator Jonas, ob der 
 - Mit `--trocken` macht das Skript keinen Aufruf und druckt nur, welches Modell es nehmen würde und ob ein Schlüssel gesetzt ist (`ja`/`nein`).
 
 - [ ] **Step 1:** Skript schreiben. `uv pip install -e ".[dev,ki]"`. `python werkzeug/gemini_probe.py --trocken` läuft.
-- [ ] **Step 2 (nur mit Zustimmung):** einmal ohne `--trocken` ausführen.
+- [ ] **Step 2:** einmal ohne `--trocken` ausführen.
 - [ ] **Step 3:** Dem Koordinator berichten: welches Modell geantwortet hat, ob `thinking_level="LOW"` und `response_json_schema` angenommen wurden, Token-Zahlen. Diese Werte benutzt Task 16.
 - [ ] **Step 4: Commit** `chore(werkzeug): Gemini-Probe`.
 
@@ -488,16 +557,16 @@ Spec: §4 (ganz). Gruppe B. Braucht Task 2 und 4.
 **Interfaces:**
 
 - `STUFEN = ("dringend", "hoch", "mittel", "niedrig")`, `strenger(a: str, b: str) -> str`
-- `GRUNDFUNKTION = {"dusche_defekt", "kein_warmwasser", "keine_heizung", "kein_strom", "kein_wc", "kein_zugang"}`
+- `GRUNDFUNKTION = {"dusche_defekt", "kein_warmwasser", "keine_heizung", "kein_strom", "kein_wc", "kein_zugang", "therme_stoerung"}`, `GEFAHR_SYMPTOME = {"gasgeruch", "wasserschaden"}`
 - **`ausweich_suchen(welt, kalender, res: Reservierung, heute: date, vorgang_id: int, gesperrt: dict[str, str], ungeeignet: frozenset[str] = frozenset()) -> tuple[str | None, list[tuple[str, str]]]`**
   - Kandidaten in dieser Reihenfolge, ohne die eigene Wohnung und ohne Doppelte: `welt.im_haus`, `welt.in_anlage`, `welt.in_stadt`.
   - Je Kandidat der erste zutreffende Grund: `gesperrt[wohnung]` · `"ungeeignet laut Lagebeurteilung"` · `f"zu klein ({plaetze} < {personen})"` mit `personen = erwachsene + kinder` · `"zu wenige Betten"` (weniger als die jetzige Wohnung) · `"Baby nicht erlaubt"` · `"Haustier nicht erlaubt"` · der Grund aus `kalender.belegung(wohnung, heute, res.abreise, ausser_vorgang=vorgang_id)`.
   - Trifft keiner zu: Grund `f"frei bis {res.abreise:%d.%m.}"`, diese Wohnung ist der Ausweich, die Suche endet. `geprueft` enthält alle bis dahin geprüften Wohnungen in Reihenfolge.
-- **`berechnen(v: Vorgang, welt, kalender, jetzt: datetime, gesperrt: dict[str, str], ungeeignet: frozenset[str] = frozenset()) -> Dringlichkeit`**. `w = v.wohnung_ids[0]`, `heute = jetzt.date()`, `res = kalender.reservierung_am(w, heute)`; gilt `v.wert("umgezogen", res.id) == "ja"`, dann ist `res = None`. Die erste passende Zeile:
+- **`berechnen(v: Vorgang, welt, kalender, jetzt: datetime, gesperrt: dict[str, str], ungeeignet: frozenset[str] = frozenset()) -> Dringlichkeit`**. `w = v.wohnung_ids[0]`, `heute = jetzt.date()`, `res = kalender.reservierung_am(w, heute)`; gilt `v.wert("umgezogen", res.id) == "ja"` oder ist `v.wert("gast_selbsthilfe", res.id)` gesetzt (der Gast ist ausgezogen), dann ist `res = None`. Die erste passende Zeile:
 
   | # | Bedingung | reparatur | Text nach „weil: “ |
   |---|---|---|---|
-  | 1 | `v.wert("gefahr", w) == "ja"` | dringend | `Gefahr gemeldet` |
+  | 1 | `v.wert("gefahr", w) == "ja"` oder `v.symptom in GEFAHR_SYMPTOME` | dringend | `Gefahr gemeldet` |
   | 2 | `v.symptom not in GRUNDFUNKTION` | niedrig | `{symptom} ist keine Grundfunktion` |
   | 3 | `res is None` | mittel, wenn `naechste_anreise(w, heute)` höchstens 2 Tage entfernt, sonst niedrig | `Wohnung leer, nächste Anreise {TT.MM.}` bzw. `Wohnung leer` |
   | 4 | `float(v.wert("techniker_eta_h") or 99) <= 3` | hoch | `Techniker behebt in {eta} Std., Gast bleibt` |
@@ -522,7 +591,8 @@ Spec: §4 (ganz). Gruppe B. Braucht Task 2 und 4.
   - `test_schweigen_hoch`: Stand `("frist_abgelaufen", f"gaestekommunikation/angebot/{R1}#1") = "ja"` → `"hoch"`.
   - `test_schneller_fix`: `techniker_eta_h = "2"` → `"hoch"`, `umzug_anbieten is False`, `ausweich_id is None`.
   - `test_fernseher_niedrig`: Symptom `geraet_defekt` → `"niedrig"`, `gast == "normal"`.
-  - `test_gefahr`: `("gefahr", M1) = "ja"` → `"dringend"`.
+  - `test_gefahr`: `("gefahr", M1) = "ja"` → `"dringend"`; Symptom `wasserschaden` ohne Fakt → `"dringend"`.
+  - `test_selbsthilfe_wohnung_leer`: Stand `("gast_selbsthilfe", R1) = "hotel"` → `gast_da is False`, `reservierung_id is None`, `reparatur == "niedrig"` (nächste Anreise 09.12.).
   - `test_leer`: Vorgang auf `M2` am 03.12. (keine Reservierung, Anreise 06.12.) mit Symptom `dusche_defekt` → `"niedrig"`; am 05.12. → `"mittel"`.
   - `test_haustier_und_groesse`: `ausweich_suchen` für `R3` (2 Erwachsene, 1 Kind, 1 Haustier in `M2`), `heute` 28.11.: `M1` → `"zu klein (2 < 3)"`, `M3` → `"Haustier nicht erlaubt"`.
   - `test_frist_fuer`: dringend ab 09:40 → 09:55; hoch → 11:40; mittel → 18:00; niedrig mit Anreise 09.12. → `t("2026-12-09T12:00")`; niedrig ohne Anreise → `seit + 24 h`.
@@ -583,7 +653,7 @@ Spec: §7 (Tabelle). Vertrag V3. Gruppe B. Braucht Task 4.
   - `ausfuehren(t: AbteilungsTicket, jetzt: datetime) -> str` gibt den Beleg zurück und merkt ihn in `belege`. Verhalten nach Vertrag V3:
     - Posteingang-Aktionen: `posteingang[t.soll.abteilung].append({"ticket": t.id, "art": t.soll.aktion, "text": t.soll.ergebnis, "an": t.soll.detail("an"), "zeit": jetzt})`, Beleg `f"PE-{n}"` (fortlaufend).
     - `nachricht`, `angebot`: `gast_nachrichten[res].append({"ticket": t.id, "text": …, "zeit": jetzt})`, Beleg `f"N-{n}"`.
-    - `hold`: Beleg ist die Hold-ID. `umbuchung`: Beleg ist die alte Wohnung.
+    - `hold`: Beleg ist die Hold-ID. `umbuchung`: Beleg ist die alte Wohnung. `verkuerzen`: Beleg ist die alte Abreise als ISO-Datum. `sperre`: Beleg ist die Sperren-ID.
     - `buchung`: `finanzbuch.buchen(t.vorgang_id, t.id, buchungsart, t.soll.betrag_eur, jetzt, t.soll.ergebnis, bezug=…)`. Ist `bezug_ticket` gesetzt, ist `bezug` der Beleg des Tickets `f"V{t.vorgang_id}/{bezug_ticket}"`. Beleg ist die Buchungs-ID.
     - `lagerentnahme`: `lager.entnehmen(teil, 1, t.id, jetzt)`, Beleg ist die Bewegungs-ID.
     - Unbekannte Aktion → `ValueError`.
@@ -599,6 +669,7 @@ Spec: §7 (Tabelle). Vertrag V3. Gruppe B. Braucht Task 4.
   - `test_teilkauf_gekauft`: `merken(id, "gekauft")` → Gegenzug nicht möglich, Text `"Teil schon gekauft"`.
   - `test_lagerentnahme`: Bestand 2 → 1; Gegenzug → 2; nach `merken(id, "verbaut")` nicht möglich.
   - `test_hold_und_umbuchung`: Hold ausführen → `kalender.belegung("B", …) == "Hold V1"`; Gegenzug → frei. Umbuchung `R` nach `B` → `wohnung_von("R") == "B"`; Gegenzug → `"A"`.
+  - `test_verkuerzen_und_sperre`: `verkuerzen` von `R` auf den 04.12. → Beleg ist die alte Abreise; Gegenzug stellt sie wieder her. `sperre` → `kalender.belegung(...)` beginnt mit `"gesperrt"`; Gegenzug → frei.
   - `test_nachricht_beim_gast`: `gast_nachrichten["R"][0]["text"] == "Hallo"`; Gegenzug `ok is True` und erzeugt keine zweite Nachricht.
   - `test_aendern_betrag`: Buchung 180 → `aendern` mit Soll 300 → `zugesagt(1) == 300`, drei Buchungen.
 - [ ] **Step 2:** Tests ausführen, sie müssen fehlschlagen.
@@ -611,11 +682,12 @@ Spec: §7 (Tabelle). Vertrag V3. Gruppe B. Braucht Task 4.
 
 Spec: §3.6, §3.8 (Eigentümer, Notfall), §3.9, §6.1, §7 (Kette). Gruppe C. Braucht Task 2, 4, 6, 7.
 
-**Files:** Create `pipeline/workflows/__init__.py`, `pipeline/workflows/kontext.py`, `pipeline/workflows/gast_info.py`, `pipeline/workflows/defekt.py`, `pipeline/workflows/sonstiges.py`, `tests/test_workflow_defekt.py`.
+**Files:** Create `pipeline/workflows/__init__.py`, `pipeline/workflows/kontext.py`, `pipeline/workflows/gast_info.py`, `pipeline/workflows/defekt.py`, `pipeline/workflows/sonstiges.py`, `pipeline/workflows/storno.py` (Platzhalter), `pipeline/workflows/selbsthilfe.py` (Platzhalter), `tests/test_workflow_defekt.py`.
 
 **Interfaces:**
 
 - **`kontext.py`:** `@dataclass class Kontext(welt, kalender, preise: dict[str, float], jetzt: datetime, vorgaenge: dict[int, Vorgang])`.
+- **Platzhalter:** `storno.py` mit `tickets(v, k) -> list[SollTicket]`, `erledigt(v, k) -> set[str]`, `folgen(v, k) -> list`, `folgevorgaenge(v, k) -> list[dict]`; `selbsthilfe.py` mit `tickets(v, k)`, `rueckfrage(v, k)`, `erledigt(v, k)`, `folgeaufgaben(v, k) -> list[tuple[str, str, datetime | None]]`. Alle geben in diesem Task Leeres zurück. Task 18a und 18b füllen je ihre Datei.
 - **Jedes Workflow-Modul** stellt bereit:
   - `QUELLE: str`, `FAKTEN: set[str]`
   - `soll(v, k) -> list[SollTicket]`
@@ -625,22 +697,23 @@ Spec: §3.6, §3.8 (Eigentümer, Notfall), §3.9, §6.1, §7 (Kette). Gruppe C. 
   - `abgeschlossen(v, k) -> bool`
 - **`workflows.fuer(fallart: str)`**: importiert `pipeline.workflows.<fallart>`; gibt es das Modul nicht, `sonstiges`.
 - **`gast_info.py`:**
-  - `VORLAGEN: dict[str, dict[str, str]]` (Code → Sprache `de`/`en` → Text, mit Platzhaltern `{wohnung}`, `{ausweich}`). Codes: `angebot`, `umzug_geplant`, `umzug_abgesagt`, `handwerker_kommt`, `wir_klaeren`, `behoben`, `haus_stoerung`, `rueckfrage`. Texte selbst schreiben, kurz, ohne Beträge.
+  - `VORLAGEN: dict[str, dict[str, str]]` (Code → Sprache `de`/`en` → Text, mit Platzhaltern `{wohnung}`, `{ausweich}`). Platzhalter auch `{dauer}`, `{tipp}`. Codes: `angebot`, `umzug_geplant`, `umzug_abgesagt`, `handwerker_kommt`, `wir_klaeren`, `behoben`, `haus_stoerung`, `extern_stoerung`, `ueberbrueckung`, `storno_angebot`, `storno_bestaetigt`, `rueckfrage`. Texte selbst schreiben, kurz, ohne Beträge.
   - `text(code, sprache, **werte) -> str`: andere Sprachen als `de` bekommen `en`.
   - `ticket(v, res: Reservierung, code: str, frist: datetime | None, **werte) -> SollTicket`: Schlüssel `f"gaestekommunikation/info/{res.id}/{code}#{v.runde}"`, `abteilung="gaestekommunikation"`, `aktion="nachricht"`, `endgueltig=True`, Details `("res", res.id), ("text", …)`.
-- **`defekt.py`**. Abkürzungen: `r = v.runde`, `w = v.wohnung_ids[0]`, `d = v.dringlichkeit`, `res = k.welt.reservierung(d.reservierung_id)` falls gesetzt, `A = d.ausweich_id`, `ja = v.wert("umzug_zustimmung", A)` (ist `A` `None`, gilt `ja = None`), `stadt = k.welt.wohnung(w).stadt`, `seit(fakt, bezug) = v.geltend[(fakt, bezug)].gemeldet_um`. Das Soll in dieser Reihenfolge:
+- **`defekt.py`** leitet die Tickets aus dem Weg ab (Spec §4.2, Review Focus 7). Abkürzungen: `weg = v.wert("weg")` (der Kern setzt ihn vor dem Soll), `r = v.runde`, `w = v.wohnung_ids[0]`, `d = v.dringlichkeit`, `res = k.kalender.reservierung(d.reservierung_id)` falls gesetzt, `A = d.ausweich_id`, `ja = v.wert("umzug_zustimmung", A)` (ist `A` `None`, gilt `ja = None`), `stadt = k.welt.wohnung(w).stadt`, `seit(fakt, bezug) = v.seit[(fakt, bezug)]`. Das Soll in dieser Reihenfolge:
 
-  0. `v.ursache` gesetzt → nur `gast_info.ticket(…, "haus_stoerung")` für `res`. Ende.
-  1. `v.wert("defekt", w) == "nein"` → nur `gast_info.ticket(…, "behoben")`, falls `res`. Ende.
-  2. **Umzug** (nur wenn `d.umzug_anbieten and A`):
+  0. `weg == "extern"` und `v.wert("defekt", w) != "nein"` → für `res` die Gast-Information: Code `haus_stoerung`, wenn `v.ursache` gesetzt ist, sonst `extern_stoerung` mit `dauer = v.wert("dauer_bis") or "noch offen"`. Bei `v.wert("ursache_extern")` in `hausverwaltung`, `eigentuemer`: zusätzlich `objektbetreuung/verfolgen#r` (`aktion="auftrag"`, Ergebnis „Beim Zuständigen nachfassen und die erwartete Dauer eintragen“). Ende.
+  1. `v.wert("defekt", w) == "nein"` → `gast_info.ticket(…, "behoben")`, falls `res`, plus `selbsthilfe.tickets(v, k)`, plus `storno.tickets(v, k)`, wenn `weg` `storno` oder `entschaedigen` ist (zugesagtes Geld bleibt geschuldet, auch wenn repariert ist). Ende.
+  2. **Umzug** (nur wenn `weg == "umzug"` und `A` gesetzt):
      - `ja != "nein"`: `zentrale_planung/hold#r` (`aktion="hold"`, Details `wohnung=A, von=<Tag der Defektmeldung, also seit("defekt", w).date()>, bis=res.abreise`).
      - `ja is None`: `gaestekommunikation/angebot/{res.id}#r` (`aktion="angebot"`, Frist `seit("defekt", w) + 30 min`, Details `res`, `text` aus Vorlage `angebot`). Ist `frist_abgelaufen` für diesen Schlüssel gesetzt: zusätzlich `gaestekommunikation/nachfassen/{res.id}#r` (`aktion="auftrag"`, Ergebnis „Gast anrufen und Antwort zum Umzug einholen“).
      - `ja == "ja"`: `reinigung/bezugscheck#r` (`aktion="auftrag"`, Details `an=<Name der Reinigung der Stadt>, wohnung=A`, Frist `seit("umzug_zustimmung", A) + 2 h`) und `zentrale_planung/umbuchung#r` (`aktion="umbuchung"`, `eltern="reinigung/bezugscheck#r"`, `startet="nach_erledigung"`, `endgueltig=True`, Details `res, nach=A`).
   3. **Sperren vor dem Auftrag.** Trifft eine zu, gibt es keinen Auftrag und keine Teile-Tickets, dafür das genannte Ticket und `gast_info` mit Code `wir_klaeren`:
      - `v.wert("zutritt", res.id) == "nein"` → `objektbetreuung/zutritt#r` (`aktion="frage"`)
      - Kosten über Limit (`float(kosten_eur) > float(eigentuemer_limit_eur)`), `eigentuemer_zustimmung != "ja"`, und **nicht** (`d.reparatur == "dringend"` und `eigentuemer_erreichbar == "nein"`) → `objektbetreuung/eigentuemer_anruf#r` (`aktion="frage"`, Ergebnis „Eigentümer anrufen: Zustimmung für Reparatur über {kosten} € einholen und Ergebnis eintragen“)
-     - `d.reparatur == "dringend"`, der Handwerker der Stadt ist zu `v.stufe_seit` nicht erreichbar (`zustaendig.erreichbar`) **und** hat keinen Notdienst (`zustaendig.hat_notdienst`) → `objektbetreuung/entscheidung#r` (`aktion="frage"`, Ergebnis nennt Lage und die Aktionen aus Spec §5.2)
-  4. **Auftrag:** `handwerker/auftrag#r` (`aktion="auftrag"`, Frist `frist_fuer(d.reparatur, v.stufe_seit, k.kalender.naechste_anreise(w, ab))` mit `ab = res.abreise`, ohne Gast `ab = v.stufe_seit.date()`, Details `an=<Name des Handwerkers>, symptom`). Betrag: `kosten_eur` falls gemeldet, sonst `preise["anfahrt"]`, plus `preise["zuschlag"]`, wenn `d.reparatur == "dringend"` und `v.stufe_seit` am Samstag, Sonntag oder zwischen 22 und 7 Uhr liegt. Im Notfall-Fall aus 3 (dringend, Eigentümer nicht erreichbar, Kosten über Limit): Detail `("freigabe", "leitung")` und zusätzlich `objektbetreuung/eigentuemer_info#r` (`aktion="auftrag"`, Ergebnis „Eigentümer nachträglich informieren“). Darunter `finanzen/obligo#r` (`aktion="buchung"`, `eltern="handwerker/auftrag#r"`, gleicher Betrag, Detail `buchungsart=obligo`).
+     - (Kein Sperr-Ticket mehr für „Handwerker nicht erreichbar“: Das ist der Weg `storno`, siehe 3a.)
+  3a. `weg in {"storno", "entschaedigen"}` → zusätzlich `storno.tickets(v, k)`. Immer zusätzlich `selbsthilfe.rueckfrage(v, k)`.
+  4. **Auftrag.** Ist `modell.wer(v.symptom) == "reinigung"`: statt des Handwerkers `reinigung/behebung#r` (`aktion="auftrag"`, Details `an=<Reinigung der Stadt>`, gleiche Frist, kein Betrag, kein Obligo, keine Teile-Tickets). Sonst `handwerker/auftrag#r` (`aktion="auftrag"`, Frist `frist_fuer(d.reparatur, v.stufe_seit, k.kalender.naechste_anreise(w, ab))` mit `ab = res.abreise`, ohne Gast `ab = v.stufe_seit.date()`, Details `an=<Name des Handwerkers>, symptom`). Betrag: `kosten_eur` falls gemeldet, sonst `preise["anfahrt"]`, plus `preise["zuschlag"]`, wenn `d.reparatur == "dringend"` und `v.stufe_seit` am Samstag, Sonntag oder zwischen 22 und 7 Uhr liegt. Im Notfall-Fall aus 3 (dringend, Eigentümer nicht erreichbar, Kosten über Limit): Detail `("freigabe", "leitung")` und zusätzlich `objektbetreuung/eigentuemer_info#r` (`aktion="auftrag"`, Ergebnis „Eigentümer nachträglich informieren“). Darunter `finanzen/obligo#r` (`aktion="buchung"`, `eltern="handwerker/auftrag#r"`, gleicher Betrag, Detail `buchungsart=obligo`).
   5. **Teil** `T = v.wert("teil_noetig")`, `p = preise[T]`, `lager = v.wert("teil_im_lager", T)`, `gekauft`, `verbaut` entsprechend:
 
      | Stand | Tickets |
@@ -650,21 +723,22 @@ Spec: §3.6, §3.8 (Eigentümer, Notfall), §3.9, §6.1, §7 (Kette). Gruppe C. 
      | `lager == "ja"` und `verbaut != "ja"` | `lager/entnahme/{T}#r` (`aktion="lagerentnahme"`, `eltern` Auftrag, Detail `teil=T`) und `finanzen/verrechnung/{T}#r` (`eltern` Entnahme, `buchungsart=verrechnung`, Betrag `p`). Der Auftrag bekommt Detail `("teil", "aus Lager")`. |
      | zusätzlich `gekauft == "ja"` (und `lager == "ja"`, `verbaut != "ja"`) | `handwerker/rueckgabe/{T}#r` (`aktion="rueckgabe"`, `eltern` Teilkauf, Ergebnis „{T} an den Lieferanten zurückgeben, Beleg der Gutschrift melden“) und `finanzen/gutschrift/{T}#r` (`eltern` Rückgabe, `startet="nach_erledigung"`, `buchungsart=gutschrift`, Betrag `-p`, Detail `bezug_ticket=finanzen/ausgabe/{T}#r`). Der Teilkauf bekommt Detail `("hinweis", "geht zurück")`. |
 
-  6. **Gast-Information** für `res` (falls vorhanden und kein offenes Angebot): Code `umzug_geplant` bei `ja == "ja"`; sonst `umzug_abgesagt`, wenn in `v.tickets` ein Schlüssel mit `gaestekommunikation/angebot/` und `#r` existiert; sonst `handwerker_kommt`. Frist `v.stufe_seit + 15 min`.
+  6. **Gast-Information** für `res` (falls vorhanden, kein offenes Angebot, und `weg` nicht `storno` oder `entschaedigen`): Code `umzug_geplant` bei `ja == "ja"`; sonst `ueberbrueckung` mit `tipp = v.wert("ueberbrueckung")`, wenn `weg == "reparatur_spaeter"` und der Fakt gesetzt ist; sonst `umzug_abgesagt`, wenn in `v.tickets` ein Schlüssel mit `gaestekommunikation/angebot/` und `#r` existiert; sonst `handwerker_kommt`. Frist `v.stufe_seit + 15 min`.
 
-  - `erledigt(v, k)`: das Angebot, sobald `ja` nicht `None` ist · der Bezugscheck bei `v.wert("bezugsfertig", A) == "ja"` · die Lager-Anfrage, sobald `teil_im_lager` bekannt ist · der Teilkauf bei `verbaut == "ja"` · der Auftrag, wenn der geltende `defekt`-Eintrag `nein` ist und von Rolle `handwerker` oder `mensch` stammt · jede Frage, für die `v.wert("antwort", schluessel)` gesetzt ist · jeder Schlüssel mit `v.wert("erledigt", schluessel) == "ja"`.
+  - `erledigt(v, k)`: das Angebot, sobald `ja` nicht `None` ist · der Bezugscheck bei `v.wert("bezugsfertig", A) == "ja"` · die Lager-Anfrage, sobald `teil_im_lager` bekannt ist · der Teilkauf bei `verbaut == "ja"` · der Auftrag (bzw. `reinigung/behebung`), wenn der geltende `defekt`-Eintrag `nein` ist und von Rolle `handwerker`, `reinigung` oder `mensch` stammt · jede Frage, für die `v.wert("antwort", schluessel)` gesetzt ist · jeder Schlüssel mit `v.wert("erledigt", schluessel) == "ja"` · dazu `storno.erledigt(v, k)` und `selbsthilfe.erledigt(v, k)`.
+  - Zusätzlich im Modul: `folgevorgaenge(v, k)` gibt `storno.folgevorgaenge(v, k)` zurück, `folgeaufgaben(v, k)` gibt `selbsthilfe.folgeaufgaben(v, k)` zurück; `folgen` hängt `storno.folgen(v, k)` an.
   - `meldet`: `handwerker/auftrag…` → `[Meldung("defekt", "nein", w)]` · Fragen → `[Meldung("antwort", text, schluessel)]` · alle anderen → `[]`. (Der Kern setzt zusätzlich immer `erledigt` für den Schlüssel.)
   - `folgen`: ist `zentrale_planung/umbuchung#r` erledigt und `umgezogen` für `res` nicht gesetzt → `[(v.id, Meldung("umgezogen", "ja", res.id))]`.
   - `abgeschlossen`: `v.wert("defekt", w) == "nein"`.
   - `FAKTEN`: alle Fakten aus Vertrag V2 außer `gebaeude_behoben`, `umfang_bestaetigt`.
 - **`sonstiges.py`:** `soll` → ein Ticket `gaestekommunikation/frage#r` (`aktion="frage"`; bei `v.wert("gast_unbekannt") == "ja"` Ergebnis „Buchungsnummer oder Wohnung beim Absender erfragen“, sonst „Kein Workflow hinterlegt: bitte entscheiden“). `erledigt` wie bei Fragen. `abgeschlossen`: Antwort liegt vor. `FAKTEN = {"gast_unbekannt"}`.
 
-- [ ] **Step 1: Failing tests** (Miniwelt, `Kalender`, Preise aus `beispieldaten/preise.json`; Hilfsfunktion `fall(stand: dict, d: Dringlichkeit, stufe_seit=t("2026-12-03T09:00"))` baut Vorgang 1 auf `M1` mit Tagebuch-Einträgen um 09:00, sodass `v.geltend` gefüllt ist; `schluessel(soll)` ist die Menge der Schlüssel):
-  - `test_angebot_offen`: `d` = mittel, Ausweich `M2`, `umzug_anbieten=True`. Schlüssel genau `{"zentrale_planung/hold#1", f"gaestekommunikation/angebot/{R1}#1", "handwerker/auftrag#1", "finanzen/obligo#1"}`. Hold-Details `wohnung == M2`, `bis == "2026-12-06"`. Angebot-Frist `t("2026-12-03T09:30")`. Auftrag: `betrag_eur == 180`, `frist == t("2026-12-03T18:00")`, Detail `an == "Installateur Muster"`. Obligo: `eltern == "handwerker/auftrag#1"`, `betrag_eur == 180`.
-  - `test_zugestimmt`: `d` = niedrig, Zustimmung `ja` um 09:10. Zusätzlich `reinigung/bezugscheck#1` (Detail `an == "Putzteam Süd"`), `zentrale_planung/umbuchung#1` (`startet == "nach_erledigung"`, `endgueltig is True`), `f"gaestekommunikation/info/{R1}/umzug_geplant#1"`; kein Angebot mehr. Auftrag-Frist `t("2026-12-09T12:00")`. `f"gaestekommunikation/angebot/{R1}#1" in erledigt(v, k)`.
+- [ ] **Step 1: Failing tests** (Miniwelt, `Kalender`, Preise aus `beispieldaten/preise.json`; Hilfsfunktion `fall(stand: dict, d: Dringlichkeit, weg: str, stufe_seit=t("2026-12-03T09:00"))` baut Vorgang 1 auf `M1` mit Tagebuch-Einträgen um 09:00 (auch für `weg`), sodass `v.geltend` und `v.seit` gefüllt sind; wo unten kein Weg steht, gilt `reparatur_jetzt`; `schluessel(soll)` ist die Menge der Schlüssel):
+  - `test_angebot_offen`: Weg `umzug`, `d` = mittel, Ausweich `M2`, `umzug_anbieten=True`. Schlüssel genau `{"zentrale_planung/hold#1", f"gaestekommunikation/angebot/{R1}#1", "handwerker/auftrag#1", "finanzen/obligo#1"}`. Hold-Details `wohnung == M2`, `bis == "2026-12-06"`. Angebot-Frist `t("2026-12-03T09:30")`. Auftrag: `betrag_eur == 180`, `frist == t("2026-12-03T18:00")`, Detail `an == "Installateur Muster"`. Obligo: `eltern == "handwerker/auftrag#1"`, `betrag_eur == 180`.
+  - `test_zugestimmt`: Weg `umzug`, `d` = niedrig, Zustimmung `ja` um 09:10. Zusätzlich `reinigung/bezugscheck#1` (Detail `an == "Putzteam Süd"`), `zentrale_planung/umbuchung#1` (`startet == "nach_erledigung"`, `endgueltig is True`), `f"gaestekommunikation/info/{R1}/umzug_geplant#1"`; kein Angebot mehr. Auftrag-Frist `t("2026-12-09T12:00")`. `f"gaestekommunikation/angebot/{R1}#1" in erledigt(v, k)`.
   - `test_kein_ausweich_dringend`: `d` = dringend, `ausweich_id=None`, `umzug_anbieten=False`, `stufe_seit` 09:40, in `v.tickets` steht ein altes Angebot. Schlüssel genau `{"handwerker/auftrag#1", "finanzen/obligo#1", f"gaestekommunikation/info/{R1}/umzug_abgesagt#1"}`; Auftrag-Frist `t("2026-12-03T09:55")`, Betrag 180.
   - `test_zuschlag_am_wochenende`: wie zuvor, `stufe_seit` Sa 05.12. 11:00 (Handwerker erreichbar) → Betrag 300.
-  - `test_schweigen_nachfassen`: `frist_abgelaufen` für das Angebot → Schlüssel enthält `f"gaestekommunikation/nachfassen/{R1}#1"`.
+  - `test_schweigen_nachfassen`: Weg `umzug`, `frist_abgelaufen` für das Angebot → Schlüssel enthält `f"gaestekommunikation/nachfassen/{R1}#1"`.
   - `test_teil_anfrage`: `teil_noetig=Mischbatterie` um 10:20, dringend → `lager/anfrage/Mischbatterie#1` mit Frist 10:40; kein Teilkauf.
   - `test_teil_frist_abgelaufen_kauf`: dazu `frist_abgelaufen` für die Anfrage → `handwerker/teilkauf/Mischbatterie#1` (`teuer is True`, `betrag_eur == 95`, `eltern == "handwerker/auftrag#1"`) und `finanzen/ausgabe/Mischbatterie#1`.
   - `test_teil_im_lager_ohne_kauf`: `teil_im_lager=ja`, nichts gekauft → `lager/entnahme/Mischbatterie#1`, `finanzen/verrechnung/Mischbatterie#1` (95), kein Teilkauf; Auftrag-Detail `teil == "aus Lager"`.
@@ -672,14 +746,65 @@ Spec: §3.6, §3.8 (Eigentümer, Notfall), §3.9, §6.1, §7 (Kette). Gruppe C. 
   - `test_teil_verbaut_keine_rueckabwicklung`: zusätzlich `teil_verbaut=ja` → Teilkauf und Ausgabe, keine Rückgabe, keine Entnahme; Teilkauf in `erledigt`.
   - `test_eigentuemer_anruf`: `kosten_eur=450`, `eigentuemer_limit_eur=300`, `d` = hoch → `objektbetreuung/eigentuemer_anruf#1`, kein Auftrag, Gast-Info `wir_klaeren`.
   - `test_notfall_ohne_eigentuemer`: wie zuvor, `d` = dringend, `eigentuemer_erreichbar=nein` → Auftrag mit Detail `freigabe == "leitung"` und `betrag_eur == 450`, dazu `objektbetreuung/eigentuemer_info#1`; kein `eigentuemer_anruf`.
-  - `test_handwerker_nicht_erreichbar`: `d` = dringend, `stufe_seit` So 06.12. 10:00 → `objektbetreuung/entscheidung#1`, kein Auftrag.
+  - `test_weg_storno_behaelt_den_auftrag`: Weg `storno`, `d` = dringend → Auftrag und Obligo vorhanden, keine Gast-Information (das Storno-Angebot kommt aus Task 18b).
+  - `test_extern_anbieter`: Weg `extern`, Stand `ursache_extern=anbieter`, `dauer_bis=13 Uhr` → Schlüssel genau `{f"gaestekommunikation/info/{R1}/extern_stoerung#1"}`; der Text enthält `"13 Uhr"`.
+  - `test_extern_hausverwaltung`: `ursache_extern=hausverwaltung` → zusätzlich `objektbetreuung/verfolgen#1`, kein Auftrag.
+  - `test_reinigung_statt_handwerker`: Symptom `abfluss_verstopft`, Weg `reparatur_spaeter` → `reinigung/behebung#1` (Detail `an == "Putzteam Süd"`), kein `handwerker/auftrag#1`, kein Obligo.
+  - `test_ueberbrueckung`: Symptom `geraet_defekt`, Weg `reparatur_spaeter`, Stand `ueberbrueckung=Waschsalon um die Ecke` → Gast-Information mit Code `ueberbrueckung`, Text enthält `"Waschsalon"`.
+  - `test_weg_bestimmt_tickets`: gleicher Stand wie `test_angebot_offen`, aber Weg `reparatur_jetzt` → kein Hold, kein Angebot (Review Focus 7).
   - `test_behoben`: Stand `defekt=nein` (Rolle `handwerker`) → Schlüssel genau `{f"gaestekommunikation/info/{R1}/behoben#1"}`; `"handwerker/auftrag#1" in erledigt`; `abgeschlossen is True`.
-  - `test_kind_eines_haus_vorgangs`: `v.ursache = 5` → nur `haus_stoerung`.
+  - `test_kind_eines_haus_vorgangs`: Weg `extern`, `v.ursache = 5` → nur `haus_stoerung`.
   - `test_runde_im_schluessel`: `v.runde = 2` → `"handwerker/auftrag#2"`.
   - `test_sonstiges`: ein Ticket `gaestekommunikation/frage#1`; nach `antwort` erledigt und abgeschlossen.
 - [ ] **Step 2:** Tests ausführen, sie müssen fehlschlagen.
 - [ ] **Step 3:** Implementieren.
 - [ ] **Step 4:** Tests grün. **Commit** `feat(workflows): Defekt mit Umzug, Teilekette, Eigentümer-Regel`.
+
+---
+
+### Task 9a: Wegwahl, Buchungskette, Kostenkarte
+
+Spec: §4.2, §4.3. Review Focus 7. Gruppe C. Braucht Task 2, 4, 6, 7. Reine Funktionen, kein Zustand.
+
+**Files:** Create `pipeline/wegwahl.py`, `tests/test_wegwahl.py`.
+
+**Interfaces** (`k` ist ein Objekt mit `welt`, `kalender`, `preise`; `w = v.wohnung_ids[0]`):
+
+- **`kette(v, d: Dringlichkeit, k) -> Kette`**: `gast_bis` = Abreise der Reservierung `d.reservierung_id`, sonst `None`. `ab = gast_bis or v.stufe_seit.date()`. `naechste_anreise = k.kalender.naechste_anreise(w, ab)`, `naechste_res` = ID der Reservierung an diesem Tag. `luecke_tage = (naechste_anreise - ab).days`. `reparatur_fruehestens` aus dem Fakt (ISO-Datum). `gefaehrdet`, wenn beides gesetzt ist und `reparatur_fruehestens >= naechste_anreise - 1 Tag`.
+- **`waehlen(v, d, k) -> Weg`**. Stammt der geltende Eintrag `weg` von Rolle `mensch`, gilt dessen Name (Grund „von einem Menschen entschieden“). Sonst die erste passende Zeile:
+
+  | # | Bedingung | Weg | Grund | Entscheider |
+  |---|---|---|---|---|
+  | 1 | `v.ursache` gesetzt oder `v.wert("ursache_extern")` gesetzt | `extern` | `Ursache liegt bei: Haus-Vorgang V{n}` bzw. `… bei: {wert}` | objektbetreuung |
+  | 2 | im Stand gibt es einen Schlüssel `("gast_selbsthilfe", <res>)` | `entschaedigen` | `Gast hat sich selbst geholfen ({wert})` | gaesteservice |
+  | 3 | `d.umzug_anbieten` und `d.ausweich_id` | `umzug` | `gleichwertige Wohnung frei: {Name}` | zentrale_planung |
+  | 4 | Symptom keine Grundfunktion und keine Gefahr, oder `not d.gast_da` | `reparatur_spaeter` | `in der nächsten Lücke, spätestens vor der Anreise am {TT.MM.}` bzw. `… bei Gelegenheit` | objektbetreuung |
+  | 5 | `d.reparatur == "dringend"`, `d.ausweich_id is None`, und nicht rechtzeitig: `reparatur_fruehestens` liegt nach `v.stufe_seit.date()`, oder der Handwerker der Stadt ist zu `v.stufe_seit` weder erreichbar noch mit Notdienst | `storno` | `kein Ausweich, Reparatur frühestens {TT.MM.}` bzw. `kein Ausweich, Handwerker nicht erreichbar` | gaesteservice |
+  | 6 | sonst | `reparatur_jetzt` | `kein Ausweich, Reparatur heute möglich` bzw. bei `techniker_eta_h`: `Behebung in {eta} Std., Gast bleibt` | objektbetreuung |
+
+  `wer = modell.wer(v.symptom)`. `kosten` nach Weg:
+  - `umzug`: `(f"Hold blockiert {Name des Ausweichs}: {n} Nächte", n * (k.welt.nachtpreis(A) or 0))` mit `n = (res.abreise - v.seit[("defekt", w)].date()).days`, und `("2 Reinigungen", 2 * k.welt.reinigungspreis(w))`
+  - `reparatur_jetzt`, `reparatur_spaeter`: bei `wer == "handwerker"` `("Anfahrt", preise["anfahrt"])`, dazu `("Zuschlag", preise["zuschlag"])`, wenn dringend und `v.stufe_seit` am Wochenende oder zwischen 22 und 7 Uhr liegt; bei `reinigung` leer
+  - `storno`: `(f"Erstattung Restnächte: {n}", n * (res.nachtpreis or 0))` mit `n = (res.abreise - v.stufe_seit.date()).days`
+  - `entschaedigen`: `("Auslage des Gastes", float(auslage_eur))`, falls gemeldet
+  - `extern`: leer
+- **`karte(v, d, k) -> list[Weg]`**: der gewählte Weg zuerst. Danach, soweit möglich und nicht schon gewählt, mit eigenen Kosten und dem Grund `"möglich"`: `umzug` (wenn `d.ausweich_id`), `reparatur_jetzt` (wenn `wer == "handwerker"` und der gewählte Weg nicht `extern` ist), `storno` (wenn `d.gast_da` und das Symptom eine Grundfunktion ist).
+
+- [ ] **Step 1: Failing tests** (Miniwelt, `Kalender`, Preise; Vorgang 1 auf `M1`, `dusche_defekt`, Stand `defekt=ja` seit 03.12. 09:00, `stufe_seit` 09:00; `d` jeweils von Hand):
+  - `test_umzug`: `d` mit Ausweich `M2`, `umzug_anbieten=True` → `name == "umzug"`, `entscheider == "zentrale_planung"`, `kosten == (("Hold blockiert Musterhof 2: 3 Nächte", 450.0), ("2 Reinigungen", 140.0))`.
+  - `test_reparatur_jetzt`: dringend, kein Ausweich → `"reparatur_jetzt"`, `kosten == (("Anfahrt", 180.0),)`, `entscheider == "objektbetreuung"`, `wer == "handwerker"`.
+  - `test_storno_weil_teil_spaet`: dazu `reparatur_fruehestens=2026-12-08` → `"storno"`, `kosten == (("Erstattung Restnächte: 3", 360.0),)`, `entscheider == "gaesteservice"`.
+  - `test_storno_weil_niemand_erreichbar`: `stufe_seit` Sa 05.12. 14:00 → `"storno"`, `kosten == (("Erstattung Restnächte: 1", 120.0),)`.
+  - `test_notdienst_ist_erreichbar`: Vorgang auf `N3` (Reservierung R10), `stufe_seit` Sa 28.11. 10:00, dringend, kein Ausweich → `"reparatur_jetzt"`, `kosten == (("Anfahrt", 180.0), ("Zuschlag", 120.0))`.
+  - `test_extern`: `ursache_extern=anbieter` → `"extern"`, `kosten == ()`; `v.ursache = 5` → Grund enthält `"Haus-Vorgang V5"`.
+  - `test_selbsthilfe`: Stand `("gast_selbsthilfe", R1) = "hotel"`, `auslage_eur=150`, `d` mit `gast_da=False` → `"entschaedigen"`, `kosten == (("Auslage des Gastes", 150.0),)`.
+  - `test_spaeter`: Symptom `geraet_defekt` → `"reparatur_spaeter"`, Grund enthält `"09.12."`.
+  - `test_mensch_uebersteuert`: geltender Eintrag `weg=reparatur_jetzt` von Rolle `mensch`, obwohl ein Ausweich frei ist → `"reparatur_jetzt"`.
+  - `test_kette`: `gast_bis == date(2026,12,6)`, `naechste_anreise == date(2026,12,9)`, `naechste_res == R12`, `luecke_tage == 3`, `gefaehrdet is False`; mit `reparatur_fruehestens=2026-12-08` → `True`.
+  - `test_karte`: bei gewähltem `umzug` ist `[w.name for w in karte(...)] == ["umzug", "reparatur_jetzt", "storno"]`.
+- [ ] **Step 2:** Tests ausführen, sie müssen fehlschlagen.
+- [ ] **Step 3:** Implementieren.
+- [ ] **Step 4:** Tests grün. **Commit** `feat(wegwahl): Weg, Buchungskette, Kostenkarte`.
 
 ---
 
@@ -816,7 +941,7 @@ Spec: §3.1, §12 (scan, transkript). Gruppe C. Braucht Task 2.
 
 ### Task 13: Kern (die eine Tür)
 
-Spec: §3 (Ablauf), §3.3 Regeln 1, 2, 3, 8, §3.4 (Fristen), §4.1 (Neuberechnung), §5.1 (Tagebuch-Eintrag `lage`). Review Focus 2, 3, 4, 6. Allein. Braucht Tasks 1–12.
+Spec: §3 (Ablauf), §3.3 Regeln 1, 2, 3, 8, §3.4 (Fristen), §4.1 (Neuberechnung), §4.2 (Wegwahl), §5.1 (Tagebuch-Eintrag `lage`), §6.2 Punkt 2, §6.4. Review Focus 2, 3, 4, 6, 7. Allein. Braucht Tasks 1–12 und 9a.
 
 **Files:** Create `pipeline/kern.py`, `pipeline/zuordnen.py`, `tests/test_kern.py`.
 
@@ -840,7 +965,7 @@ Spec: §3 (Ablauf), §3.3 Regeln 1, 2, 3, 8, §3.4 (Fristen), §4.1 (Neuberechnu
     3. Quelle `kalender`: `daten["art"]` `buchung` → `kalender.buchen`, `storno` → `kalender.stornieren`. Danach alle offenen Vorgänge durchrechnen, deren `ausweich_basis` die Wohnung enthält. Ende.
     4. Verständnis: `signal.vorverstanden`, sonst `self.ki.verstehen(signal, ki_kontext.verstehen(signal, welt))`. `KIFehler` → `Verstaendnis(klar=False)`. `AufzeichnungFehlt` wird nicht gefangen.
     5. `zuordnen` → Vorgänge; je Vorgang `ZUORDNEN` mit Grund. Bei Rolle `gast` wird `zahlenschutz(signal.text)` an `v.nachrichten` gehängt; `vs.merkmale` kommen nach `v.merkmale`. Ist `vs.klar` falsch, trägt der Kern in den neuen Vorgang die System-Meldung `gast_unbekannt = ja` ein.
-    6. Jede Meldung: Bezug ergänzen (leer → `BEZUG_STANDARD`), `tagebuch.eintragen(v, m, signal, workflow.FAKTEN)`. Protokoll je nach Ergebnis: `FAKT` (uebernommen, korrektur; bei abweichendem `gilt_ab` mit dem Zusatz `gilt seit TT.MM. HH:MM`), `WIEDER` (neue_runde), `WIDERSPR` (widerspruch und ohne_wirkung, mit beiden Werten), `IGNORIERT`.
+    6. Jede Meldung: Bezug ergänzen (leer → `BEZUG_STANDARD`). **Sicherheitsregel (Spec §6.2):** Kommt `defekt=nein` von Rolle `gast` und ist `v.symptom` sicherheitsrelevant (Vertrag V2) oder gilt `gefahr=ja`, wird stattdessen `gast_meldet_behoben=ja` eingetragen und `WIDERSPR` protokolliert („Entwarnung durch den Gast zählt hier nicht, Handwerker bleibt“). Dann `tagebuch.eintragen(v, m, signal, workflow.FAKTEN)`. Protokoll je nach Ergebnis: `FAKT` (uebernommen, korrektur; bei abweichendem `gilt_ab` mit dem Zusatz `gilt seit TT.MM. HH:MM`), `WIEDER` (neue_runde), `WIDERSPR` (widerspruch und ohne_wirkung, mit beiden Werten), `IGNORIERT`.
     7. **Quer-Meldungen:** Eine Meldung `bezugsfertig` wird außerdem in jeden anderen offenen Vorgang eingetragen, dessen `ausweich_basis` oder `wohnung_ids` den Bezug enthält. Diese Vorgänge gelten als berührt.
     8. Nebenwirkungen: `teil_gekauft=ja` → `aw.merken(<Teilkauf-ID>, "gekauft")`; `teil_verbaut=ja` → `"verbaut"` für Teilkauf und Entnahme; `handwerker_vor_ort=ja` → `"vor_ort"` für den Auftrag der laufenden Runde.
     9. `durchrechnen` für jeden berührten Vorgang, danach für jeden anderen offenen Vorgang, dessen `ausweich_basis` eine Wohnung der berührten Vorgänge enthält, danach für jeden Vorgang mit `ursache` gleich einem berührten Vorgang.
@@ -849,9 +974,12 @@ Spec: §3 (Ablauf), §3.3 Regeln 1, 2, 3, 8, §3.4 (Fristen), §4.1 (Neuberechnu
     2. Fallart `defekt`: `d = dringlichkeit.berechnen(…)`. Andere Fallarten: `Dringlichkeit("niedrig", "normal", "kein Defekt-Vorgang", False, None, None, False, [])`.
     3. **Stufe 2** (nur `self.stufe2`, Fallart `defekt`, `d.gast_da`): `ausl = lage.ausloeser(v, res)`. Wenn nicht leer: `kontext = ki_kontext.lage(…)`, `key = ki_kontext.schluessel(kontext)`. Ist `v.wert("lage_schluessel") != key`: `l = self.ki.lage(kontext)`; bei Ergebnis zwei System-Meldungen eintragen (`lage` = `lage.als_json(l)`, `lage_schluessel` = `key`, Rolle `gemini`); bei `None` nur `lage_schluessel`. Liegt ein Fakt `lage` vor: `g = lage.pruefen(aus_json(…), ki_kontext.als_text(kontext), d.reparatur)`; bei `g.ungeeignet` Stufe 1 mit `ungeeignet` neu rechnen; `d.reparatur = strenger(d.reparatur, g.reparatur)`; `d.grund` um `" · Lagebeurteilung: " + "; ".join(g.gruende)` ergänzen. Protokoll `LAGE` (einmal je neuem Schlüssel) und `IGNORIERT` je verworfenem Grund.
     4. Ändert sich `d.reparatur` gegenüber `v.dringlichkeit` (oder gab es noch keine): `v.stufe_seit = anlass`, Protokoll `PRIO` mit `d.grund`. `v.dringlichkeit = d`, `v.ausweich_basis = {w for w, _ in d.geprueft}`.
+    4a. **Wegwahl** (nur Fallart `defekt`, nur solange `defekt` nicht `nein` ist): `v.kette = wegwahl.kette(v, d, k)`, `v.karte = wegwahl.karte(v, d, k)`, `v.weg = v.karte[0]`. Ist `v.weg.name != v.wert("weg")`: System-Meldung `weg` eintragen und `WEG` protokollieren: `f"{alt or '–'} → {neu}: {grund} · entscheidet {entscheider}"` plus die Kosten als `Text Betrag €`, mit ` · ` verbunden.
     5. `w = workflows.fuer(v.fallart)`; `soll = w.soll(v, k)`; `abgleich.abgleichen(v, soll, w.erledigt(v, k), …, freigeber=lambda art: zustaendig.freigeber(art, stadt, welt, self.uhr.jetzt()))`. `stadt` ist die Stadt der ersten Wohnung, ohne Wohnung `""`.
     6. `w.folgen(v, k)`: jede Meldung mit Rolle `system` in den genannten Vorgang eintragen. Betraf eine den eigenen Vorgang: Schritte 1–5 wiederholen (höchstens 5 Durchläufe). Betraf eine einen anderen Vorgang: diesen danach durchrechnen.
-    7. Abschluss: `v.status == "offen"`, `w.abgeschlossen(v, k)` und jedes Ticket, dessen Schlüssel im Soll steht, ist `erledigt` → `v.status = "erledigt"`, `ABSCHLUSS`.
+    6a. **Folge-Vorgänge:** für jeden Eintrag aus `getattr(w, "folgevorgaenge", …)(v, k)` (`{"fallart", "symptom", "wohnung_ids", "meldungen"}`): gibt es noch keinen Vorgang mit `ursache == v.id` und dieser Fallart, einen anlegen (`ursache = v.id`), die Meldungen mit Rolle `system` eintragen, `VERKNÜPFT` protokollieren und ihn durchrechnen.
+    7. Abschluss: `v.status == "offen"`, `w.abgeschlossen(v, k)` und jedes Ticket, dessen Schlüssel im Soll steht, ist `erledigt` (eine `buchung` im Status `ausgefuehrt` zählt als erledigt) → `v.status = "erledigt"`, `ABSCHLUSS`. Danach **Folgeaufgaben:** für jedes Tripel aus `getattr(w, "folgeaufgaben", …)(v, k)` eine `Folgeaufgabe` an `self.folgeaufgaben` hängen (ID `F1`, `F2` …; gleiche Wohnung, Abteilung und Text nur einmal), `FOLGE` protokollieren.
+  - `folgeaufgaben: list[Folgeaufgabe]`, `folgeaufgabe_erledigen(id: str) -> None`, `fruehere_meldungen(wohnung_id: str, ausser: int) -> int` (Zahl der anderen Vorgänge zu dieser Wohnung, gleich welcher Status).
   - **`erledigt(ticket_id: str, text: str = "", absender: str = "") -> list[Zeile]`**: baut ein Signal (Quelle `klick`, Rolle = Abteilung des Tickets, ID aus Ticket-ID und Text, damit ein Doppelklick dedupliziert wird) mit den Meldungen `Meldung("erledigt", "ja", schluessel)` plus `workflow.meldet(v, schluessel, text)` und liefert es ein.
   - **`freigeben(ticket_id, absender="")`**, **`ablehnen(ticket_id, grund, absender="")`**: rufen `abgleich.freigeben` bzw. `ablehnen`, danach `durchrechnen`.
   - **`vorspulen(bis: datetime) -> list[Zeile]`**: Solange es ein Ereignis mit Zeit `<= bis` gibt, das früheste nehmen, Uhr dorthin stellen, behandeln:
@@ -862,9 +990,9 @@ Spec: §3 (Ablauf), §3.3 Regeln 1, 2, 3, 8, §3.4 (Fristen), §4.1 (Neuberechnu
 
 - [ ] **Step 1: Failing tests** (`p = bauen("mini", t("2026-12-03T08:55"), stufe2=False)`; Signale über `pipeline.eingang`; `sag(zeit, rolle, text, verstanden, **kw)` spult mit `p.vorspulen(zeit)` vor und liefert ein):
   - `test_dusche_drei_akte` (ein Test, Schritt für Schritt, mit diesen Prüfungen):
-    1. 09:00 Gast R1, `verstanden={"fallart": "defekt", "symptom": "dusche_defekt", "meldungen": [["defekt", "ja"]]}`. `v1 = p.vorgaenge[1]`; `v1.dringlichkeit.reparatur == "mittel"`, `.gast == "hoch"`, `.ausweich_id == M2`. Status: `zentrale_planung/hold#1`, `gaestekommunikation/angebot/{R1}#1`, `handwerker/auftrag#1`, `finanzen/obligo#1` alle `ausgefuehrt`. `p.finanzbuch.zugesagt(1) == 180`. `p.kalender.belegung(M2, date(2026,12,3), date(2026,12,6)) == "Hold V1"`. `len(p.aw.gast_nachrichten[R1]) == 1`.
+    1. 09:00 Gast R1, `verstanden={"fallart": "defekt", "symptom": "dusche_defekt", "meldungen": [["defekt", "ja"]]}`. `v1 = p.vorgaenge[1]`; `v1.dringlichkeit.reparatur == "mittel"`, `.gast == "hoch"`, `.ausweich_id == M2`. `v1.wert("weg") == "umzug"`, `v1.weg.entscheider == "zentrale_planung"`, `v1.weg.kosten == (("Hold blockiert Musterhof 2: 3 Nächte", 450.0), ("2 Reinigungen", 140.0))`, `v1.kette.naechste_anreise == date(2026, 12, 9)`. Status: `zentrale_planung/hold#1`, `gaestekommunikation/angebot/{R1}#1`, `handwerker/auftrag#1`, `finanzen/obligo#1` alle `ausgefuehrt`. `p.finanzbuch.zugesagt(1) == 180`. `p.kalender.belegung(M2, date(2026,12,3), date(2026,12,6)) == "Hold V1"`. `len(p.aw.gast_nachrichten[R1]) == 1`.
     2. 09:10 Gast: `[["umzug_zustimmung", "ja"]]` (ohne Bezug, mit `vorgang=1`). `reparatur == "niedrig"`; Angebot `erledigt`; `reinigung/bezugscheck#1` `ausgefuehrt`; `zentrale_planung/umbuchung#1` `offen`; Auftrag-Frist `t("2026-12-09T12:00")`; Stand `("umzug_zustimmung", M2) == "ja"`.
-    3. 09:40 `eingang.scan(beispieldaten/scan_schaden.json, "S06", …)` einliefern. `p.vorgaenge[2].wohnung_ids == [M2]`. `v1.dringlichkeit.reparatur == "dringend"`; `v1.dringlichkeit.grund` beginnt mit `"dringend, weil: dusche_defekt ist Grundfunktion, kein Ausweich bis 06.12."` und enthält `"Musterhof 2 eigener offener Vorgang V2"`. Hold, Bezugscheck, Umbuchung `zurueckgezogen`. Auftrag `ausgefuehrt` mit Frist `t("2026-12-03T09:55")`. `p.kalender.belegung(M2, …) is None`. Es gibt ein Ticket `gaestekommunikation/info/{R1}/umzug_abgesagt#1` im Status `erledigt`. `zugesagt(1) == 180`, `zugesagt(2) == 180`.
+    3. 09:40 `eingang.scan(beispieldaten/scan_schaden.json, "S06", …)` einliefern. `p.vorgaenge[2].wohnung_ids == [M2]`. `v1.dringlichkeit.reparatur == "dringend"`; `v1.wert("weg") == "reparatur_jetzt"` und es gibt genau zwei Zeilen `WEG` zu V1; `v1.dringlichkeit.grund` beginnt mit `"dringend, weil: dusche_defekt ist Grundfunktion, kein Ausweich bis 06.12."` und enthält `"Musterhof 2 eigener offener Vorgang V2"`. Hold, Bezugscheck, Umbuchung `zurueckgezogen`. Auftrag `ausgefuehrt` mit Frist `t("2026-12-03T09:55")`. `p.kalender.belegung(M2, …) is None`. Es gibt ein Ticket `gaestekommunikation/info/{R1}/umzug_abgesagt#1` im Status `erledigt`. `zugesagt(1) == 180`, `zugesagt(2) == 180`.
     4. 10:20 Handwerker, `vorgang=1`: `[["teil_noetig", "Mischbatterie"]]`. `lager/anfrage/Mischbatterie#1` `ausgefuehrt`, Frist 10:40; kein Teilkauf.
     5. `p.vorspulen(t("2026-12-03T10:41"))`: Teilkauf und Ausgabe `ausgefuehrt`; `gebucht(1) == 95`.
     6. 10:55 Handwerker: `[["teil_gekauft", "ja"]]`. Keine neuen Tickets.
@@ -879,6 +1007,9 @@ Spec: §3 (Ablauf), §3.3 Regeln 1, 2, 3, 8, §3.4 (Fristen), §4.1 (Neuberechnu
   - `test_neue_runde`: Dusche, kein Umzug nötig (Handwerker meldet `defekt=nein` schon um 09:20), danach 15:00 Gast `defekt=ja` → `v.runde == 2`, `v.status == "offen"`, Ticket `handwerker/auftrag#2` `ausgefuehrt`, `handwerker/auftrag#1` weiter `erledigt`, `zugesagt(1) == 360`.
   - `test_widerspruch_lager`: zwei Lageristen widersprechen sich → Stand bleibt beim ersten Wert, eine Zeile `WIDERSPR`.
   - `test_kalender_loest_neuberechnung_aus`: zuerst `eingang.kalender(…, "buchung", wohnung="S06", von=date(2026,12,4), bis=date(2026,12,6))` einliefern, dann Schritt 1. `reparatur == "dringend"`, der Grund enthält `"Musterhof 2 belegt ab 04.12."` und `"Musterhof 3 belegt ab 05.12."`. Dann `eingang.kalender(…, "storno", reservierung=R5)`: V1 rechnet neu, `ausweich_id == M3`, `reparatur == "mittel"`, Ticket `zentrale_planung/hold#1` `ausgefuehrt`, Auftrag-Frist `t("2026-12-03T18:00")`.
+  - `test_externe_ursache`: 09:00 Gast R1 `kein_internet`, `defekt=ja` → Weg `reparatur_spaeter`, Auftrag `ausgefuehrt`, `zugesagt(1) == 180`. 10:50 Rolle `objektbetreuung`, `vorgang=1`: `[["ursache_extern", "anbieter"], ["dauer_bis", "13 Uhr"]]` → `v.wert("weg") == "extern"`, Auftrag `zurueckgezogen`, `zugesagt(1) == 0`, die letzte Gastnachricht enthält `"13 Uhr"`. 13:15 Gast `defekt=nein` → Vorgang `erledigt`.
+  - `test_sicherheit_gast_entwarnt_nicht`: 09:00 Gast R1 `therme_stoerung`, `defekt=ja`; 09:20 derselbe Gast `defekt=nein` → Stand `defekt == "ja"`, Stand `gast_meldet_behoben == "ja"`, eine Zeile `WIDERSPR`, Auftrag weiter `ausgefuehrt`, Vorgang `offen`.
+  - `test_mensch_waehlt_weg`: nach Schritt 1 `eingang.fakt(…, 1, "weg", "reparatur_jetzt", "mensch", "Leitung")` → Hold und Angebot `zurueckgezogen`, kein weiterer System-Eintrag `weg`.
   - `test_nicht_verstanden`: Freitext ohne `vorverstanden`, `KeineKI` → Vorgang `sonstiges`, Ticket `gaestekommunikation/frage#1`, Stand `gast_unbekannt == "ja"`.
   - `test_lage_hebt_an` (`stufe2=True`, `FesteKI(lagen={"dusche_defekt": Lagebeurteilung("hoch", [Begruendung("Umzug nachts mit Baby nicht zumutbar", "nachts nicht umziehen")], [], "hoch")})`): Pipeline mit Start `2026-12-02T23:00`; Gast R1 um 23:10 mit `verstanden` wie in Schritt 1 und dem Text `"Die Dusche ist kaputt, wir können mit dem Baby nachts nicht umziehen."` → `reparatur == "hoch"`, eine Zeile `LAGE`, Stand hat `lage` und `lage_schluessel`. Ein zweites `durchrechnen` ruft die KI nicht erneut auf (`len(ki.aufrufe) == 1`).
   - `test_lage_erfundenes_zitat`: Zitat `"das Kind hat Fieber"` → `reparatur == "mittel"`, eine Zeile `IGNORIERT`.
@@ -935,17 +1066,21 @@ Spec: §12. Gruppe D. Braucht Task 13. `pipeline.szenario` (Task 14) wird nur zu
 **Interfaces:**
 
 - **`sichten.py`** (reine Funktionen, geben `str` zurück):
-  - `baum(v: Vorgang, welt, seit_zeile: int = 0) -> str`:
+  - `baum(v: Vorgang, welt, seit_zeile: int = 0, fruehere: int = 0) -> str`:
     ```
     Vorgang V1 · defekt (dusche_defekt) · Musterhof 1 · offen · Runde 1
     Reparatur: DRINGEND · Gast: hoch
     weil: dusche_defekt ist Grundfunktion, kein Ausweich bis 06.12. (geprüft: …)
+    Weg: Reparatur jetzt · entscheidet Objektbetreuung · Anfahrt 180 €
+         sonst möglich: Storno-Angebot (Erstattung Restnächte: 3 360 €)
+    Kette: Gast bis 06.12. · Lücke 3 Tage · nächste Anreise 09.12.
     ~ ├─ handwerker/auftrag#1                    ausgeführt        bis 09:55    180 €
       │  ├─ finanzen/obligo#1                    ausgeführt                     180 €
     + │  └─ handwerker/teilkauf/Mischbatterie#1  ausgeführt                      95 €
     - ├─ zentrale_planung/hold#1                 zurückgezogen
     ✓ └─ gaestekommunikation/angebot/…#1         erledigt
     ```
+    - Kopf: Zeilen `Weg:` und `sonst möglich:` aus `v.karte` (Namen: `extern` → „Extern“, `reparatur_spaeter` → „Reparatur später“, `umzug` → „Umzug“, `reparatur_jetzt` → „Reparatur jetzt“, `storno` → „Storno-Angebot“, `entschaedigen` → „Entschädigen“; Entscheider: „Objektbetreuung“, „Zentrale Planung“, „Guest Experience“), Zeile `Kette:` aus `v.kette` (bei `gefaehrdet` mit dem Zusatz ` · Reparatur frühestens TT.MM. · ANREISE GEFÄHRDET`). Fehlen `v.karte` oder `v.kette`, entfallen die Zeilen. Gibt es frühere Vorgänge zur Wohnung, eine Zeile `Hinweis: {n} frühere Meldungen in dieser Wohnung` (der Aufrufer übergibt `fruehere: int = 0`).
     - Tickets als Baum über `soll.eltern`, Wurzeln in der Reihenfolge des Anlegens.
     - Erste Spalte: Zeichen nach `letzte_art`, nur wenn `letzte_zeile > seit_zeile`: `NEU`, `NACHRICHT`, `BUCHUNG`, `LAGER` → `+`; `GEÄNDERT` → `~`; `ZURÜCK`, `GEGENZUG` → `-`; `ERLEDIGT` → `✓`; `FREIGABE`, `WARTET`, `BLOCKER` → `!`. Sonst Leerzeichen.
     - Status in Klartext: `offen` → „wartet auf Eltern“, `wartet_freigabe` → `f"wartet auf Freigabe ({freigabe_bei})"`, `wartet_beruhigung` → `f"Beruhigung bis {HH:MM}"`, `ausgefuehrt` → „ausgeführt“, `zurueckgezogen` → „zurückgezogen“, die anderen wörtlich.
@@ -955,6 +1090,7 @@ Spec: §12. Gruppe D. Braucht Task 13. `pipeline.szenario` (Task 14) wird nur zu
   - `lager(lager) -> str`: Bestand je Teil und die Bewegungen.
   - `abteilung(name: str, vorgaenge) -> str`: alle nicht zurückgezogenen Tickets dieser Abteilung über alle Vorgänge, dazu Tickets, die bei ihr auf Freigabe warten.
   - `gast(res_id: str, aw) -> str`: die Nachrichten an diesen Gast mit Uhrzeit.
+  - `wohnung(wohnung_id: str, pipeline) -> str`: Name, alle Vorgänge zur Wohnung (Nummer, Symptom, Status, Runde), die Buchungskette ab heute und die Folgeaufgaben (ID, Abteilung, Text, fällig, Status).
 - **`konsole.py`:**
   - `class Konsole(pipeline)` mit `ausfuehren(zeile: str) -> str` für die Befehle aus Spec §12. Merkt je Vorgang die letzte gezeigte Protokollzeile, damit `baum` nur neue Änderungen markiert. Unbekannter Befehl → Hilfetext. Fehler werden als Text zurückgegeben, nie als Absturz.
   - Zeitangaben: `uhr +20m`, `uhr +2h`, `uhr 10:40` (heute; liegt die Zeit zurück: morgen).
@@ -966,6 +1102,8 @@ Spec: §12. Gruppe D. Braucht Task 13. `pipeline.szenario` (Task 14) wird nur zu
   - `test_baum_kopf`: erste Zeile `== "Vorgang V1 · defekt (dusche_defekt) · Musterhof 1 · offen · Runde 1"`; zweite Zeile `== "Reparatur: DRINGEND · Gast: hoch"`.
   - `test_baum_zeichen`: mit `seit_zeile` = Protokollstand vor Schritt 3 beginnt die Zeile des Holds mit `"-"`, die des Auftrags mit `"~"`, die des Obligos mit `" "`.
   - `test_baum_einrueckung`: die Zeile mit `finanzen/obligo#1` enthält `"│  "` oder `"   "` vor `├─`/`└─`; der Auftrag steht vor dem Obligo.
+  - `test_baum_weg_und_kette`: nach Schritt 1 gibt es eine Zeile, die mit `"Weg: Umzug · entscheidet Zentrale Planung"` beginnt und `"450 €"` enthält; nach Schritt 3 beginnt sie mit `"Weg: Reparatur jetzt"`; die Zeile `Kette:` enthält `"nächste Anreise 09.12."`.
+  - `test_wohnung_sicht`: `Konsole(p).ausfuehren("zeige wohnung S14")` enthält `"Musterhof 1"` und `"V1"`.
   - `test_baum_frist_und_betrag`: die Auftragszeile enthält `"bis 09:55"` und `"180 €"`.
   - `test_finanzen_summen`: nach dem ganzen Lauf enthält `finanzen(p.finanzbuch, 1)` die Texte `"zugesagt 180"` und `"gebucht 95"`.
   - `test_konsole_fakt_und_uhr`: `Konsole(p).ausfuehren("fakt V1 teil_noetig=Mischbatterie als handwerker")` → Stand gesetzt; `ausfuehren("uhr +25m")` → Uhr 25 Minuten weiter.
@@ -979,7 +1117,7 @@ Spec: §12. Gruppe D. Braucht Task 13. `pipeline.szenario` (Task 14) wird nur zu
 
 ### Halt: Vorführung für Jonas
 
-Der Koordinator führt `python -m pipeline szenario dusche --schritt` auf `mini` und auf `paket` vor. Jonas liest den Baum nach jedem Akt. Erst nach seinem Ja geht es mit Gruppe E weiter. Änderungswünsche an Texten oder an der Baumansicht werden hier eingesammelt.
+Der Koordinator führt `python -m pipeline szenario dusche --schritt` auf `mini` und auf `paket` vor. Jonas liest den Baum nach jedem Akt, samt Weg, Kostenkarte und Buchungskette im Kopf. Erst nach seinem Ja geht es mit Gruppe E weiter. Änderungswünsche an Texten oder an der Baumansicht werden hier eingesammelt.
 
 ---
 
@@ -1089,11 +1227,89 @@ Spec: §6. Gruppe E. Braucht Task 13.
 
 ---
 
+### Task 18a: Selbst repariert und Folgeaufgaben
+
+Spec: §6.2, §6.4. Gruppe E. Braucht Task 13. Ändert nur die eigene Datei; die Haken im Kern gibt es seit Task 13.
+
+**Files:** Modify `pipeline/workflows/selbsthilfe.py` (Platzhalter aus Task 9 ersetzen). Create `tests/test_selbsthilfe.py`.
+
+**Interfaces** (`r = v.runde`, `w = v.wohnung_ids[0]`; „vom Gast behoben“ heißt: der geltende `defekt`-Eintrag hat Wert `nein` und Rolle `gast`, und weder `v.ursache` noch `ursache_extern` ist gesetzt):
+
+- `rueckfrage(v, k) -> list[SollTicket]`: Gilt `defekt == "ja"` und gibt es im Tagebuch einen Eintrag `defekt=nein` von Rolle `gast`, der später gemeldet wurde als der geltende Eintrag, oder ist `gast_meldet_behoben == "ja"`: `handwerker/rueckfrage#r` (`aktion="frage"`, Ergebnis „Gast meldet: geht wieder. Termin absagen oder trotzdem kommen?“). Sonst `[]`.
+- `tickets(v, k) -> list[SollTicket]` (wird nur bei `defekt == "nein"` aufgerufen): vom Gast behoben und `handwerker_unterwegs == "ja"` → `handwerker/absage#r` (`aktion="auftrag"`, `endgueltig=True`, Ergebnis „Einsatz absagen, die Anfahrt wird berechnet“) und `finanzen/anfahrt#r` (`aktion="buchung"`, `eltern="handwerker/absage#r"`, `buchungsart=ausgabe`, Betrag `preise["anfahrt"]`). Sonst `[]`.
+- `erledigt(v, k) -> set[str]`: die Rückfrage, sobald `v.wert("antwort", schluessel)` gesetzt ist.
+- `folgeaufgaben(v, k) -> list[tuple[str, str, datetime | None]]` (Abteilung, Text, fällig):
+  - vom Gast behoben: `("gaestekommunikation", f"Beim Gast nachfragen, ob es weiter funktioniert ({v.symptom})", v.seit[("defekt", w)] + 4 h)` und `("reinigung", f"Bei der nächsten Reinigung prüfen: {v.symptom}", None)`
+  - `v.runde >= 2`: `("objektbetreuung", f"Ursache klären: {v.symptom} zum {v.runde}. Mal in dieser Wohnung", None)`
+
+- [ ] **Step 1: Failing tests** (Pipeline wie in Task 13, Start `2026-12-03T08:55`, `stufe2=False`):
+  - `test_gast_entwarnt_bestaetigten_defekt`: 09:00 Gast R1 `dusche_defekt`, `defekt=ja`; 09:30 Handwerker (`vorgang=1`) `defekt=ja`; 10:00 Gast `defekt=nein` → Stand `ja`; Ticket `handwerker/rueckfrage#1` `ausgefuehrt`; Auftrag unverändert. `p.erledigt("V1/handwerker/rueckfrage#1", "komme trotzdem")` → Rückfrage `erledigt`.
+  - `test_absage_kostet_anfahrt`: 09:00 Gast R1 `geraet_defekt`, `defekt=ja`; 09:30 Handwerker `[["handwerker_unterwegs", "ja"]]`; 09:40 Gast `defekt=nein`. Auftrag `zurueckgezogen`; `zugesagt(1) == 0`; `handwerker/absage#1` `erledigt`; `gebucht(1) == 180`; keine Zeile `BLOCKER`; Vorgang `erledigt`.
+  - `test_folgeaufgaben_nach_selbstreparatur`: danach `len(p.folgeaufgaben) == 2`; Abteilungen `{"gaestekommunikation", "reinigung"}`; die erste ist fällig um `t("2026-12-03T13:40")`; beide `wohnung_id == M1`, `aus_vorgang == 1`; zwei Zeilen `FOLGE`.
+  - `test_ohne_handwerker_unterwegs_keine_anfahrt`: wie `test_doch_heile` aus Task 13 → `gebucht(1) == 0`, kein Ticket `absage`.
+  - `test_wiederkehr_ist_runde_2`: nach der Selbstreparatur 15:00 Gast `defekt=ja` → `v.runde == 2`, Ticket `handwerker/auftrag#2`.
+  - `test_ursache_klaeren_ab_runde_2`: Runde 2 durch den Handwerker beendet → eine Folgeaufgabe der `objektbetreuung`, deren Text mit `"Ursache klären"` beginnt.
+  - `test_therme_reset_kein_abschluss`: 09:00 Gast `therme_stoerung`; 09:20 Gast `defekt=nein` → Rückfrage an den Handwerker vorhanden, Vorgang `offen`, keine Folgeaufgabe.
+  - `test_extern_keine_nachsorge`: der Lauf `test_externe_ursache` aus Task 13 → `p.folgeaufgaben == []`.
+  - `test_fruehere_meldungen`: nach zwei abgeschlossenen Vorgängen verschiedener Fallart zur selben Wohnung ist `p.fruehere_meldungen(M1, ausser=2) == 1`.
+- [ ] **Step 2:** Tests ausführen, sie müssen fehlschlagen.
+- [ ] **Step 3:** Implementieren.
+- [ ] **Step 4:** Alle Tests grün. **Commit** `feat(selbsthilfe): Entwarnung durch den Gast, Absage mit Anfahrt, Folgeaufgaben`.
+
+---
+
+### Task 18b: Storno-Kette, Weg-Wechsel, nächster Gast
+
+Spec: §4.2 (Gast hilft sich selbst), §4.3, §6.3. Gruppe E. Braucht Task 13.
+
+**Files:** Modify `pipeline/workflows/storno.py` (Platzhalter aus Task 9 ersetzen). Create `pipeline/workflows/anreise_gefaehrdet.py`, `tests/test_storno.py`.
+
+**Interfaces** (`r = v.runde`, `w = v.wohnung_ids[0]`, `weg = v.wert("weg")`):
+
+- **Nach der Reparatur** (`v.wert("defekt", w) == "nein"`) gibt `storno.tickets` nur noch das Verkürzen und die Erstattung zurück (falls es sie gab): keine Sperre, keine Überbrückung, kein Angebot. So endet die Sperre mit der Reparatur, die Erstattung bleibt.
+- **`storno.tickets(v, k)`** bei `weg == "storno"` (die Reservierung ist der Bezug des Stand-Schlüssels `("storno_zustimmung", <res>)`, sonst `v.dringlichkeit.reservierung_id`; `res = k.kalender.reservierung(…)`, `z = v.wert("storno_zustimmung", res.id)`):
+  - immer: `objektbetreuung/ueberbrueckung#r` (`aktion="auftrag"`, Ergebnis „Überbrückung für den Gast organisieren (Ersatzgerät, Hotel oder Teilerstattung laut Katalog)“)
+  - `z is None`: `gaestekommunikation/storno_angebot/{res.id}#r` (`aktion="angebot"`, Frist `v.seit[("weg", "")] + 30 min`, Text aus Vorlage `storno_angebot`). Bei `frist_abgelaufen` dafür: `gaestekommunikation/nachfassen_storno/{res.id}#r` (`aktion="auftrag"`, Ergebnis „Gast anrufen und Antwort zum Storno-Angebot einholen“).
+  - `z == "ja"`, mit `neu = min(res.abreise, v.seit[("storno_zustimmung", res.id)].date() + 1 Tag)` und `rest = (<Abreise vor dem Verkürzen> - neu).days`:
+    - `zentrale_planung/verkuerzen/{res.id}#r` (`aktion="verkuerzen"`, `endgueltig=True`, Details `res`, `abreise=neu`)
+    - `reinigung/abreise_vorziehen#r` (`aktion="auftrag"`, `eltern` Verkürzen, Details `an=<Reinigung der Stadt>`, `datum=neu`)
+    - `gaesteservice/erstattung/{res.id}#r` (`aktion="erstattung"`, `eltern` Verkürzen, Betrag `rest * res.nachtpreis`, ohne Nachtpreis `betrag_offen=True`, Ergebnis „Restnächte erstatten: {rest}“). Braucht immer eine Freigabe (Task 7).
+    - `zentrale_planung/sperre#r` (`aktion="sperre"`, `eltern` Verkürzen, Details `wohnung=w`, `von=neu`, `bis` = nächste Anreise nach `neu`, sonst `neu + 14 Tage`)
+    - `gast_info.ticket(…, "storno_bestaetigt")`
+
+    Die ursprüngliche Abreise steht nach dem Ausführen nicht mehr im Kalender. Deshalb merkt sich das Modul nichts selbst, sondern liest sie aus dem Beleg des Verkürzen-Tickets (`v.tickets[…].beleg`, ISO-Datum), falls es schon ausgeführt ist, sonst aus `res.abreise`.
+  - `z == "nein"`: nur die Überbrückung.
+- **`storno.tickets(v, k)`** bei `weg == "entschaedigen"`: Die Reservierung ist der Bezug des Stand-Schlüssels `("gast_selbsthilfe", <res>)`. `gaesteservice/erstattung/{res}#r` (`aktion="erstattung"`, Betrag `float(auslage_eur)` falls gemeldet, sonst `betrag_offen=True`, Ergebnis „Auslage des Gastes prüfen und entscheiden“) und `gast_info.ticket(…, "wir_klaeren")`.
+- `storno.erledigt(v, k)`: das Storno-Angebot, sobald `z` nicht `None` ist.
+- `storno.folgen(v, k)`: `[]`.
+- `storno.folgevorgaenge(v, k)`: ist `v.kette` gesetzt und `v.kette.gefaehrdet` → `[{"fallart": "anreise_gefaehrdet", "symptom": v.symptom, "wohnung_ids": [w], "meldungen": [Meldung("betrifft_res", v.kette.naechste_res), Meldung("anreise", v.kette.naechste_anreise.isoformat()), Meldung("reparatur_fruehestens", …)]}]`, sonst `[]`.
+- **`anreise_gefaehrdet.py`** (`res = v.wert("betrifft_res")`):
+  - `soll`: hat der Eltern-Vorgang `defekt == "nein"`, leer. Sonst `zentrale_planung/vorab_loesung/{res}#1` (`aktion="frage"`, Ergebnis „Anreise am {TT.MM.} gefährdet, Reparatur frühestens {TT.MM.}. Gast vorab umbuchen oder informieren.“, Frist = Anreisetag 15:00 minus 48 Stunden)
+  - `erledigt`: die Frage, sobald eine `antwort` vorliegt. `meldet`: `[Meldung("antwort", text, schluessel)]`.
+  - `folgen`: `[]`. `abgeschlossen`: Antwort liegt vor, oder der Eltern-Vorgang (`k.vorgaenge[v.ursache]`) hat `defekt == "nein"`.
+  - `FAKTEN = {"betrifft_res", "anreise", "reparatur_fruehestens"}`
+
+- [ ] **Step 1: Failing tests** (Pipeline wie in Task 13, Start `2026-12-03T08:55`, `stufe2=False`. Vorbereitung `voll()`: Buchung auf `M2` vom 04. bis 06.12. einliefern, dann 09:00 Gast R1 `dusche_defekt`; danach 09:30 Handwerker `[["reparatur_fruehestens", "2026-12-08"]]`):
+  - `test_storno_angebot`: nach `voll()`: `v.wert("weg") == "storno"`; `v.weg.kosten == (("Erstattung Restnächte: 3", 360.0),)`; Tickets `gaestekommunikation/storno_angebot/{R1}#1` (`ausgefuehrt`, Frist `t("2026-12-03T10:00")`), `objektbetreuung/ueberbrueckung#1` und `handwerker/auftrag#1` vorhanden.
+  - `test_naechster_gast_bekommt_vorgang`: nach `voll()` gibt es `p.vorgaenge[2]` mit `fallart == "anreise_gefaehrdet"`, `ursache == 1`, Ticket `zentrale_planung/vorab_loesung/{R12}#1` mit Frist `t("2026-12-07T15:00")`.
+  - `test_schweigen`: `p.vorspulen(t("2026-12-03T10:01"))` → Ticket `gaestekommunikation/nachfassen_storno/{R1}#1`.
+  - `test_annahme_kette`: 09:40 Gast `[["storno_zustimmung", "ja"]]`. Angebot `erledigt`; Verkürzen `erledigt`, die Reservierung R1 endet im Kalender am 04.12.; `reinigung/abreise_vorziehen#1` `ausgefuehrt`; Erstattung `wartet_freigabe` mit `betrag_eur == 240` und `freigabe_bei == "gaesteservice"`; Sperre `ausgefuehrt`, `p.kalender.belegung(M1, date(2026,12,4), date(2026,12,9)) == "gesperrt (V1)"`. Ein zweites `durchrechnen` ändert nichts (Betrag bleibt 240).
+  - `test_sperre_endet_mit_reparatur`: danach `p.freigeben(…erstattung…)` und `p.erledigt(…erstattung…)`; am 08.12. 10:00 Handwerker `defekt=nein` → Sperre `zurueckgezogen`, Kalender frei, Erstattung weiter `erledigt`, V1 und V2 `erledigt`.
+  - `test_erstattung_ueberlebt_reparatur`: wie zuvor, aber ohne Freigabe → nach `defekt=nein` ist die Erstattung weiter `wartet_freigabe` und V1 bleibt `offen`.
+  - `test_ablehnung`: Gast `storno_zustimmung=nein` → Angebot `erledigt`, kein Verkürzen, Überbrückung und Auftrag bleiben.
+  - `test_ruecknahme_wenn_ausweich_auftaucht`: vor einer Antwort `eingang.kalender(…, "storno", reservierung=<die Buchung auf M2>)` → `v.wert("weg") == "umzug"`, Storno-Angebot `zurueckgezogen`, Hold und Umzugsangebot vorhanden.
+  - `test_weg_wechsel_selbsthilfe` (ohne `voll()`): 09:00 Gast R1 `dusche_defekt` → Weg `umzug`. 09:20 Gast `[["gast_selbsthilfe", "hotel"], ["auslage_eur", "150"]]` → `v.wert("weg") == "entschaedigen"`; Hold und Angebot `zurueckgezogen`; `p.kalender.belegung(M2, date(2026,12,3), date(2026,12,6)) is None`; `gaesteservice/erstattung/{R1}#1` `wartet_freigabe`, `betrag_eur == 150`; `v.dringlichkeit.gast_da is False`; Auftrag-Frist `t("2026-12-09T12:00")`; genau zwei Zeilen `WEG` (`– → umzug`, `umzug → entschaedigen`).
+- [ ] **Step 2:** Tests ausführen, sie müssen fehlschlagen.
+- [ ] **Step 3:** Implementieren.
+- [ ] **Step 4:** Alle Tests grün. **Commit** `feat(storno): Storno-Angebot als Standardweg, Weg-Wechsel, Vorgang für den nächsten Gast`.
+
+---
+
 ### Task 19: Szenarien, Aufnahme, Repo-Wächter
 
-Spec: §10, §11, §13. Allein. Braucht Tasks 14–18.
+Spec: §10, §11, §13. Allein. Braucht Tasks 14–18b.
 
-**Files:** Create `szenarien/{doch_heile,chaos,schweigen,haus,scan_nacharbeit,baby_nachts,notfall_eigentuemer}.json`, `tests/test_szenarien.py`, `tests/test_repo_sauber.py`.
+**Files:** Create `szenarien/{doch_heile,chaos,schweigen,haus,scan_nacharbeit,baby_nachts,notfall_eigentuemer,externe_ursache,selbst_repariert,haus_voll_storno,weg_wechsel}.json`, `tests/test_szenarien.py`, `tests/test_repo_sauber.py`.
 
 **Interfaces:**
 
@@ -1105,31 +1321,40 @@ Spec: §10, §11, §13. Allein. Braucht Tasks 14–18.
   - `scan_nacharbeit`: die zwei Scans aus Task 18.
   - `baby_nachts`: Start `2026-12-02T23:00`, `"stufe2": true`, **ein Freitext-Schritt ohne `verstanden`**: Gast S14 um 23:10: „Unsere Dusche geht nicht. Wir können mit dem Baby nachts nicht umziehen.“
   - `notfall_eigentuemer`: Start Sa `2026-11-28T10:00`, Gast S01 `keine_heizung` (`N3` in der Miniwelt), zuerst meldet die Objektbetreuung `eigentuemer_limit_eur=300` und `eigentuemer_erreichbar=nein`, danach der Handwerker `kosten_eur=450`.
+  - `externe_ursache`: die Schritte aus `test_externe_ursache` (Task 13), Gast über `"wohnung": "S14"`.
+  - `selbst_repariert`: Start `2026-11-30T09:00`. Teil a: Gast in Wohnung S01 meldet `therme_stoerung`, 20 Minuten später `defekt=nein` („Reset hat geholfen“). Teil b: Gast in Wohnung S06 meldet `geraet_defekt`, Handwerker `handwerker_unterwegs=ja`, Gast `defekt=nein`. Die Gäste nur über `"wohnung"` ansprechen, nicht über `"reservierung"`.
+  - `haus_voll_storno`: die Schritte aus `test_annahme_kette` und `test_sperre_endet_mit_reparatur` (Task 18b), samt Freigabe und Erledigung der Erstattung; die Buchung über `"kalender": {"art": "buchung", "wohnung": "S06", …}`.
+  - `weg_wechsel`: die Schritte aus `test_weg_wechsel_selbsthilfe` (Task 18b).
 - **`tests/test_szenarien.py`:** ein Test je Szenario auf der Miniwelt, mit den Prüfungen aus Spec §13 „Erwartet“. Konkret mindestens:
   - `doch_heile`: `zugesagt(1) == 0`, Vorgang `erledigt`.
   - `chaos`: Stand `teil_im_lager == "ja"`, genau eine Zeile `WIDERSPR` zum Lager und eine zum Gast, `runde == 2`, Ticket `handwerker/auftrag#2` vorhanden, keine Buchung doppelt (`len` der Obligo-Buchungen == 2).
   - `schweigen`: `reparatur == "hoch"`, Ticket `nachfassen` vorhanden.
   - `haus`: genau ein Vorgang mit `umfang == "haus"`; der Vorgang zu S04 hat `ursache`; der zu S01 nicht; im Vorgang zu S04 war nie ein Ticket `handwerker/auftrag#1` im Status `ausgefuehrt`.
   - `notfall_eigentuemer`: Auftrag `wartet_freigabe` mit `freigabe_bei == "objektbetreuung (Rufbereitschaft)"`, Betrag 570 (450 plus Zuschlag 120), Ticket `objektbetreuung/eigentuemer_info#1` vorhanden, kein Ticket `eigentuemer_anruf`.
+  - `externe_ursache`: Weg am Ende `extern`, `zugesagt(1) == 0`, Vorgang `erledigt`.
+  - `selbst_repariert`: Vorgang zu S01 `offen` mit Ticket `handwerker/rueckfrage#1`; Vorgang zu S06 `erledigt`, `gebucht == 180`, zwei Folgeaufgaben an der Wohnung S06.
+  - `haus_voll_storno`: Erstattung 240 `erledigt`, Sperre am Ende `zurueckgezogen`, zwei Vorgänge, beide `erledigt`.
+  - `weg_wechsel`: genau zwei Zeilen `WEG`, Hold `zurueckgezogen`, Erstattung 150 `wartet_freigabe`.
+  - `test_neue_szenarien_auf_paket` (`@pytest.mark.paket`): `externe_ursache`, `haus_voll_storno` und `weg_wechsel` laufen auf dem Paket ohne Fehler durch und enden mit demselben Weg wie auf der Miniwelt.
   - `baby_nachts` (spielt aus `aufzeichnungen/` ab; bis zur Aufnahme mit `pytest.mark.skipif` übersprungen, wenn der Ordner `aufzeichnungen/verstehen` leer ist): Fallart `defekt`; `STUFEN.index(reparatur) <= STUFEN.index("mittel")`; jeder Grund in `d.grund` nach „Lagebeurteilung:“ enthält ein Zitat, das in `v.nachrichten` oder im Kontext vorkommt.
 - **`tests/test_repo_sauber.py`:**
-  - `test_env_nicht_verfolgt`: `git ls-files` enthält weder `.env` noch einen Pfad unter `docs/superpowers/reviews/`.
+  - `test_env_nicht_verfolgt`: `git ls-files` (ausgeführt in `backend/`, also nur Dateien unter `backend/`) enthält weder `.env` noch einen Pfad mit `reviews/`.
   - `test_erfundene_daten_markiert`: jede JSON-Datei direkt unter `beispieldaten/` hat `_hinweis`; `beispieldaten/miniwelt/MINIWELT.md` existiert.
   - `test_kein_pakettext_im_repo` (`@pytest.mark.paket`): sammelt aus dem Paket alle `guest.fullName`, alle `profile.name` der Wohnungen und Anlagen, alle Namen aus `people.json` mit Typ `Employee`, `Technician`, `Owner`, `Cleaner`, alle Codes aus `smart_locks.json`, und von jeder Nachricht, Mail und jedem Ereignis die ersten 40 Zeichen (nur Texte ab 25 Zeichen). Durchsucht alle Dateien aus `git ls-files` (Text, UTF-8, Fehler überlesen). Erwartet null Treffer. Bei Treffern nennt die Fehlermeldung nur Datei und Zeile, **nicht den Treffertext**.
 
 - [ ] **Step 1:** Szenario-Dateien und Tests schreiben.
 - [ ] **Step 2:** Tests ausführen; alle außer `baby_nachts` müssen grün werden. Schlägt `test_kein_pakettext_im_repo` an: die Fundstellen dem Koordinator melden, nichts selbst umschreiben, was nicht zu diesem Task gehört.
-- [ ] **Step 3: Aufnahme, nur mit Jonas' Zustimmung.** Der Koordinator fragt Jonas. Dann:
+- [ ] **Step 3: Aufnahme** (keine Rückfrage nötig):
   - Miniwelt (wird committet, enthält nur erfundene Texte): `GEMINI_MODUS=aufnehmen python -m pipeline szenario baby_nachts --welt mini`. Das sind zwei Aufrufe (Verstehen, Lage).
   - Paket (bleibt privat): `GEMINI_MODUS=aufnehmen python -m pipeline szenario baby_nachts --welt paket`, danach prüfen, dass die Dateien unter `ARBIO_PRIVAT_DIR/aufzeichnungen` liegen und `git status` nichts Neues außer `aufzeichnungen/` der Miniwelt zeigt.
   - Für den Pitch drei bis fünf freie Sätze, die Jonas zeigen will, einmal über `python -m pipeline live --welt paket` eingeben; sie landen ebenfalls privat.
-- [ ] **Step 4:** `.venv/bin/pytest -q` ohne Netz komplett grün (`GEMINI_MODUS=abspielen`). **Commit** `feat(szenarien): sieben Szenarien, Aufzeichnungen der Miniwelt, Repo-Wächter`.
+- [ ] **Step 4:** `.venv/bin/pytest -q` ohne Netz komplett grün (`GEMINI_MODUS=abspielen`). **Commit** `feat(szenarien): elf Szenarien, Aufzeichnungen der Miniwelt, Repo-Wächter`.
 
 ---
 
 ### Task 20: Sonderweg (Stufe 3, optional)
 
-Spec: §5.2. Parallel zu Task 21. Nur bauen, wenn nach Task 19 Zeit bleibt. Ohne diesen Task gilt der Blocker `objektbetreuung/entscheidung` aus Task 9.
+Spec: §5.2. Parallel zu Task 21. Nur bauen, wenn nach Task 19 Zeit bleibt. Ohne diesen Task gilt das Ticket `objektbetreuung/ueberbrueckung` aus Task 18b.
 
 **Files:** Create `pipeline/katalog.py`, `pipeline/workflows/sonderweg.py`, `tests/test_sonderweg.py`. Modify `pipeline/ki.py` (Methode ergänzen), `pipeline/gemini.py` (Methode ergänzen), `pipeline/kern.py` (ein Aufruf in `durchrechnen`).
 
@@ -1138,12 +1363,12 @@ Spec: §5.2. Parallel zu Task 21. Nur bauen, wenn nach Task 19 Zeit bleibt. Ohne
 - `katalog.py`: `@dataclass(frozen=True) class KatalogAktion(name, abteilung, aktion, ergebnis, geld: bool, preis: str | None)` und `KATALOG: dict[str, KatalogAktion]` mit genau: `ersatzgeraet_bringen` (objektbetreuung, `auftrag`, kein Geld), `techniker_zuschlag` (handwerker, `auftrag`, Geld, Preis `anfahrt`+`zuschlag`), `hotel_nacht` (zentrale_planung, `hotel`, Geld, Preis `hotel_nacht`), `reststornierung_anbieten` (gaestekommunikation, `erstattung`, Geld, Betrag offen), `engmaschig_informieren` (gaestekommunikation, `auftrag`), `eigentuemer_fragen` (objektbetreuung, `frage`).
 - `KI.sonderweg(self, kontext: dict) -> list[tuple[str, str]]` (Name, Begründung). `KeineKI` und `FesteKI` geben `[]` zurück (`FesteKI` bekommt den Parameter `sonderwege: dict[str, list[tuple[str, str]]] = {}`, Schlüssel `kontext["symptom"]`). `GeminiKI.sonderweg` wie `lage`, Schema `{schritte[{aktion, begruendung}]}`, Art `sonderweg`.
 - `workflows/sonderweg.py`: `tickets(v, k) -> list[SollTicket]` liest `v.wert("sonderweg")` (JSON-Liste von Namen) und baut je Name ein Ticket `f"{abteilung}/sonderweg/{name}#{v.runde}"`. Bei `geld`: Betrag aus den Preisen oder `betrag_offen=True`, darunter ein Finanz-Ticket `finanzen/obligo/{name}#r` (`aktion="buchung"`, `buchungsart=obligo`), außer bei `erstattung`.
-- Kern, in `durchrechnen` nach Schritt 5: Enthält das Soll `objektbetreuung/entscheidung#r` und ist `v.wert("sonderweg")` nicht gesetzt: `schritte = self.ki.sonderweg(kontext)`. Gültige Namen als System-Meldung `sonderweg` eintragen (Rolle `gemini`), Protokoll `LAGE` mit den Begründungen, unbekannte Namen `IGNORIERT`. Das Soll wird um `sonderweg.tickets(v, k)` ergänzt; die Frage `entscheidung` bleibt bestehen, damit ein Mensch den Vorschlag sieht.
+- Kern, in `durchrechnen` nach Schritt 5: Enthält das Soll `objektbetreuung/ueberbrueckung#r` und ist `v.wert("sonderweg")` nicht gesetzt: `schritte = self.ki.sonderweg(kontext)`. Gültige Namen als System-Meldung `sonderweg` eintragen (Rolle `gemini`), Protokoll `LAGE` mit den Begründungen, unbekannte Namen `IGNORIERT`. Das Soll wird um `sonderweg.tickets(v, k)` ergänzt; das Ticket `ueberbrueckung` bleibt bestehen, damit ein Mensch den Vorschlag sieht.
 
 - [ ] **Step 1: Failing tests:**
   - `test_katalog`: genau sechs Aktionen; `hotel_nacht.geld is True`.
   - `test_tickets_aus_fakt`: Stand `sonderweg = '["ersatzgeraet_bringen", "techniker_zuschlag", "quatsch"]'` → zwei Tickets plus ein Obligo (300 €); `quatsch` fehlt.
-  - `test_kern_sonderweg` (Gast R1 auf `M1` meldet `keine_heizung` am Sa 05.12. 14:00, vorher Buchung auf `M2` für 05.–06.12., damit kein Ausweich frei ist; Handwerker nicht erreichbar, `FesteKI(sonderwege={"keine_heizung": [("ersatzgeraet_bringen", "Heizlüfter hilft sofort"), ("fliegender_teppich", "…")]})`): Ticket `objektbetreuung/sonderweg/ersatzgeraet_bringen#1` `ausgefuehrt`, eine Zeile `IGNORIERT`, Frage `entscheidung` weiter vorhanden, zweites `durchrechnen` ruft die KI nicht erneut auf.
+  - `test_kern_sonderweg` (Gast R1 auf `M1` meldet `keine_heizung` am Sa 05.12. 14:00, vorher Buchung auf `M2` für 05.–06.12., damit kein Ausweich frei ist; Handwerker nicht erreichbar, `FesteKI(sonderwege={"keine_heizung": [("ersatzgeraet_bringen", "Heizlüfter hilft sofort"), ("fliegender_teppich", "…")]})`): Ticket `objektbetreuung/sonderweg/ersatzgeraet_bringen#1` `ausgefuehrt`, eine Zeile `IGNORIERT`, Ticket `ueberbrueckung` weiter vorhanden, zweites `durchrechnen` ruft die KI nicht erneut auf.
   - `test_geld_wartet_auf_freigabe`: `techniker_zuschlag` (300 €) → `wartet_freigabe`.
 - [ ] **Step 2:** Tests ausführen, sie müssen fehlschlagen.
 - [ ] **Step 3:** Implementieren. Alle bisherigen Tests bleiben grün.
