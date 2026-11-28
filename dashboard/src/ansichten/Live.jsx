@@ -395,7 +395,10 @@ function Gespraech({ v }) {
   const callId = useMemo(() => {
     const rid = v?.gast?.reservierung_id;
     const passend = [...s.anrufReihe].reverse().find((id) => rid && s.anrufe[id]?.call?.reservation_id === rid);
-    return passend || s.anrufReihe[s.anrufReihe.length - 1] || null;
+    if (passend) return passend;
+    // Ein fremder Anruf nur, solange er läuft (dann gehört er gleich zu einem neuen Vorgang); sonst die Eingänge.
+    const neuester = s.anrufReihe[s.anrufReihe.length - 1];
+    return neuester && (s.anrufe[neuester]?.aktiv || !v) ? neuester : null;
   }, [s.anrufReihe, s.anrufe, v?.gast?.reservierung_id]);
   const anruf = callId ? s.anrufe[callId] : null;
   const zeilen = anruf ? anruf.zeilen : eingaenge(v);

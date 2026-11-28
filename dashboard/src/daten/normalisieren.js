@@ -182,3 +182,24 @@ export function gastNachrichten(nachrichten) {
     ersetzt: liste.slice(i + 1).some((m) => m.ticket && n.ticket && m.ticket.split(".v")[0] === n.ticket.split(".v")[0]),
   }));
 }
+
+/**
+ * Zahlenleiste für das Ende der Demo: was die Pipeline getan hat und was Menschen entscheiden mussten.
+ * {vorgaenge, tickets, zurueckgezogen, gegenbuchungen, entscheidungen, entscheidungen_offen, automatisch}
+ */
+export function bilanz(vorgaenge, buchungen = []) {
+  const liste = Object.values(vorgaenge || {});
+  const tickets = liste.flatMap((v) => alleTickets(v.tickets).map((x) => x.ticket));
+  const entschieden = tickets.filter((t) => t.freigabe && typeof t.freigabe === "object").length
+    + tickets.filter((t) => t.status === "zurueckgezogen" && /^abgelehnt/.test(t.grund || "")).length;
+  const offen = liste.flatMap(freigabenAus).length;
+  return {
+    vorgaenge: liste.length,
+    tickets: tickets.length,
+    zurueckgezogen: tickets.filter((t) => t.status === "zurueckgezogen").length,
+    gegenbuchungen: (buchungen || []).filter((b) => b.bezug).length,
+    entscheidungen: entschieden,
+    entscheidungen_offen: offen,
+    automatisch: Math.max(0, tickets.length - entschieden - offen),
+  };
+}

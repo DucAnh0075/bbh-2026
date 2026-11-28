@@ -1,6 +1,7 @@
 // Bücher (INTEGRATION.md §6.5): links das Finanzbuch, rechts das Lager. Der Beweis am Ende der Demo.
 import { useEffect, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
+import { bilanz } from "../daten/normalisieren.js";
 import { useT } from "../i18n.js";
 import { buchungenPaaren, finanzenLesen, lagerLesen } from "../daten/normalisieren.js";
 import { euro, ohneCodes, uhrzeit, zeitpunkt } from "../format.js";
@@ -125,9 +126,39 @@ export default function Buecher() {
   const fin = useSicht("finanzen", finanzenLesen);
   const lag = useSicht("lager", lagerLesen);
   return (
-    <div className="bu-seite">
-      <Finanzbuch t={t} zustand={fin} />
-      <Lager t={t} zustand={lag} />
+    <div className="bu-rahmen">
+      <Bilanz buchungen={fin.daten?.buchungen} />
+      <div className="bu-seite">
+        <Finanzbuch t={t} zustand={fin} />
+        <Lager t={t} zustand={lag} />
+      </div>
+    </div>
+  );
+}
+
+const BILANZ = {
+  de: { vorgaenge: "Vorgänge", tickets: "Tickets angelegt", zurueckgezogen: "selbst zurückgezogen", gegenbuchungen: "Gegenbuchungen",
+    automatisch: "ohne Handarbeit", entscheidungen: "Entscheidungen durch Menschen", offen: "offen", satz: "Null Handarbeit außer echten Entscheidungen." },
+  en: { vorgaenge: "Cases", tickets: "Tickets created", zurueckgezogen: "withdrawn by itself", gegenbuchungen: "Reversals",
+    automatisch: "without manual work", entscheidungen: "Human decisions", offen: "open", satz: "Zero manual work except real decisions." },
+};
+
+/** Zahlenleiste: was die Pipeline getan hat, und die kurze Liste echter Entscheidungen. */
+function Bilanz({ buchungen }) {
+  const { s } = useArbio();
+  const t = useT();
+  const L = BILANZ[t.sprache] || BILANZ.de;
+  const b = bilanz(s.vorgaenge, buchungen || []);
+  if (!b.vorgaenge) return null;
+  return (
+    <div className="bu-bilanz" aria-label="Bilanz">
+      <div className="bu-b"><span className="mono">{b.vorgaenge}</span><small>{L.vorgaenge}</small></div>
+      <div className="bu-b"><span className="mono">{b.tickets}</span><small>{L.tickets}</small></div>
+      <div className="bu-b system"><span className="mono">{b.automatisch}</span><small>{L.automatisch}</small></div>
+      <div className="bu-b"><span className="mono">{b.zurueckgezogen}</span><small>{L.zurueckgezogen}</small></div>
+      <div className="bu-b"><span className="mono">{b.gegenbuchungen}</span><small>{L.gegenbuchungen}</small></div>
+      <div className="bu-b mensch"><span className="mono">{b.entscheidungen}{b.entscheidungen_offen ? <em> +{b.entscheidungen_offen} {L.offen}</em> : null}</span><small>{L.entscheidungen}</small></div>
+      <div className="bu-satz">{L.satz}</div>
     </div>
   );
 }

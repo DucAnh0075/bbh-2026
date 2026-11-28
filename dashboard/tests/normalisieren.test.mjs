@@ -57,3 +57,14 @@ test("Protokoll und Lager lesen beide Formen", () => {
   assert.equal(protokollLesen({ zeilen: [{ nr: 7, zeit: "09:00", art: "NEU", text: "x" }] })[0].nr, 7);
   assert.deepEqual(lagerLesen({ bestand: { Mischbatterie: 1, _hinweis: "x" } }).bestand, [{ teil: "Mischbatterie", menge: 1 }]);
 });
+
+import { bilanz } from "../src/daten/normalisieren.js";
+test("Bilanz zählt Tickets, Rückzüge, Gegenbuchungen, Entscheidungen", () => {
+  const b = bilanz({ 1: v1, 2: v2 }, [{ bezug: null }, { bezug: "x" }]);
+  assert.equal(b.vorgaenge, 2);
+  assert.equal(b.tickets, 12);
+  assert.equal(b.zurueckgezogen, 2);
+  assert.equal(b.gegenbuchungen, 1);
+  assert.equal(b.entscheidungen_offen, 1);
+  assert.equal(b.automatisch, 11);
+});
