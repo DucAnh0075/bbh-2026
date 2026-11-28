@@ -38,7 +38,7 @@ Browser-Mikrofon (Testmodus, kostenlos bei Twilio) ─────────�
   den Ausdruck.
 - **Sprache automatisch:** Start mit `guest.preferredLanguage` des erkannten Anrufers, also Deutsch bei S06
   (Hoffmann) und Englisch bei S02 (Okafor). Spricht der Gast eine andere Sprache, wechseln Spracherkennung und Stimme
-  mit. Die Erkennung läuft auf `language: any`. Italienisch kann Gradium nicht, dann antwortet der Agent auf Englisch.
+  mit (über das Tool `switch_language`). Standard ist `STT_LANGUAGE_MODE=fixed`, das ist genauer; `any` erkennt die Sprache automatisch. Italienisch kann Gradium nicht, dann antwortet der Agent auf Englisch.
 - **Gehirn:** Gemini über den Gemini-Key (`GEMINI_API_KEY`, wie bei `room-scan`).
   - Pipecat-Baustein `GoogleLLMService` mit Function Calling und Streaming.
   - Das Modell steht in `LLM_MODEL`. Standard ist `gemini-4-neon`, das nutzt das Team schon.
