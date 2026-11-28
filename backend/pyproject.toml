@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ticket-pipeline"
+version = "0.1.0"
+description = "Ticket-Pipeline (ArbioOS backend, Ebene 3)"
+requires-python = ">=3.12"
+dependencies = ["python-dotenv"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+ki = ["google-genai"]
+
+[tool.setuptools.packages.find]
+include = ["pipeline*"]
+
+[tool.pytest.ini_options]
+markers = ["paket: braucht das private Datenpaket"]
