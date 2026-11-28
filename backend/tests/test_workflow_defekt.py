@@ -273,7 +273,9 @@ def test_weg_storno_behaelt_den_auftrag(k):
     s = soll(v, k)
     assert "handwerker/auftrag#1" in s
     assert "finanzen/obligo#1" in s
-    assert not [x for x in s if x.startswith("gaestekommunikation/")]
+    # Task 18b: das Storno-Angebot gehört jetzt zum Weg; sonst keine Gast-Information (R13a)
+    assert not [x for x in s if x.startswith("gaestekommunikation/info/")]
+    assert any(x.startswith("gaestekommunikation/storno_angebot/") for x in s)
 
 
 def test_extern_anbieter(k):
