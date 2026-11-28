@@ -1,0 +1,12 @@
+[
+  {
+    "id": "mail-mini-0001",
+    "receivedAt": "2026-11-27T18:00:00+01:00",
+    "from": {
+      "name": "Hausverwaltung Beispiel"
+    },
+    "subject": "Wartung Heizung Vorderhaus",
+    "body": "Am Samstag wird im Vorderhaus Lindenweg die Heizungspumpe getauscht. Von 8 bis 16 Uhr gibt es dort keine Heizung und kein Warmwasser.",
+    "read": false
+  }
+]

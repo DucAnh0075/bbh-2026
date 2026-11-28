@@ -1,0 +1,138 @@
+[
+  {
+    "type": "Team",
+    "name": "guest_comm_de_at",
+    "description": "Guest Communication.",
+    "attributes": {
+      "availability": "Shifts 07:00 to 23:00 every day."
+    }
+  },
+  {
+    "type": "Team",
+    "name": "property_management_de",
+    "description": "Property Management Nordstadt.",
+    "attributes": {
+      "city": "Nordstadt",
+      "availability": "Mon to Fri 08:00 to 18:00. Weekend: one person on call for emergencies."
+    }
+  },
+  {
+    "type": "Team",
+    "name": "property_management_at",
+    "description": "Property Management Südstadt.",
+    "attributes": {
+      "city": "Südstadt",
+      "availability": "Mon to Fri 08:00 to 18:00. Weekend: one person on call for emergencies."
+    }
+  },
+  {
+    "type": "Team",
+    "name": "guest_experience",
+    "description": "Guest Experience.",
+    "attributes": {
+      "availability": "Mon to Fri 09:00 to 18:00."
+    }
+  },
+  {
+    "type": "Team",
+    "name": "central_ops",
+    "description": "Central Ops.",
+    "attributes": {
+      "availability": "Mon to Sat 08:00 to 20:00."
+    }
+  },
+  {
+    "type": "Team",
+    "name": "finops",
+    "description": "FinOps.",
+    "attributes": {
+      "availability": "Mon to Fri 09:00 to 17:00."
+    }
+  },
+  {
+    "type": "Technician",
+    "name": "Installateur Muster",
+    "description": "Plumbing and appliances",
+    "attributes": {
+      "city": "Südstadt",
+      "availability": "Mon to Fri 07:30 to 16:30, Sat 08:00 to 12:00"
+    }
+  },
+  {
+    "type": "Technician",
+    "name": "Heizung Beispiel",
+    "description": "Heating and gas boilers",
+    "attributes": {
+      "city": "Nordstadt",
+      "availability": "Mon to Fri 07:00 to 16:00. Weekend emergency service with surcharge."
+    }
+  },
+  {
+    "type": "Technician",
+    "name": "Elektro Beispiel",
+    "description": "Electrician",
+    "attributes": {
+      "city": "Nordstadt",
+      "availability": "Mon to Fri 08:00 to 17:00"
+    }
+  },
+  {
+    "type": "Technician",
+    "name": "Kammerjäger Süd",
+    "description": "Pest control. Two visits 14 days apart.",
+    "attributes": {
+      "city": "Südstadt",
+      "availability": "Mon to Fri 08:00 to 16:00"
+    }
+  },
+  {
+    "type": "Team",
+    "name": "Putzteam Süd",
+    "description": "Cleaning partner Südstadt.",
+    "attributes": {
+      "city": "Südstadt",
+      "availability": "Every day 09:00 to 17:00"
+    }
+  },
+  {
+    "type": "Team",
+    "name": "Putzteam Nord",
+    "description": "Cleaning partner Nordstadt.",
+    "attributes": {
+      "city": "Nordstadt",
+      "availability": "Every day 10:00 to 18:00"
+    }
+  },
+  {
+    "type": "Employee",
+    "name": "Rufe Nord",
+    "description": "Field Ops",
+    "attributes": {
+      "city": "Nordstadt",
+      "availability": "On call Sat and Sun"
+    }
+  },
+  {
+    "type": "Employee",
+    "name": "Nacht Telefon",
+    "description": "Guest Communication, night on call",
+    "attributes": {
+      "availability": "Night phone 23:00 to 07:00, Fri to Sun"
+    }
+  },
+  {
+    "type": "Cleaner",
+    "name": "Ida Wisch",
+    "description": "Putzteam Nord",
+    "attributes": {
+      "city": "Nordstadt",
+      "availability": "Every day 10:00 to 18:00"
+    }
+  },
+  {
+    "type": "Owner",
+    "name": "Eigner Nord",
+    "description": "Owner of Lindenweg",
+    "attributes": {}
+  }
+]

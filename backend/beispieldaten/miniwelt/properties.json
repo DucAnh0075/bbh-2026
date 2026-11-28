@@ -1,0 +1,87 @@
+[
+  {
+    "resourceId": "prp-mini8001",
+    "layer": "city",
+    "pmsId": "8001",
+    "parent": null,
+    "city": "Südstadt"
+  },
+  {
+    "resourceId": "prp-mini8002",
+    "layer": "city",
+    "pmsId": "8002",
+    "parent": null,
+    "city": "Nordstadt"
+  },
+  {
+    "resourceId": "prp-mini8101",
+    "layer": "property",
+    "pmsId": "8001.8101",
+    "parent": "8001",
+    "profile": {
+      "name": "Musterhof",
+      "fees": [
+        {
+          "name": "Cleaning fee",
+          "amount": 70
+        }
+      ]
+    }
+  },
+  {
+    "resourceId": "prp-mini8102",
+    "layer": "property",
+    "pmsId": "8001.8102",
+    "parent": "8001",
+    "profile": {
+      "name": "Bahnblick",
+      "fees": []
+    }
+  },
+  {
+    "resourceId": "prp-mini8103",
+    "layer": "property",
+    "pmsId": "8002.8103",
+    "parent": "8002",
+    "profile": {
+      "name": "Lindenweg",
+      "fees": []
+    }
+  },
+  {
+    "resourceId": "prp-mini8201",
+    "layer": "building",
+    "pmsId": "8001.8101.8201",
+    "parent": "8001.8101",
+    "profile": {
+      "name": "Musterhof"
+    }
+  },
+  {
+    "resourceId": "prp-mini8202",
+    "layer": "building",
+    "pmsId": "8001.8102.8202",
+    "parent": "8001.8102",
+    "profile": {
+      "name": "Bahnblick"
+    }
+  },
+  {
+    "resourceId": "prp-mini8203",
+    "layer": "building",
+    "pmsId": "8002.8103.8203",
+    "parent": "8002.8103",
+    "profile": {
+      "name": "Vorderhaus"
+    }
+  },
+  {
+    "resourceId": "prp-mini8204",
+    "layer": "building",
+    "pmsId": "8002.8103.8204",
+    "parent": "8002.8103",
+    "profile": {
+      "name": "Hinterhaus"
+    }
+  }
+]

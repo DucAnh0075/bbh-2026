@@ -1,0 +1,95 @@
+[
+  {
+    "id": "S01",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000007"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000010"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S02",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000005"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000008"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S04",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000006"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000009"
+      ]
+    },
+    "whatCanStillHappen": [
+      {
+        "at": "2026-11-28T10:40:00+01:00",
+        "kind": "guest_message",
+        "by": "guest",
+        "text": "Die Dusche ist eiskalt und die Heizung auch."
+      },
+      {
+        "at": "2026-11-28T11:15:00+01:00",
+        "kind": "guest_message",
+        "by": "guest",
+        "text": "Gibt es schon einen Termin? Wir frieren."
+      }
+    ]
+  },
+  {
+    "id": "S06",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000002"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000003"
+      ]
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S10",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000003"
+      ],
+      "reservationResourceIds": []
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S11",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000004"
+      ],
+      "reservationResourceIds": []
+    },
+    "whatCanStillHappen": []
+  },
+  {
+    "id": "S14",
+    "refs": {
+      "unitResourceIds": [
+        "unt-mini00000001"
+      ],
+      "reservationResourceIds": [
+        "rsv-mini00000001"
+      ]
+    },
+    "whatCanStillHappen": []
+  }
+]

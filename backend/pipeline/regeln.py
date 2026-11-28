@@ -17,3 +17,15 @@ THEMA_GERAET: dict[str, str] = {}
 LANGZEIT: dict[str, dict] = {}
 # Land → Ladenschluss
 LADENSCHLUSS: dict[str, dict] = {}
+
+# Task 2 (R42): Stichwort (klein) in der Beschreibung eines Verzeichniseintrags → Gewerke.
+# Quelle: Spec §17.12, R42. Task 24 darf ergänzen.
+VERZEICHNIS_GEWERK.update({
+    "plumb": ("sanitaer", "geraete"),
+    "appliance": ("geraete",),
+    "heating": ("heizung",),
+    "boiler": ("heizung",),
+    "electric": ("elektro",),
+    "pest": ("schaedlinge",),
+    "lock": ("schloss",),
+})

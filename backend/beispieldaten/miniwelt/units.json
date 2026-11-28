@@ -1,0 +1,187 @@
+[
+  {
+    "resourceId": "unt-mini00000001",
+    "layer": "unit",
+    "pmsId": "8001.8101.8201.8301",
+    "parent": "8001.8101.8201",
+    "maxOccupancy": 2,
+    "maxPetsAllowed": 0,
+    "maxInfantsAllowed": 1,
+    "profile": {
+      "name": "Musterhof 1",
+      "floor": 0,
+      "beds": [
+        {
+          "name": "Bett 1",
+          "type": "double"
+        }
+      ],
+      "technical": {
+        "heating": "Gas central heating of the building",
+        "boiler": ""
+      }
+    },
+    "equipmentAndAmenities": []
+  },
+  {
+    "resourceId": "unt-mini00000002",
+    "layer": "unit",
+    "pmsId": "8001.8101.8201.8302",
+    "parent": "8001.8101.8201",
+    "maxOccupancy": 4,
+    "maxPetsAllowed": 1,
+    "maxInfantsAllowed": 1,
+    "profile": {
+      "name": "Musterhof 2",
+      "floor": 1,
+      "beds": [
+        {
+          "name": "Bett 1",
+          "type": "double"
+        },
+        {
+          "name": "Bett 2",
+          "type": "double"
+        }
+      ],
+      "technical": {
+        "heating": "Gas central heating of the building",
+        "boiler": ""
+      }
+    },
+    "equipmentAndAmenities": [
+      {
+        "name": "Baby cot",
+        "status": "operational"
+      }
+    ]
+  },
+  {
+    "resourceId": "unt-mini00000003",
+    "layer": "unit",
+    "pmsId": "8001.8101.8201.8303",
+    "parent": "8001.8101.8201",
+    "maxOccupancy": 4,
+    "maxPetsAllowed": 0,
+    "maxInfantsAllowed": 1,
+    "profile": {
+      "name": "Musterhof 3",
+      "floor": 2,
+      "beds": [
+        {
+          "name": "Bett 1",
+          "type": "double"
+        },
+        {
+          "name": "Bett 2",
+          "type": "double"
+        }
+      ],
+      "technical": {
+        "heating": "Floor heating + AC split units",
+        "boiler": ""
+      }
+    },
+    "equipmentAndAmenities": []
+  },
+  {
+    "resourceId": "unt-mini00000004",
+    "layer": "unit",
+    "pmsId": "8001.8102.8202.8304",
+    "parent": "8001.8102.8202",
+    "maxOccupancy": 2,
+    "maxPetsAllowed": 0,
+    "maxInfantsAllowed": 1,
+    "profile": {
+      "name": "Bahnblick Studio",
+      "floor": 3,
+      "beds": [
+        {
+          "name": "Bett 1",
+          "type": "double"
+        }
+      ],
+      "technical": {
+        "heating": "",
+        "boiler": ""
+      }
+    },
+    "equipmentAndAmenities": []
+  },
+  {
+    "resourceId": "unt-mini00000005",
+    "layer": "unit",
+    "pmsId": "8002.8103.8203.8305",
+    "parent": "8002.8103.8203",
+    "maxOccupancy": 2,
+    "maxPetsAllowed": 0,
+    "maxInfantsAllowed": 1,
+    "profile": {
+      "name": "Lindenweg 11",
+      "floor": 1,
+      "beds": [
+        {
+          "name": "Bett 1",
+          "type": "double"
+        }
+      ],
+      "technical": {
+        "heating": "Radiators, central heating of the building",
+        "boiler": "Central hot water of the building"
+      }
+    },
+    "equipmentAndAmenities": []
+  },
+  {
+    "resourceId": "unt-mini00000006",
+    "layer": "unit",
+    "pmsId": "8002.8103.8203.8306",
+    "parent": "8002.8103.8203",
+    "maxOccupancy": 3,
+    "maxPetsAllowed": 0,
+    "maxInfantsAllowed": 1,
+    "profile": {
+      "name": "Lindenweg 21",
+      "floor": 2,
+      "beds": [
+        {
+          "name": "Bett 1",
+          "type": "double"
+        }
+      ],
+      "technical": {
+        "heating": "Radiators, central heating of the building",
+        "boiler": "Central hot water of the building"
+      }
+    },
+    "equipmentAndAmenities": []
+  },
+  {
+    "resourceId": "unt-mini00000007",
+    "layer": "unit",
+    "pmsId": "8002.8103.8204.8307",
+    "parent": "8002.8103.8204",
+    "maxOccupancy": 4,
+    "maxPetsAllowed": 0,
+    "maxInfantsAllowed": 1,
+    "profile": {
+      "name": "Lindenweg 31",
+      "floor": 3,
+      "beds": [
+        {
+          "name": "Bett 1",
+          "type": "double"
+        },
+        {
+          "name": "Bett 2",
+          "type": "double"
+        }
+      ],
+      "technical": {
+        "heating": "Gas boiler in the bathroom, heating and hot water",
+        "boiler": "Own gas boiler"
+      }
+    },
+    "equipmentAndAmenities": []
+  }
+]
