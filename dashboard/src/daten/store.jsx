@@ -26,6 +26,7 @@ const START = {
   anrufReihe: [], // call_ids, neueste zuletzt
   meldung: null, // {art: "fehler"|"ok", text}
   version: 0, // zählt jede Datenänderung (Rollen-Sichten laden danach neu)
+  szenario: null, // {name, schritt, gesamt, naechster} wenn die Quelle Szenarien abspielen kann
 };
 
 function reducer(s, a) {
@@ -81,6 +82,8 @@ function reducer(s, a) {
       return { ...s, protokoll: a.zeilen };
     case "meldung":
       return { ...s, meldung: a.m };
+    case "szenario":
+      return { ...s, szenario: a.info };
     case "reset":
       return { ...START, modus: s.modus, verbindung: s.verbindung, jetzt: a.jetzt ?? s.jetzt, anrufe: s.anrufe, anrufReihe: s.anrufReihe, version: s.version + 1 };
     case "gespraechReset":
@@ -172,6 +175,12 @@ export function ArbioProvider({ children }) {
       if (st?.jetzt) d({ t: "jetzt", jetzt: st.jetzt });
     } catch {
       /* egal */
+    }
+    try {
+      const info = q?.schritteInfo ? q.schritteInfo() : q?.szenario ? await q.szenario() : null;
+      d({ t: "szenario", info: info && info.gesamt ? info : null });
+    } catch {
+      d({ t: "szenario", info: null });
     }
   }, []);
 
@@ -307,7 +316,8 @@ export function ArbioProvider({ children }) {
     }),
     /** Offline-Szenario: nächster Schritt (nur in der Offline-Demo vorhanden). */
     schritt: () => ausfuehren(async (q) => (q.schritt ? q.schritt() : null)),
-    schritteInfo: () => quelleRef.current?.schritteInfo?.() || null,
+    /** Stand des Szenarios: synchron aus dem Zustand (offline und API gleich). */
+    schritteInfo: () => stateRef.current.szenario,
     quelle: () => quelleRef.current,
     neuLaden: () => allesLaden(),
     melden,

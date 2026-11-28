@@ -48,3 +48,8 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 - Der Quellcode des alten Dashboards liegt nicht im Repo (nur das gebaute Bündel `arbioos-dashboard_1.html`). Session 3 baut die Oberfläche neu als Quellcode in `dashboard/` (Vite + React, ein Bündel in einer HTML-Datei). Das Bündel ersetzt `arbioos-dashboard_1.html`.
 - Das neue Bündel spricht direkt mit `/api/pipeline/*` und `/api/events/stream`. Die Laufzeit-Patches in `voice-agent/app/dashboard/` werden für das neue Bündel übersprungen (Marker im Bündel); `live.js` bleibt für das alte Bündel.
 - Quelle der Daten: zuerst `/api/pipeline/*` am Voice-Server (Beispielmodus von Session 2 oder echt). Ist kein Server erreichbar, spielt die Oberfläche eine eingebaute Dusche in drei Akten auf Miniwelt-Daten ab (Schalter `?quelle=beispiel` erzwingt das). Die Feldformen von Session 2 oben sind übernommen.
+
+## Bedarf Session 3 an Session 2 (Brücke)
+
+- **Szenario über die Schnittstelle** (für die Demo-Steuerung, §6 Punkt 7): `GET /api/pipeline/szenario` → `{name, schritt, gesamt, naechster}` (naechster = kurzer Text des nächsten Schritts) und `POST /api/pipeline/szenario {name: "dusche", schritt: true}` → nächster Schritt, danach `/strom`-Ereignisse wie gewohnt. Die Oberfläche fragt `GET` nach jedem Laden; 404 = Knopf versteckt. Platzhalter bis dahin: die Offline-Demo spielt die Dusche selbst ab.
+- **Uhr im Strom**: nach `POST /uhr` ein Ereignis `{"art": "uhr", "jetzt": ...}` auf `/strom`, damit alle offenen Oberflächen die Uhr nachziehen (heute nur die, die geklickt hat).
