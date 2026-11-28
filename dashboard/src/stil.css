@@ -1,0 +1,97 @@
+/* Arbio-Stil: Weiß, dunkle Schrift, Lime nur für „das System hat gehandelt“, Mono für Zeiten und Beträge. */
+:root {
+  --font-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --bg: oklch(1 0 0);
+  --fg: oklch(.285 0 0);
+  --fg-stark: oklch(.182 0 0);
+  --muted: oklch(.549 0 0);
+  --leise: oklch(.7 0 0);
+  --border: oklch(.93 0 0);
+  --border-stark: oklch(.86 0 0);
+  --flaeche: oklch(.975 0 0);
+  --flaeche-2: oklch(.955 0 0);
+  --lime: oklch(.9 .19 124);
+  --lime-weich: oklch(.965 .09 124);
+  --lime-dunkel: oklch(.52 .14 128);
+  --positiv: oklch(.631 .128 143);
+  --negativ: oklch(.598 .18 24);
+  --negativ-weich: oklch(.965 .03 24);
+  --amber: oklch(.78 .12 75);
+  --amber-weich: oklch(.97 .04 82);
+  --amber-text: oklch(.468 .095 76);
+  --schatten: 0 0 0 1px oklch(0 0 0 / 6%), 0 1px 2px -1px oklch(0 0 0 / 6%), 0 2px 4px 0 oklch(0 0 0 / 4%);
+  --schatten-hoch: 0 8px 32px oklch(0 0 0 / 9%), 0 2px 8px oklch(0 0 0 / 4%);
+  --radius: 10px;
+  --kopf: 52px;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.leise { color: var(--muted); }
+.klein { font-size: 11px; }
+.fett { font-weight: 600; }
+.zeile { display: flex; align-items: center; gap: 8px; }
+.wachsen { flex: 1; min-width: 0; }
+.abschneiden { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- Rahmen */
+.app { height: 100vh; display: grid; grid-template-rows: var(--kopf) 1fr; overflow: hidden; }
+.kopf { display: flex; align-items: center; gap: 18px; padding: 0 18px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.marke { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--fg-stark); letter-spacing: -.01em; }
+.marke-punkt { width: 18px; height: 18px; border-radius: 5px; background: var(--fg-stark); position: relative; }
+.marke-punkt::after { content: ""; position: absolute; inset: 5px; border-radius: 2px; background: var(--lime); }
+.nav { display: flex; gap: 2px; }
+.nav button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; color: var(--muted); font-weight: 500; }
+.nav button:hover { background: var(--flaeche); color: var(--fg); }
+.nav button.an { background: var(--flaeche-2); color: var(--fg-stark); }
+.nav .zahl { margin-left: 6px; background: var(--fg-stark); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 10px; font-family: var(--font-mono); }
+.kopf-rechts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.uhr { font-family: var(--font-mono); font-size: 13px; color: var(--fg-stark); padding: 4px 10px; border-radius: 8px; background: var(--flaeche); }
+.uhr small { color: var(--muted); font-family: var(--font-sans); margin-right: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.quelle { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.quelle i { width: 7px; height: 7px; border-radius: 50%; background: var(--leise); display: inline-block; }
+.quelle.ok i { background: var(--positiv); }
+.quelle.fehler i { background: var(--negativ); }
+.quelle.laedt i { background: var(--amber); animation: puls 1s infinite; }
+.umschalter { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.umschalter button { border: 0; background: none; padding: 4px 9px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.umschalter button.an { background: var(--fg-stark); color: #fff; }
+.inhalt { min-height: 0; overflow: hidden; position: relative; }
+
+/* ---------------------------------------------------------------- Bausteine */
+.karte { background: var(--bg); border-radius: var(--radius); box-shadow: var(--schatten); }
+.titel { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.knopf { border: 1px solid var(--border-stark); background: var(--bg); border-radius: 8px; padding: 6px 12px; font-weight: 500; }
+.knopf:hover { background: var(--flaeche); }
+.knopf:disabled { opacity: .5; cursor: default; }
+.knopf.dunkel { background: var(--fg-stark); border-color: var(--fg-stark); color: #fff; }
+.knopf.dunkel:hover { background: oklch(.3 0 0); }
+.knopf.klein { padding: 3px 8px; font-size: 11px; }
+.knopf.rot { color: var(--negativ); }
+.chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 1px 7px; font-size: 11px; font-weight: 500; background: var(--flaeche-2); color: var(--fg); white-space: nowrap; }
+.chip.dringend { background: var(--negativ-weich); color: var(--negativ); }
+.chip.hoch { background: var(--amber-weich); color: var(--amber-text); }
+.chip.system { background: var(--lime); color: var(--fg-stark); }
+.chip.umriss { background: none; box-shadow: inset 0 0 0 1px var(--border-stark); }
+.feld { border: 1px solid var(--border-stark); border-radius: 8px; padding: 6px 9px; background: var(--bg); min-width: 0; }
+.feld:focus { outline: 2px solid var(--lime); outline-offset: -1px; border-color: transparent; }
+.leer { color: var(--muted); padding: 22px 12px; text-align: center; font-size: 12px; }
+.leer.gross { padding: 60px 20px; font-size: 14px; }
+.lade { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border-stark); border-top-color: var(--fg); border-radius: 50%; animation: dreh .7s linear infinite; vertical-align: -2px; }
+.fehlerkasten { border-radius: var(--radius); background: var(--negativ-weich); color: var(--negativ); padding: 12px 14px; }
+.scroll { overflow: auto; min-height: 0; }
+.scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll::-webkit-scrollbar-thumb { background: var(--border-stark); border-radius: 4px; }
+
+.meldung { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; background: var(--fg-stark); color: #fff; border-radius: 10px; padding: 9px 14px; box-shadow: var(--schatten-hoch); display: flex; gap: 12px; align-items: center; animation: hoch .2s ease-out; max-width: 70vw; }
+.meldung.fehler { background: var(--negativ); }
+.meldung button { background: none; border: 0; color: #fff; opacity: .8; }
+
+@keyframes puls { 50% { opacity: .35; } }
+@keyframes dreh { to { transform: rotate(360deg); } }
+@keyframes hoch { from { opacity: 0; transform: translate(-50%, 8px); } }

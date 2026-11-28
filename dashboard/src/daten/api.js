@@ -1,0 +1,114 @@
+// Verbindung zum Voice-Server: /api/pipeline/* (Vertrag INTEGRATION.md §5) und /api/events/stream (Gespräch).
+// Jede Quelle hat dieselbe Form, damit die Oberfläche nicht wissen muss, ob echt, Beispiel oder offline.
+
+/** Basis-Adresse: gleiche Herkunft (ausgeliefert unter /dashboard) oder ?api=http://host:7860 */
+export function basis() {
+  try {
+    const p = new URLSearchParams(window.location.search).get("api");
+    return p ? p.replace(/\/$/, "") : "";
+  } catch {
+    return "";
+  }
+}
+
+export class ApiFehler extends Error {
+  constructor(text, status) {
+    super(text);
+    this.status = status;
+  }
+}
+
+async function holen(pfad, optionen = {}) {
+  let antwort;
+  try {
+    antwort = await fetch(basis() + pfad, {
+      ...optionen,
+      headers: { "Content-Type": "application/json", ...(optionen.headers || {}) },
+    });
+  } catch (e) {
+    throw new ApiFehler(`Server nicht erreichbar (${e.message})`, 0);
+  }
+  let daten = null;
+  const text = await antwort.text();
+  try {
+    daten = text ? JSON.parse(text) : null;
+  } catch {
+    daten = null;
+  }
+  if (!antwort.ok) throw new ApiFehler(daten?.fehler || daten?.detail || `HTTP ${antwort.status}`, antwort.status);
+  return daten;
+}
+
+const P = "/api/pipeline";
+const senden = (pfad, body) => holen(P + pfad, { method: "POST", body: JSON.stringify(body || {}) });
+
+/** Quelle gegen den Voice-Server. */
+export function apiQuelle() {
+  return {
+    art: "api",
+    status: () => holen(P),
+    vorgaenge: () => holen(`${P}/vorgaenge`),
+    vorgang: (id) => holen(`${P}/vorgang/${encodeURIComponent(id)}`),
+    abteilung: (name) => holen(`${P}/abteilung/${encodeURIComponent(name)}`),
+    gast: (rid) => holen(`${P}/gast/${encodeURIComponent(rid)}`),
+    finanzen: () => holen(`${P}/finanzen`),
+    lager: () => holen(`${P}/lager`),
+    waechter: () => holen(`${P}/waechter`),
+    protokoll: (seit = 0) => holen(`${P}/protokoll?seit=${seit}`),
+    signal: (body) => senden("/signal", body),
+    ticket: (aktion, body) => senden(`/ticket/${aktion}`, body),
+    fakt: (body) => senden("/fakt", body),
+    uhr: (body) => senden("/uhr", body),
+    zuruecksetzen: () => senden("/zuruecksetzen", {}),
+    /** Pipeline-Ereignisse; cb({art, vorgang_id, ...}). Gibt eine Abmelde-Funktion zurück. */
+    abonnieren(cb, beiStatus) {
+      return sseAbo(`${P}/strom`, ["vorgang", "ticket", "protokoll", "freigabe", "uhr", "message"], cb, beiStatus);
+    },
+  };
+}
+
+/** Gespräch live aus dem Voice-Agent (call_started, transcript_line, transcript, reset). */
+export function gespraechAbonnieren(cb, beiStatus) {
+  return sseAbo("/api/events/stream", ["call_started", "transcript_line", "transcript", "reset"], cb, beiStatus);
+}
+
+/** Demo zurücksetzen auf der Voice-Seite (Fälle, Ereignisse, Mitschriften). */
+export function gespraechZuruecksetzen() {
+  return holen("/api/demo/reset", { method: "POST", body: "{}" }).catch(() => null);
+}
+
+function sseAbo(pfad, arten, cb, beiStatus) {
+  if (typeof EventSource === "undefined") return () => {};
+  let es = null;
+  let zu = false;
+  let warte = null;
+  const auf = () => {
+    if (zu) return;
+    es = new EventSource(basis() + pfad);
+    es.onopen = () => beiStatus?.("ok");
+    es.onerror = () => {
+      beiStatus?.("fehler");
+      // EventSource verbindet sich selbst neu; bei endgültigem Abbruch nach 3 s neu anlegen.
+      if (es.readyState === 2 && !zu) {
+        clearTimeout(warte);
+        warte = setTimeout(auf, 3000);
+      }
+    };
+    for (const art of arten) {
+      es.addEventListener(art, (e) => {
+        try {
+          const daten = JSON.parse(e.data);
+          cb({ ...daten, art: daten.art || daten.type || art });
+        } catch {
+          /* kaputte Zeile überspringen */
+        }
+      });
+    }
+  };
+  auf();
+  return () => {
+    zu = true;
+    clearTimeout(warte);
+    es?.close();
+  };
+}
