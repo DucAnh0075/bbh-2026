@@ -13,6 +13,12 @@ the frontend team just works as long as the anchors still match):
   3. the agent panel's "Workflow" button also opens a live call's case (call.caseId)
 
 If a patch anchor is missing, the page is still served and shows a small warning banner.
+
+New bundle (dashboard/, Vite + React, one HTML file): it carries `<meta name="arbioos-bundle" content="pipeline">`
+in its <head> and talks to /api/pipeline/* and /api/events/stream by itself. Such a bundle is served exactly as it
+is: no patches, no live.js. patch_dashboard() returns (html, []) for it, and live_config() takes the unit names
+from the data pack (units.json, profile.name, keyed by UNIT_MAP[resourceId]) instead of the bundle text. The old
+bundle without the marker is still patched as described above.
 """
 
 from __future__ import annotations
@@ -25,7 +31,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 
-from app.config import ROOT
+from app.config import DATA_DIR, ROOT
 
 router = APIRouter()
 
@@ -69,8 +75,36 @@ PLACEHOLDER_UNIT = {
 }
 
 
+_RE_META = re.compile(r"<meta\b[^>]*>", re.I)
+_RE_ATTR = re.compile(r"""([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
+BUNDLE_MARKER = ("arbioos-bundle", "pipeline")
+
+
+def is_native_bundle(html: str) -> bool:
+    """True for the new bundle: <meta name="arbioos-bundle" content="pipeline"> in its <head>."""
+    head = html.split("</head>", 1)[0] if "</head>" in html else html
+    for tag in _RE_META.findall(head):
+        attrs = {m.group(1).lower(): next(g for g in m.groups()[1:] if g is not None) for m in _RE_ATTR.finditer(tag)}
+        if (attrs.get("name", "").strip().lower(), attrs.get("content", "").strip().lower()) == BUNDLE_MARKER:
+            return True
+    return False
+
+
+def pack_unit_names() -> dict[str, str]:
+    """Dashboard unit id -> apartment name, from the data pack (units.json). Empty if the file is missing."""
+    try:
+        units = json.loads((DATA_DIR / "units.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {UNIT_MAP[u["resourceId"]]: u["profile"]["name"] for u in units
+            if u.get("resourceId") in UNIT_MAP and (u.get("profile") or {}).get("name")}
+
+
 def patch_dashboard(html: str) -> tuple[str, list[str]]:
-    """Apply the live patches. Returns (html, problems); problems lists the anchors that were not found."""
+    """Apply the live patches. Returns (html, problems); problems lists the anchors that were not found.
+    The new bundle (is_native_bundle) needs no patches: (html, [])."""
+    if is_native_bundle(html):
+        return html, []
     problems: list[str] = []
 
     html, n = _RE_DISPATCH.subn(lambda m: f"{m.group(1)},__arbioD=(window.__arbioDispatch={m.group(3)})", html,
@@ -97,12 +131,16 @@ _RE_UNIT_NAMES = re.compile(r'\{id:"([\w-]+)",name:"([^"]+)",short:"')
 
 
 def live_config(html: str, problems: list[str]) -> dict[str, Any]:
-    """Settings for live.js: unit mapping, the dashboard's unit names (read from the bundle), patch problems."""
-    return {"units": UNIT_MAP, "unitNames": dict(_RE_UNIT_NAMES.findall(html)),
+    """Settings for live.js: unit mapping, the dashboard's unit names (read from the bundle, or from the data pack
+    for the new bundle), patch problems."""
+    names = pack_unit_names() if is_native_bundle(html) else dict(_RE_UNIT_NAMES.findall(html))
+    return {"units": UNIT_MAP, "unitNames": names,
             "unknownUnit": UNKNOWN_UNIT if "unit" not in problems else None, "problems": problems}
 
 
 def build_page(html: str) -> str:
+    if is_native_bundle(html):  # the new bundle does its own live wiring: serve it untouched
+        return html
     html, problems = patch_dashboard(html)
     cfg = json.dumps(live_config(html, problems), ensure_ascii=False).replace("</", "<\\/")
     inject = f'<script>window.__ARBIO_LIVE_CFG={cfg};</script><script src="/dashboard/live.js"></script>'

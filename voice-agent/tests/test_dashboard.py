@@ -155,3 +155,41 @@ def test_bridge_turns_events_into_dashboard_actions(tmp_path):
     assert any(p.get("status") == "done" for p in case_patches)
     assert by("call")[-1]["patch"] == {"status": "done"}
     assert len(by("feed")) >= 5
+
+
+# ------------------------------------------------------------------------------------- new bundle (dashboard/)
+
+NATIVE = ('<!doctype html><html><head><meta charset="utf-8" /><meta name="arbioos-bundle" content="pipeline" />'
+          '<script type="module">fetch("/api/pipeline/vorgaenge");new EventSource("/api/events/stream")</script>'
+          f'</head><body><div id="root"></div><script>{MINI}</script></body></html>')
+
+
+def test_native_bundle_detected():
+    assert dashboard.is_native_bundle(NATIVE)
+    assert dashboard.is_native_bundle("<head><meta content='pipeline' name='arbioos-bundle'></head>")
+    assert not dashboard.is_native_bundle(f"<html><body><script>{MINI}</script></body></html>")
+    assert not dashboard.is_native_bundle('<head><meta name="arbioos-bundle" content="other"></head>')
+
+
+def test_native_bundle_needs_no_patches():
+    out, problems = dashboard.patch_dashboard(NATIVE)
+    assert out == NATIVE and problems == []
+    assert dashboard.build_page(NATIVE) == NATIVE
+
+
+def test_native_bundle_unit_names_from_data_pack():
+    units = json.loads((DATA_DIR / "units.json").read_text(encoding="utf-8"))
+    names = dashboard.live_config(NATIVE, [])["unitNames"]
+    assert set(dashboard.UNIT_MAP.values()) <= set(names)
+    assert names == {dashboard.UNIT_MAP[u["resourceId"]]: u["profile"]["name"] for u in units}
+    assert names["t7"] == "Hofgarten Family 7"  # from the pack, not the bundle's "Hofgarten Top 7"
+
+
+def test_native_bundle_served_untouched(monkeypatch, tmp_path):
+    from app import server
+
+    (tmp_path / "arbioos-dashboard_1.html").write_text(NATIVE, encoding="utf-8")
+    monkeypatch.setattr(dashboard, "REPO_ROOT", tmp_path)
+    r = TestClient(server.app).get("/dashboard")
+    assert r.status_code == 200 and r.text == NATIVE
+    assert "/dashboard/live.js" not in r.text and "__arbioDispatch" not in r.text and "__ARBIO_LIVE_CFG" not in r.text
