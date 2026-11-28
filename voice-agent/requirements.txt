@@ -8,6 +8,7 @@ websockets
 python-dotenv
 google-genai
 twilio
+segno              # QR code for the web phone (/phone/qr.svg)
 httpx              # voice preview + voice list talk to the ElevenLabs HTTP API
 pytest
 pytest-asyncio

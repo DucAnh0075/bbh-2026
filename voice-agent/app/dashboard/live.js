@@ -282,6 +282,38 @@
       (ok ? "#1a9e5c" : "#c0392b") + '"></span>' + text;
   }
 
+  /* "📱 Anrufen" next to the pill: QR code for a phone + "call from this laptop" (the real agent via /phone).
+     The dashboard's own "Demo-Anruf starten" stays: it plays the frontend's scripted demo, not the agent. */
+  function phoneWidget() {
+    var css = "position:fixed;z-index:9999;font:12px Inter,system-ui,sans-serif;background:#fff;color:#111;" +
+              "box-shadow:0 1px 6px rgba(0,0,0,.15);";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "📱 Anrufen";
+    btn.style.cssText = css + "left:12px;bottom:46px;padding:6px 12px;border-radius:999px;border:0;cursor:pointer;font-weight:600";
+    var box = document.createElement("div");
+    box.style.cssText = css + "left:12px;bottom:84px;width:236px;padding:14px;border-radius:14px;display:none;text-align:center";
+    box.innerHTML = '<div style="font-weight:600;font-size:13px;margin-bottom:8px">Mit dem Handy scannen und Arbio anrufen</div>' +
+      '<img alt="QR-Code Web-Telefon" style="width:180px;height:180px" src="">' +
+      '<div class="u" style="word-break:break-all;color:#666;margin:6px 0 10px"></div>' +
+      '<button type="button" style="border:0;background:#111;color:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600">Hier am Laptop anrufen</button>';
+    btn.onclick = function () {
+      var open = box.style.display === "none";
+      box.style.display = open ? "block" : "none";
+      if (open) {
+        box.querySelector("img").src = "/phone/qr.svg?t=" + Date.now();
+        fetch("/api/phone/guests").then(function (r) { return r.json(); })
+          .then(function (d) { box.querySelector(".u").textContent = d.url || ""; }).catch(function () {});
+      }
+    };
+    box.querySelector("button").onclick = function () {
+      window.open("/phone", "arbio-phone", "width=420,height=840");
+      box.style.display = "none";
+    };
+    document.body.appendChild(btn);
+    document.body.appendChild(box);
+  }
+
   function connect(since) {
     var es = new EventSource("/api/events/stream?since=" + since);
     TYPES.forEach(function (t) {
@@ -317,6 +349,7 @@
   function boot() {
     if (!window.__arbioDispatch) { setTimeout(boot, 100); return; }
     if (CFG.problems.indexOf("dispatch") >= 0) { setBadge(false, "Live aus: Dashboard-Build passt nicht zur Bridge"); return; }
+    try { phoneWidget(); } catch (e) { console.error("[arbio live] phone widget", e); }
     fetch("/api/events?since=0&limit=500").then(function (r) { return r.json(); }).then(function (events) {
       var since = startSeq(events || []);
       lastSeq = since;

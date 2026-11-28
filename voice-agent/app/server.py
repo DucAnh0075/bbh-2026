@@ -231,6 +231,10 @@ from app.dashboard import router as dashboard_router  # noqa: E402  the team's A
 
 app.include_router(dashboard_router)
 
+from app.phone import router as phone_router  # noqa: E402  web phone: call the agent from a phone's browser
+
+app.include_router(phone_router)
+
 try:
     from pipecat_ai_prebuilt.frontend import PipecatPrebuiltUI
 
@@ -264,8 +268,8 @@ async def index():
     warn = "" if keys_ready() else (
         '<p class="warn">ELEVENLABS_API_KEY and/or GEMINI_API_KEY missing in voice-agent/.env, calls will fail.</p>')
     # Included routers show up as one entry with path '' in FastAPI 0.165, so rely on the import flag.
-    ops = ('<a href="/dashboard"><b>ArbioOS dashboard (live)</b></a> · <a href="/ops">Ops page</a> · '
-           if HAS_CASES_API else "")
+    ops = ('<a href="/phone"><b>Web phone</b></a> · <a href="/dashboard"><b>ArbioOS dashboard (live)</b></a> · '
+           '<a href="/ops">Ops page</a> · ' if HAS_CASES_API else '<a href="/phone"><b>Web phone</b></a> · ')
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>Arbio voice agent</title>
 <style>body{{font-family:system-ui;max-width:760px;margin:40px auto;padding:0 16px}}
 .row{{display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd;border-radius:8px;
