@@ -1,5 +1,5 @@
 /* Live-Ansicht */
-.live { height: 100%; display: grid; grid-template-columns: minmax(280px, 25%) 1fr minmax(290px, 23%); gap: 0; }
+.live { height: 100%; display: grid; grid-template-columns: clamp(270px, 25vw, 380px) minmax(0, 1fr) clamp(280px, 23vw, 360px); gap: 0; }
 .live > * { min-height: 0; }
 
 /* ------------------------------------------------------------------ Gespräch (links) */
@@ -25,7 +25,7 @@
 .lade.hell { border-color: oklch(1 0 0 / 30%); border-top-color: #fff; }
 
 /* ------------------------------------------------------------------ Mitte */
-.live-mitte { display: flex; flex-direction: column; min-height: 0; padding: 0 20px; }
+.live-mitte { min-width: 0; display: flex; flex-direction: column; min-height: 0; padding: 0 20px; }
 .reiter { display: flex; gap: 4px; padding: 10px 0 8px; border-bottom: 1px solid var(--border); flex: none; overflow-x: auto; overflow-y: hidden; }
 .reiter-knopf { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: none; border-radius: 8px; padding: 4px 10px; color: var(--muted); max-width: 230px; flex: none; transition: background .2s; }
 .reiter-knopf:hover { background: var(--flaeche); color: var(--fg); }
@@ -165,7 +165,7 @@
 
 /* Kleinere Laptops */
 @media (max-width: 1280px) {
-  .live { grid-template-columns: 260px 1fr 270px; }
+  .live { grid-template-columns: 260px minmax(0, 1fr) 270px; }
   .vk-titel { font-size: 21px; }
   .tk-status { min-width: 76px; }
 }

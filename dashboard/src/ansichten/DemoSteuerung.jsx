@@ -61,6 +61,7 @@ export default function DemoSteuerung({ schliessen }) {
   const [feldAngefasst, setFeldAngefasst] = useState(false);
   const [sicher, setSicher] = useState(false);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
+  const [wahl, setWahl] = useState("dusche");
   const sicherTimer = useRef(null);
 
   // Feld folgt der Uhr, solange niemand darin tippt.
@@ -143,7 +144,19 @@ export default function DemoSteuerung({ schliessen }) {
 
       <div className="demo-abschnitt">
         <small className="demo-etikett">{t("demo.szenario")}</small>
-        {info ? (
+        {info && !info.name && info.verfuegbar?.length ? (
+          <>
+            <div className="leise klein">{t.sprache === "en" ? "Load a scenario of the real pipeline:" : "Szenario der echten Pipeline laden:"}</div>
+            <div className="zeile" style={{ marginTop: 6 }}>
+              <select className="feld wachsen" value={wahl} onChange={(e) => setWahl(e.target.value)}>
+                {info.verfuegbar.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+              <button className="knopf dunkel" disabled={beschaeftigt} onClick={() => laufen(() => a.schritt(wahl || info.verfuegbar[0], true))}>
+                {t.sprache === "en" ? "Start" : "Starten"}
+              </button>
+            </div>
+          </>
+        ) : info ? (
           <>
             <div className="zeile demo-fortschritt">
               <span className="mono">{schritt}/{gesamt || "?"}</span>
@@ -157,6 +170,11 @@ export default function DemoSteuerung({ schliessen }) {
             <button className="knopf dunkel demo-breit" disabled={beschaeftigt || fertig} onClick={() => laufen(() => a.schritt())}>
               {t("demo.weiter")}
             </button>
+            {schritt > 0 && (
+              <button className="knopf klein demo-vonvorn" disabled={beschaeftigt} onClick={() => laufen(() => a.schritt(info.name, true))}>
+                {t.sprache === "en" ? "Restart scenario" : "Szenario von vorn"}
+              </button>
+            )}
           </>
         ) : (
           <div className="leise klein">

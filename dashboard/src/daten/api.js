@@ -62,7 +62,7 @@ export function apiQuelle() {
     zuruecksetzen: () => senden("/zuruecksetzen", {}),
     /** Szenario (Bedarf an Session 2, OFFEN.md): GET /szenario -> {name, schritt, gesamt, naechster}; 404 = gibt es nicht. */
     szenario: () => holen(`${P}/szenario`).catch(() => null),
-    schritt: (name = "dusche") => senden("/szenario", { name, schritt: true }),
+    schritt: (name = "dusche", neu = false) => senden("/szenario", { name, schritt: true, ...(neu ? { neu: true } : {}) }),
     /** Pipeline-Ereignisse; cb({art, vorgang_id, ...}). Gibt eine Abmelde-Funktion zurück. */
     abonnieren(cb, beiStatus) {
       return sseAbo(`${P}/strom`, ["vorgang", "ticket", "protokoll", "freigabe", "uhr", "message"], cb, beiStatus);

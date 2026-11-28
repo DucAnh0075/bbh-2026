@@ -38,8 +38,11 @@ function reducer(s, a) {
     case "jetzt":
       return { ...s, jetzt: a.jetzt };
     case "liste": {
-      const auswahl = s.auswahl ?? a.liste[0]?.id ?? null;
-      return { ...s, liste: a.liste, auswahl, version: s.version + 1 };
+      // Vorgänge, die es nicht mehr gibt (Zurücksetzen, neues Szenario), fallen heraus.
+      const ids = new Set(a.liste.map((v) => v.id));
+      const vorgaenge = Object.fromEntries(Object.entries(s.vorgaenge).filter(([id]) => ids.has(Number(id)) || ids.has(id)));
+      const auswahl = s.auswahl != null && ids.has(s.auswahl) ? s.auswahl : a.liste[0]?.id ?? null;
+      return { ...s, liste: a.liste, vorgaenge, auswahl, version: s.version + 1 };
     }
     case "laedt":
       return { ...s, laedt: { ...s.laedt, [a.id]: a.wert } };
@@ -178,7 +181,7 @@ export function ArbioProvider({ children }) {
     }
     try {
       const info = q?.schritteInfo ? q.schritteInfo() : q?.szenario ? await q.szenario() : null;
-      d({ t: "szenario", info: info && info.gesamt ? info : null });
+      d({ t: "szenario", info: info && (info.gesamt || info.verfuegbar?.length) ? info : null });
     } catch {
       d({ t: "szenario", info: null });
     }
@@ -315,7 +318,20 @@ export function ArbioProvider({ children }) {
       return r;
     }),
     /** Offline-Szenario: nächster Schritt (nur in der Offline-Demo vorhanden). */
-    schritt: () => ausfuehren(async (q) => (q.schritt ? q.schritt() : null)),
+    /** Nächster Szenario-Schritt. Ohne geladenes Szenario (oder neu=true) startet `name` von vorn. */
+    schritt: (name, neu = false) => ausfuehren(async (q) => {
+      if (!q.schritt) return null;
+      const info = stateRef.current.szenario;
+      const frisch = neu || !info?.name;
+      const wahl = name || info?.name || (info?.verfuegbar?.includes("dusche") ? "dusche" : info?.verfuegbar?.[0]) || "dusche";
+      if (frisch && q.art === "offline") await q.zuruecksetzen();
+      const r = await q.schritt(wahl, frisch && q.art !== "offline");
+      if (frisch) {
+        d({ t: "reset", jetzt: r?.jetzt });
+        await allesLaden();
+      }
+      return r;
+    }),
     /** Stand des Szenarios: synchron aus dem Zustand (offline und API gleich). */
     schritteInfo: () => stateRef.current.szenario,
     quelle: () => quelleRef.current,

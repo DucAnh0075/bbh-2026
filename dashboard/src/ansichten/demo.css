@@ -31,3 +31,4 @@
 .demo-fussleiste a.knopf { text-decoration: none; color: var(--fg); }
 
 @keyframes demo-rein { from { opacity: 0; transform: translateY(-4px); } }
+.demo-vonvorn { width: 100%; margin-top: 6px; }

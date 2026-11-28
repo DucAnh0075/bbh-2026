@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
 import { useT } from "../i18n.js";
 import { ENDGUELTIG, freigabenAus, nachAbteilung, stabilSortieren, zeileLesen, zeilenTon } from "../daten/normalisieren.js";
-import { datum, euro, ohneCodes, uhrzeit, zeitpunkt } from "../format.js";
+import { datum, euro, ohneCodes as ohneCodesRoh, uhrzeit, zeitpunkt } from "../format.js";
+
+/** Freitext für den Bildschirm: ohne Codes und ohne Markdown-Backticks. */
+const ohneCodes = (x) => ohneCodesRoh(x).replace(/`/g, "");
 
 export default function Live() {
   const { s } = useArbio();
@@ -116,7 +119,7 @@ function VorgangKopf({ v }) {
 
 function Stufe({ stufe = 0, status }) {
   const t = useT();
-  const n = Math.max(0, Math.min(5, Number(stufe) || 0));
+  const n = status === "erledigt" ? 5 : Math.max(0, Math.min(5, Number(stufe) || 0));
   return (
     <div className="stufe" title={`${t("stufe")}: ${t(`stufe.${n}`)}`}>
       <div className="stufe-balken">
@@ -465,7 +468,8 @@ function eingaenge(v) {
   // Fakten aus dem Tagebuch nur, wenn zur selben Minute keine Eingangszeile desselben Absenders steht (sonst doppelt).
   const schonDa = new Set(aus.map((x) => `${uhrzeit(x.zeit)}`));
   (v.tagebuch || []).forEach((e) => {
-    if (e.rolle === "gast" || schonDa.has(uhrzeit(e.zeit))) return;
+    if (e.rolle === "gast" || ["system", "pipeline", "uhr"].includes(String(e.rolle).toLowerCase())
+      || /^(pipeline|uhr)$/i.test(e.absender || "") || schonDa.has(uhrzeit(e.zeit))) return;
     aus.push({ rolle: "system", text: `${e.absender}: ${e.fakt} = ${e.wert}`, zeit: e.zeit, seq: `t${e.nr}` });
   });
   return aus.sort((x, y) => String(uhrzeit(x.zeit)).localeCompare(String(uhrzeit(y.zeit))));
