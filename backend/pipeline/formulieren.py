@@ -30,7 +30,8 @@ def gueltig(text: str, fakten: dict) -> bool:
     if not isinstance(text, str) or not text.strip() or "[geheim" in text:
         return False
     roh = json.dumps(fakten, ensure_ascii=False, sort_keys=True, default=str)
-    if any(z not in roh for z in _ZIFFERN.findall(text)):
+    erlaubt = set(_ZIFFERN.findall(roh))           # ganze Ziffernfolgen, keine Teilstücke
+    if any(z not in erlaubt for z in _ZIFFERN.findall(text)):
         return False
     if any(p not in text for p in set(_PLATZHALTER.findall(roh))):
         return False

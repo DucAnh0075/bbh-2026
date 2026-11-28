@@ -206,7 +206,7 @@ def aufzeichnungs_schluessel(art: str, schluessel_dict: dict) -> str:
     return hashlib.sha256(roh.encode("utf-8")).hexdigest()[:24]
 
 
-_CODE = re.compile(r"(?<![\w:-])\d{4,8}#?(?!\w)")
+_CODE = re.compile(r"(?<![\w-])\d{4,8}#?(?!\w)")   # wie protokoll._ZIFFERN
 
 
 def _token(wert: str) -> str:

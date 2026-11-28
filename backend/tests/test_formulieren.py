@@ -45,6 +45,10 @@ def test_zahlen_nur_aus_fakten():
     fakten = {"wohnung": "Musterhof 1", "ausweich": "Musterhof 2"}
     text = formulieren("angebot", "de", fakten, ki)
     assert text == gast_info.text("angebot", "de", **fakten)
+    # ganze Ziffernfolgen: "1" aus "Musterhof 1" erlaubt nicht "11" oder "12"
+    teil = FesteKI(formulierungen={"angebot": "Wir melden uns um 12 Uhr."})
+    assert formulieren("angebot", "de", {"wohnung": "Musterhof 123", "ausweich": "B"}, teil) == \
+        gast_info.text("angebot", "de", wohnung="Musterhof 123", ausweich="B")
     erlaubt = FesteKI(formulierungen={"angebot": "Musterhof 2 ist frei, Musterhof 1 nicht."})
     assert formulieren("angebot", "de", fakten, erlaubt) == "Musterhof 2 ist frei, Musterhof 1 nicht."
 

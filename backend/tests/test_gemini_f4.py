@@ -152,3 +152,4 @@ def test_tokens_statt_codes(welt):
     assert ki_kontext.pruefen_kontext(w, faktenblatt) == k
     nochmal = ki_kontext.pruefen_kontext(w, {"a": "Code 2222", "b": "PIN 2222"})
     assert len(set(re.findall(r"\[geheim:[0-9a-f]{4}\]", ki_kontext.als_text(nochmal)))) == 1
+    assert "1234" not in gemini.schutz("Code:1234")
