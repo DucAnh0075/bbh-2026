@@ -126,7 +126,8 @@ export function zeilenTon(art) {
 
 /** Finanzen in eine feste Form: {je_vorgang, buchungen, summe}. */
 export function finanzenLesen(daten) {
-  const buchungen = (daten?.buchungen || []).map((b, i) => ({ ...b, _i: i }));
+  // Ohne `id` (Echtmodus 01:00) zählt das Finanzbuch B1, B2, … in Buchungsreihenfolge; `bezug` nennt diese IDs.
+  const buchungen = (daten?.buchungen || []).map((b, i) => ({ ...b, id: b.id ?? `B${i + 1}`, _i: i }));
   const je = daten?.je_vorgang || [];
   const summe = daten?.summe || {
     zugesagt_eur: je.reduce((s, x) => s + (x.zugesagt_eur || 0), 0),

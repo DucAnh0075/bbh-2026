@@ -151,7 +151,7 @@ export default function DemoSteuerung({ schliessen }) {
               <select className="feld wachsen" value={wahl} onChange={(e) => setWahl(e.target.value)}>
                 {info.verfuegbar.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
-              <button className="knopf dunkel" disabled={beschaeftigt} onClick={() => laufen(() => a.schritt(wahl || info.verfuegbar[0], true))}>
+              <button className="knopf dunkel" disabled={beschaeftigt} onClick={() => laufen(() => a.szenarioLaden(wahl || info.verfuegbar[0]))}>
                 {t.sprache === "en" ? "Start" : "Starten"}
               </button>
             </div>
@@ -171,7 +171,7 @@ export default function DemoSteuerung({ schliessen }) {
               {t("demo.weiter")}
             </button>
             {schritt > 0 && (
-              <button className="knopf klein demo-vonvorn" disabled={beschaeftigt} onClick={() => laufen(() => a.schritt(info.name, true))}>
+              <button className="knopf klein demo-vonvorn" disabled={beschaeftigt} onClick={() => laufen(() => a.szenarioLaden(info.name))}>
                 {t.sprache === "en" ? "Restart scenario" : "Szenario von vorn"}
               </button>
             )}

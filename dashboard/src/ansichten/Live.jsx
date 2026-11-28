@@ -404,7 +404,7 @@ function Gespraech({ v }) {
     return neuester && (s.anrufe[neuester]?.aktiv || !v) ? neuester : null;
   }, [s.anrufReihe, s.anrufe, v?.gast?.reservierung_id]);
   const anruf = callId ? s.anrufe[callId] : null;
-  const zeilen = anruf ? anruf.zeilen : eingaenge(v);
+  const zeilen = anruf ? anruf.zeilen : eingaenge(v, s.protokoll);
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [zeilen.length, callId]);
@@ -454,15 +454,26 @@ function GsZeile({ z, sprache, t }) {
 }
 
 /** Ohne Anruf: was zum Vorgang hereinkam (EINGANG-Zeilen) und was das Tagebuch festhält. */
-function eingaenge(v) {
+function eingaenge(v, global = []) {
   if (!v) return [];
   const aus = [];
-  (v.protokoll || []).forEach((roh, i) => {
-    const z = zeileLesen(roh, i + 1);
+  const roh = (v.protokoll || []).map((x, i) => zeileLesen(x, i + 1));
+  // Erste Meldung: Die EINGANG-Zeile trägt im Echtmodus noch keine vorgang_id; sie steht im globalen Protokoll
+  // direkt vor „ZUORDNEN V<id>: neuer Vorgang“.
+  const gl = global || [];
+  gl.forEach((z, i) => {
+    const n = gl[i + 1];
+    if (String(z.art).toUpperCase() === "EINGANG" && z.vorgang_id == null && n && n.vorgang_id === v.id
+      && String(n.art).toUpperCase() === "ZUORDNEN" && !roh.some((r) => r.zeit === z.zeit && r.text === z.text)) roh.unshift(z);
+  });
+  roh.forEach((z, i) => {
     if (String(z.art).toUpperCase() === "EINGANG") {
-      const [wer, ...rest] = z.text.split(": ");
-      const istGast = /gast|guest/i.test(wer) || wer === v.gast?.name;
-      aus.push({ rolle: istGast ? "guest" : "system", text: rest.length ? rest.join(": ") : z.text, zeit: z.zeit, seq: `p${i}` });
+      // Formen: "Gast M1: Text" oder "chat von Gast (gast): Text"
+      const m = z.text.match(/^\S+ von (.+?) \(([^)]+)\): (.*)$/s);
+      const [wer, rolle, text] = m ? [m[1], m[2], m[3]] : [z.text.split(": ")[0], "", z.text.split(": ").slice(1).join(": ") || z.text];
+      const istGast = rolle ? /gast|guest/i.test(rolle) : /gast|guest/i.test(wer) || wer === v.gast?.name;
+      if (/^(system|uhr|pipeline)$/i.test(rolle) || /^(uhr|pipeline)$/i.test(wer) || /\((system|uhr)\)/i.test(z.text)) return;
+      aus.push({ rolle: istGast ? "guest" : "system", text: istGast ? text : `${wer}: ${text}`, zeit: z.zeit, seq: `p${z.nr ?? i}` });
     }
   });
   // Fakten aus dem Tagebuch nur, wenn zur selben Minute keine Eingangszeile desselben Absenders steht (sonst doppelt).

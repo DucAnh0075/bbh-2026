@@ -68,3 +68,15 @@ test("Bilanz zählt Tickets, Rückzüge, Gegenbuchungen, Entscheidungen", () => 
   assert.equal(b.entscheidungen_offen, 1);
   assert.equal(b.automatisch, 11);
 });
+
+import { finanzenLesen } from "../src/daten/normalisieren.js";
+test("Buchungen ohne id: B1, B2, … und Gegenbuchung findet ihr Original", () => {
+  const f = finanzenLesen({ buchungen: [
+    { art: "obligo", betrag_eur: 180, ticket: "V1/finanzen/obligo#1", bezug: null },
+    { art: "ausgabe", betrag_eur: 95, ticket: "V1/finanzen/ausgabe#1", bezug: null },
+    { art: "gutschrift", betrag_eur: -95, ticket: "V1/finanzen/gutschrift#1", bezug: "B2" },
+  ] });
+  const p = buchungenPaaren(f.buchungen);
+  assert.equal(p[1].gegen[0].art, "gutschrift");
+  assert.equal(p.length, 2);
+});

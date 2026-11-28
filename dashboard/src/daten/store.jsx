@@ -318,6 +318,15 @@ export function ArbioProvider({ children }) {
       return r;
     }),
     /** Offline-Szenario: nächster Schritt (nur in der Offline-Demo vorhanden). */
+    /** Szenario von vorn laden (ohne Schritt). Offline: zurücksetzen. */
+    szenarioLaden: (name) => ausfuehren(async (q) => {
+      const info = stateRef.current.szenario;
+      const wahl = name || info?.name || (info?.verfuegbar?.includes("dusche") ? "dusche" : info?.verfuegbar?.[0]) || "dusche";
+      const r = q.szenarioLaden ? await q.szenarioLaden(wahl) : await q.zuruecksetzen();
+      d({ t: "reset", jetzt: r?.jetzt });
+      await allesLaden();
+      return r;
+    }),
     /** Nächster Szenario-Schritt. Ohne geladenes Szenario (oder neu=true) startet `name` von vorn. */
     schritt: (name, neu = false) => ausfuehren(async (q) => {
       if (!q.schritt) return null;

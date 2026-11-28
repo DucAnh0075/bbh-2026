@@ -327,10 +327,14 @@ function statusTon(st) {
 
 /** Vorschläge je Rolle für das Fakt-Formular. */
 function vorschlaege(rolle, tk) {
-  const teil = String(tk.ergebnis || "").split(/\s+/)[0] || "";
-  if (rolle === "lager") return [{ fakt: "teil_im_lager", wert: "ja", bezug: teil }];
-  if (rolle === "handwerker") return [{ fakt: "behoben", wert: "ja", bezug: "" }, { fakt: "teil_benoetigt", wert: "", bezug: "" }];
-  if (rolle === "reinigung") return [{ fakt: "schaden", wert: "ja", bezug: "" }, { fakt: "sauber", wert: "ja", bezug: "" }];
+  // Teil = erstes großgeschriebenes Wort nach dem ersten („Melden, ob Mischbatterie im Lager ist“), sonst das erste.
+  const woerter = String(tk.ergebnis || "").replace(/[.,:;!?]/g, " ").split(/\s+/).filter(Boolean);
+  const teil = woerter.slice(1).find((w) => /^[A-ZÄÖÜ][a-zäöüß]/.test(w) && w !== "Lager") || woerter[0] || "";
+  // Faktnamen wie im Backend (Tagebuch): defekt=nein heißt behoben, teil_noetig, kosten_eur (über Limit -> Freigabe).
+  if (rolle === "lager") return [{ fakt: "teil_im_lager", wert: "ja", bezug: teil }, { fakt: "teil_im_lager", wert: "nein", bezug: teil }];
+  if (rolle === "handwerker") return [{ fakt: "defekt", wert: "nein", bezug: "" }, { fakt: "teil_noetig", wert: teil || "Mischbatterie", bezug: "" },
+    { fakt: "kosten_eur", wert: "450", bezug: "" }];
+  if (rolle === "reinigung") return [{ fakt: "bezugsfertig", wert: "ja", bezug: "" }, { fakt: "bezugsfertig", wert: "nein", bezug: "" }];
   return [];
 }
 
