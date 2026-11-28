@@ -113,7 +113,7 @@
 <footer><button id="reset" title="Clear all cases and events">Reset demo</button></footer>
 <script>
 (() => {
-  const S = { cases: {}, items: {}, calls: {}, lines: {}, current: null, lastAt: null,
+  const S = { cases: {}, items: {}, calls: {}, lines: {}, current: null, lastAt: null, order: 0,
               lookup: { units: {}, reservations: {} } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -144,7 +144,8 @@
   function touch(at) { if (at && (!S.lastAt || at > S.lastAt)) S.lastAt = at; }
 
   function addAction(caseId, a) {
-    S.items[a.id] = { ...(S.items[a.id] || {}), ...a, case_id: caseId };
+    const prev = S.items[a.id];
+    S.items[a.id] = { ...(prev || {}), ...a, case_id: caseId, order: prev ? prev.order : ++S.order };
   }
 
   const seen = new Set();
@@ -163,7 +164,7 @@
         if (!ev.case_id) {  // with a case the action already shows it
           const kind = ev.channel === "sms" ? "sms" : "call";
           const target = ev.person_name || ROLE[ev.to_role] || ev.to_role;
-          S.items["ob-" + ev.seq] = { id: "ob-" + ev.seq, at: ev.at, kind, target, text: ev.text,
+          S.items["ob-" + ev.seq] = { id: "ob-" + ev.seq, order: ++S.order, at: ev.at, kind, target, text: ev.text,
             status: ev.ok ? (ev.reply ? "confirmed" : "done") : "failed", result: ev.error || ev.reply };
         }
         break;
@@ -219,7 +220,7 @@
   }
 
   function renderTimeline() {
-    const items = Object.values(S.items).sort((a, b) => (b.at || "").localeCompare(a.at || "") || (b.id > a.id ? 1 : -1));
+    const items = Object.values(S.items).sort((a, b) => (b.at || "").localeCompare(a.at || "") || (b.order - a.order));
     $("tl-empty").style.display = items.length ? "none" : "";
     $("timeline").innerHTML = items.map((a) => {
       const resCls = a.status === "failed" ? "res fail" : a.status === "planned" ? "res wait" : "res";
