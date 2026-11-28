@@ -1,0 +1,9 @@
+{
+  "_hinweis": "Erfundene Beispieldaten",
+  "verdict": "nacharbeiten",
+  "summary": "Wasserschaden im Bad, Wohnung nicht bezugsfertig.",
+  "rooms_seen": ["Bad", "Küche", "Schlafzimmer"],
+  "issues": [
+    {"kind": "schaden", "severity": "hoch", "room": "Bad", "description": "Wasserfleck an der Decke über der Dusche, Putz löst sich", "frame": 7}
+  ]
+}
