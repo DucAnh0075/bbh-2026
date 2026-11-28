@@ -303,29 +303,29 @@ def test_entscheider_als_rolle():
     assert "entscheidet Objektbetreuung" in baum(p.vorgaenge[1], p.welt)
 
 
-def test_jahreszahlen_und_daten_bleiben():
-    assert sichten.sauber("Mischbatterie zuletzt 2024 getauscht") == "Mischbatterie zuletzt 2024 getauscht"
+def test_jahreszahlen_maskiert_daten_bleiben():
+    """Sicherheit vor Lesbarkeit: allein stehende Jahreszahlen werden maskiert, nur
+    vollständige Datumsangaben bleiben (geheim.schutz)."""
+    s = sichten.sauber("Mischbatterie zuletzt 2024 getauscht")
+    assert "2024" not in s and s.startswith("Mischbatterie zuletzt [geheim:")
+    for text, code in (("Der Code lautet 1987", "1987"), ("Code ist 2019", "2019"),
+                       ("Keybox code is 2045", "2045"), ("Code 4711", "4711"), ("2010#", "2010")):
+        assert code not in sichten.sauber(text), text
     assert sichten.sauber("Termin 2026-12-03 um 09:40") == "Termin 2026-12-03 um 09:40"
     assert sichten.sauber("ab 2026-12-03T09:40:00+01:00") == "ab 2026-12-03T09:40:00+01:00"
     assert sichten.sauber("am 03.12.2026") == "am 03.12.2026"
-    s = sichten.sauber("Code 4711")
-    assert "4711" not in s and s.startswith("Code [geheim:")
-    for code in ("Code 2024", "PIN 1999", "Tür 2010#", "482913", "20241"):
-        assert not any(z in sichten.sauber(code) for z in ("2024", "1999", "2010", "482913", "20241")), code
-    gemischt = sichten.sauber("2024 getauscht, Code 4711")
-    assert gemischt.startswith("2024 getauscht, Code [geheim:")
 
 
 def test_jahreszahl_im_faktenblatt_und_tagebuch():
     p, _ = bis_schritt(1)
     v = p.vorgaenge[1]
     p.fakt(1, "dauer_bis", "2026-12-05, Teil von 2024, Code 4711", rolle="handwerker", absender="X")
-    v.faktenblatt = {"hinweise": ["Mischbatterie zuletzt 2024 getauscht", "Code 4711"]}
+    v.faktenblatt = {"hinweise": ["Mischbatterie zuletzt 2024 getauscht", "Code 4711", "Termin 2026-12-05"]}
     d = sichten.vorgang_daten(p, 1)
-    assert "Mischbatterie zuletzt 2024 getauscht" in d["faktenblatt"]
-    assert not any("4711" in x for x in d["faktenblatt"])
+    assert "Termin 2026-12-05" in d["faktenblatt"]
+    assert not any("4711" in x or "2024" in x for x in d["faktenblatt"])
     wert = next(e["wert"] for e in d["tagebuch"] if e["fakt"] == "dauer_bis")
-    assert wert.startswith("2026-12-05, Teil von 2024, Code [geheim:") and "4711" not in wert
+    assert wert.startswith("2026-12-05, Teil von [geheim:") and "4711" not in wert and "2024" not in wert
 
 
 def test_gast_nachrichten_ticket_und_sendezeit():

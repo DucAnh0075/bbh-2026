@@ -64,50 +64,13 @@ OFFEN = {"offen", "wartet_freigabe", "wartet_beruhigung", "ausgefuehrt", "blocki
 
 _GEHEIM = re.compile(r"\{geheim:[^}]*\}|\[geheim:[^\]]*\]")
 
-# Jahreszahlen und Datumsangaben sind keine Codes (nur in den Sichten ausgenommen): ISO-Datum mit
-# optionaler Uhrzeit, deutsches Datum, allein stehendes 19xx/20xx. Nicht ausgenommen, wenn ein
-# Code-Wort direkt davor steht („Code 2024“) oder ein `#` folgt („2010#“).
-_DATUM = re.compile(
-    r"(?<![\w-])\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?(?![\w#])"
-    r"|(?<![\w.])\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}(?![\w#])"
-    r"|(?<![\w-])(?:19|20)\d{2}(?![\w#-])")
-_CODEWORT = re.compile(r"(?:code|pin|passwort|kennwort|zugang\w*|schloss|tür|tuer|tresor|safe|box)\W{0,3}$",
-                       re.IGNORECASE)
-
-
 def sauber(text: str | None) -> str | None:
-    """Platzhalter und Ziffernfolgen (Codes) nie im Klartext. Jahreszahlen und Daten bleiben."""
+    """Platzhalter und Ziffernfolgen (Codes) nie im Klartext. Nur vollständige Datumsangaben
+    bleiben stehen (geheim.schutz); allein stehende Jahreszahlen werden maskiert (Sicherheit vor
+    Lesbarkeit: „Code ist 2019“ darf nicht durchrutschen)."""
     if not text:
         return text
-    text = _GEHEIM.sub("[geheim]", str(text))
-    geschuetzt: list[str] = []
-
-    def merken(m: re.Match) -> str:
-        if _CODEWORT.search(m.string[max(0, m.start() - 16):m.start()]):
-            return m.group(0)
-        geschuetzt.append(m.group(0))
-        return f"\ue000{_marke(len(geschuetzt) - 1)}\ue001"
-
-    text = zahlenschutz(_DATUM.sub(merken, text))
-    return re.sub("\ue000([a-z]+)\ue001", lambda m: geschuetzt[_nummer(m.group(1))], text)
-
-
-def _marke(n: int) -> str:
-    """Zahl → Buchstaben (keine Ziffern, damit `zahlenschutz` die Marke nicht anfasst)."""
-    out = ""
-    while True:
-        out = chr(ord("a") + n % 26) + out
-        n //= 26
-        if n == 0:
-            return out
-        n -= 1
-
-
-def _nummer(marke: str) -> int:
-    n = 0
-    for c in marke:
-        n = n * 26 + (ord(c) - ord("a") + 1)
-    return n - 1
+    return zahlenschutz(_GEHEIM.sub("[geheim]", str(text)))
 
 
 def _platzhalter(text: str | None) -> str | None:

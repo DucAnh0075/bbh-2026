@@ -92,7 +92,7 @@ Alle Adressen liegen am Voice-Server unter `/api/pipeline`. JSON rein und raus, 
 | GET | `/vorgaenge` | Liste: `id, titel, fallart, objekt, status, stufe, wohnung, gast, dringlichkeit, weg.aktuell, offene_tickets, freigaben_offen` |
 | GET | `/vorgang/{id}` | ein Vorgang vollständig, genau wie `backend/docs/api-beispiel/vorgang.json` |
 | GET | `/abteilung/{name}` | Tickets einer Abteilung oder Person über alle Vorgänge, gleiche Ticket-Form, dazu `vorgang_id` und `vorgang_titel` |
-| GET | `/gast/{reservierung_id}` | was der Gast sieht: `vorgaenge` (nur `titel, status, naechster_schritt, naechstes_update`), `nachrichten` (`zeit, text, version`). Keine Abteilungen, Beträge oder Codes |
+| GET | `/gast/{reservierung_id}` | was der Gast sieht: `vorgaenge` (nur `titel, status, naechster_schritt, naechstes_update`), `nachrichten` (`zeit, text, version, ticket, gesendet_um`). Keine Abteilungen, Beträge oder Codes |
 | GET | `/finanzen`, `/lager` | Buchungen mit Saldo je Vorgang; Bestand und Bewegungen |
 | GET | `/waechter` | Funde: `art, wohnung, erkannt_um, unentdeckt_seit, vorgang_id` |
 | GET | `/protokoll?seit=<n>` | Protokollzeilen ab Nummer n |
