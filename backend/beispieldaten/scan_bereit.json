@@ -1,0 +1,7 @@
+{
+  "_hinweis": "Erfundene Beispieldaten",
+  "verdict": "bereit",
+  "summary": "Alles sauber und vollständig.",
+  "rooms_seen": ["Bad", "Küche", "Schlafzimmer"],
+  "issues": []
+}

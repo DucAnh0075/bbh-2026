@@ -1,0 +1,9 @@
+{
+  "_hinweis": "Erfundene Beispieldaten",
+  "verdict": "unklar",
+  "summary": "Das Bad ist auf keinem Bild zu sehen.",
+  "rooms_seen": ["Küche", "Schlafzimmer"],
+  "issues": [
+    {"kind": "nicht_gesehen", "room": "Bad"}
+  ]
+}

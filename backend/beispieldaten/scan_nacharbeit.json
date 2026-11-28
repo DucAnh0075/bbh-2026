@@ -1,0 +1,10 @@
+{
+  "_hinweis": "Erfundene Beispieldaten",
+  "verdict": "nacharbeiten",
+  "summary": "Handtücher fehlen, Küchenboden nicht sauber.",
+  "rooms_seen": ["Bad", "Küche", "Schlafzimmer"],
+  "issues": [
+    {"kind": "fehlt", "severity": "mittel", "room": "Bad", "description": "Nur 2 Handtuch-Sets für 4 Gäste", "frame": 3},
+    {"kind": "sauberkeit", "severity": "niedrig", "room": "Küche", "description": "Krümel auf dem Küchenboden", "frame": 11}
+  ]
+}
