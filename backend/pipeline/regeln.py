@@ -29,3 +29,25 @@ VERZEICHNIS_GEWERK.update({
     "pest": ("schaedlinge",),
     "lock": ("schloss",),
 })
+
+# Task 9 (R42): Symptom → Gewerk für die Auswahl des Dienstleisters. Quelle: Spec §17.12.
+# Task 24 darf ergänzen oder ändern.
+GEWERK.update({
+    "dusche_defekt": "sanitaer",
+    "kein_warmwasser": "heizung",
+    "keine_heizung": "heizung",
+    "therme_stoerung": "heizung",
+    "gasgeruch": "heizung",
+    "kein_strom": "elektro",
+    "kein_wc": "sanitaer",
+    "abfluss_verstopft": "reinigung",
+    "wasserschaden": "sanitaer",
+    "geraet_defekt": "geraete",
+    "kein_zugang": "schloss",
+    "kein_internet": "objektbetreuung",
+    "schaden": "objektbetreuung",
+    "schimmel": "objektbetreuung",
+    "fehlt": "objektbetreuung",
+    "unsauber": "reinigung",
+    "sonstiges": "objektbetreuung",
+})
