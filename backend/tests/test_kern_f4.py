@@ -318,7 +318,8 @@ def test_vorlauf_ohne_text():
     gespraech = [e for e in p.archiv.alle() if e.familie == "gespraech"]
     assert gespraech and all(e.kurz == "" for e in gespraech)
     assert p.geraete[SN1]["akku"] == 9 and p.geraete[SN1]["wohnung"] == N1
-    assert p.vorgaenge == {}                        # ohne Text kein Stufe-0-Signal
+    # ohne Text kein Stufe-0-Signal: Vorgänge entstehen nur aus Wächtern (Task 26)
+    assert all(v.tagebuch[0].signal_id.startswith("waechter-") for v in p.vorgaenge.values())
 
 
 @pytest.mark.parametrize("ereignis", ["tor", "haustuer"])
