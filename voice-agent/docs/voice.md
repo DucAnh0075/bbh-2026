@@ -13,6 +13,26 @@ cd voice-agent
 The server starts without keys. Without `ELEVENLABS_API_KEY` and `GEMINI_API_KEY` the browser client gets a clear
 503, and phone callers hear a short Twilio `<Say>` apology. `GET /health` shows which keys are set.
 
+## Web phone (call the agent from any phone, no Twilio)
+
+`/phone` is a phone UI for mobile browsers: pick who is calling (S06 Hoffmann, S02 Okafor, unknown caller), tap
+the green button, talk. It runs the same pipeline as a real phone call, so `/dashboard` shows it live.
+
+1. Start the server, then a tunnel that gives you https (the microphone needs it):
+   `cloudflared tunnel --url http://localhost:7860` (no account needed). Put the `https://….trycloudflare.com`
+   address into `PUBLIC_URL` and restart the server, so the QR code points at it.
+2. On the laptop open `/dashboard`, click **📱 Anrufen** (bottom left) and scan the QR code with the phone, or
+   open `https://….trycloudflare.com/phone` on the phone. *Hier am Laptop anrufen* opens the same phone in a
+   small window on the laptop.
+3. The dashboard's own *Demo-Anruf starten* button is the frontend's scripted demo, not the agent.
+
+Audio goes over one WebSocket (`/ws/phone`) through the tunnel instead of WebRTC, so it also works on mobile data
+(no NAT traversal, no TURN server). Wire format (`app/phone/__init__.py`, `PhonePCMSerializer`): binary 16-bit
+mono PCM, 16 kHz up and 24 kHz down, plus JSON text messages `hello` (call id), `clear` (guest barged in, drop
+queued audio) and `end` (the agent hung up). The page shows live captions from `/api/events/stream`.
+Echo: the page asks for `echoCancellation`. Phones cancel their own speaker well; on a laptop use headphones if
+the agent keeps interrupting itself.
+
 ## Live dashboard (the team's ArbioOS frontend)
 
 Open `http://localhost:7860/dashboard` on the laptop, then call the Twilio number (or use the browser test mode).
