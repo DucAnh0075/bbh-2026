@@ -236,4 +236,6 @@ def test_kein_code_im_klartext():
                         ensure_ascii=False)
     assert "482913" not in gesamt
     assert "482913" not in baum(p.vorgaenge[1], p.welt)
-    assert sichten.sauber("Code {geheim:ab12} und 1234#") == "Code [geheim] und [geheim]"
+    # Seit Task 23 (R54) maskiert zahlenschutz mit Token "[geheim:<4 Buchstaben>]".
+    s = sichten.sauber("Code {geheim:ab12} und 1234#")
+    assert s.startswith("Code [geheim] und [geheim:") and "1234" not in s
