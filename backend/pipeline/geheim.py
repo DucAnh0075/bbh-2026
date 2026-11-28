@@ -22,8 +22,10 @@ _ZIFFERN = r"(?<![\w-])\d{4,8}#?(?!\w)"   # wie Task 1 (protokoll.zahlenschutz)
 _MIN_LAENGE = 6
 # Vollständige Datumsangaben sind keine Codes: ISO-Datum (mit optionaler Uhrzeit) und TT.MM.JJJJ
 # bleiben stehen. Nur das ganze Muster zählt: „Code 2026“ oder „2026#“ werden weiter maskiert.
-_DATUM = (r"(?<![\w-])\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?(?![\w#-])"
-          r"|(?<![\w.])\d{1,2}\.\d{1,2}\.\d{4}(?![\w#])")
+_JAHR, _MONAT, _TAG = r"(?:19|20)\d{2}", r"(?:0[1-9]|1[0-2])", r"(?:0[1-9]|[12]\d|3[01])"
+_DATUM = (rf"(?<![\w-]){_JAHR}-{_MONAT}-{_TAG}"
+          r"(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?(?![\w#-])"
+          rf"|(?<![\w.])(?:{_TAG}|[1-9])\.(?:{_MONAT}|[1-9])\.{_JAHR}(?![\w#])")
 
 # Werte, die ein Tresor kennt: `schutz` filtert sie auch ohne Ziffernmuster (WLAN-Passwörter).
 # Nur Werte, die nicht wie gewöhnliche Wörter aussehen (siehe `_merkenswert`).
