@@ -191,7 +191,10 @@ export function gastNachrichten(nachrichten) {
 export function bilanz(vorgaenge, buchungen = []) {
   const liste = Object.values(vorgaenge || {});
   const tickets = liste.flatMap((v) => alleTickets(v.tickets).map((x) => x.ticket));
-  const entschieden = tickets.filter((t) => t.freigabe && typeof t.freigabe === "object").length
+  // Eine Freigabe kann auf mehreren Tickets stehen (Nachtrag und Auftrag): nach Person und Zeit zählen.
+  const freigaben = new Set(tickets.filter((t) => t.freigabe && typeof t.freigabe === "object")
+    .map((t) => `${t.freigabe.von || ""}|${t.freigabe.zeit || t.id}`));
+  const entschieden = freigaben.size
     + tickets.filter((t) => t.status === "zurueckgezogen" && /^abgelehnt/.test(t.grund || "")).length;
   const offen = liste.flatMap(freigabenAus).length;
   return {
