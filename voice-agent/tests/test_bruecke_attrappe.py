@@ -361,7 +361,7 @@ def test_vorgang_json_hat_die_vertragsform(pipeline_an, at):
     assert [k["id"] for k in auftrag["kinder"]] == ["V1/finanzen/obligo#1"]
     assert vd["finanzen"]["zugesagt_eur"] == 180
     assert vd["dringlichkeit"]["quelle"] == "regel"
-    assert vd["protokoll"][0].split()[1] == "ZUORDNEN"
+    assert [z.split()[1] for z in vd["protokoll"][:2]] == ["EINGANG", "ZUORDNEN"]  # EINGANG gehört zum Vorgang
 
 
 def test_router_im_echtmodus(pipeline_an, at):

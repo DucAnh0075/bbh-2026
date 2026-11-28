@@ -138,10 +138,36 @@ def _faktenblatt(fb: Any) -> list[str]:
     return out
 
 
+def eingang_zuordnung(zeilen: list[Any]) -> dict[int, int]:
+    """Zeilennummer -> Vorgang für `EINGANG`-Zeilen ohne Vorgang: sie gehören zum Vorgang der nächsten Zeile mit
+    Vorgang (der Kern schreibt EINGANG vor dem Zuordnen). Ein neuer EINGANG ersetzt einen offenen."""
+    out: dict[int, int] = {}
+    offen: int | None = None
+    for z in zeilen:
+        if z.vorgang_id is None:
+            if z.art == "EINGANG":
+                offen = z.nr
+        elif offen is not None:
+            out[offen] = z.vorgang_id
+            offen = None
+    return out
+
+
+def _res_der_wohnung(welt: Any, wohnung_id: str | None, tag: Any) -> str | None:
+    """Reservierung, die am Tag der Eröffnung in der Wohnung wohnt (Rückfall, wenn der Vorgang keine nennt)."""
+    if not wohnung_id:
+        return None
+    for r in getattr(welt, "reservierungen", []) or []:
+        if r.wohnung_id == wohnung_id and r.aktiv and r.anreise <= tag <= r.abreise:
+            return r.id
+    return None
+
+
 def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = None) -> dict[str, Any]:
     """Ein Pipeline-Vorgang in der Form von backend/docs/api-beispiel/vorgang.json."""
     welt = p.welt
-    zeilen = [z for z in p.protokoll.zeilen if z.vorgang_id == v.id]
+    zugeordnet = eingang_zuordnung(p.protokoll.zeilen)
+    zeilen = [z for z in p.protokoll.zeilen if z.vorgang_id == v.id or zugeordnet.get(z.nr) == v.id]
     gesendet = {n["ticket"]: n.get("zeit") for msgs in getattr(p.aw, "gast_nachrichten", {}).values() for n in msgs}
     wohnung = None
     if v.wohnung_ids:
@@ -153,7 +179,8 @@ def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = 
     elif v.haus_id:
         wohnung = {"id": None, "name": None, "haus": v.haus_id}
     d = v.dringlichkeit
-    res_id = (d.reservierung_id if d else None) or res_id
+    res_id = ((d.reservierung_id if d else None) or res_id
+              or _res_der_wohnung(welt, v.wohnung_ids[0] if v.wohnung_ids else None, v.eroeffnet_um.date()))
     gast = None
     if res_id:
         try:
@@ -388,26 +415,35 @@ class Echt:
 
     def waechter(self) -> list[dict[str, Any]]:
         with self.lock:
-            funde = getattr(self.p, "waechter_funde", None)
-            return list(funde() if callable(funde) else funde or [])
+            try:
+                from pipeline import sichten  # noqa: PLC0415  ab Task 26 gefüllt
+
+                return list(sichten.waechter_daten(self.p))
+            except (ImportError, AttributeError):
+                return []
 
     def protokoll(self, seit: int = 0) -> dict[str, Any]:
         with self.lock:
-            zeilen = [{"nr": z.nr, "zeit": f"{z.zeit:%H:%M}", "art": z.art, "text": _sauber(z.text),
-                       "vorgang_id": z.vorgang_id, "zeitpunkt": _iso(z.zeit)} for z in self.p.protokoll.zeilen]
-            return bj.protokoll(zeilen, seit)
+            return bj.protokoll(self._zeilen_json(self.p.protokoll.zeilen, mit_zeitpunkt=True), seit)
 
     # ------------------------------------------------------------------ Rückweg + Ereignisse
 
     def _nach(self, zeilen: list[Any]) -> list[dict[str, Any]]:
         ereignisse = self.spiegel.spiegeln(self._dicts(), self.ctx.get)
-        ereignisse += [{"art": "protokoll", "vorgang_id": z.vorgang_id, "nr": z.nr} for z in zeilen]
+        ereignisse += [{"art": "protokoll", "vorgang_id": z["vorgang_id"], "nr": z["nr"]}
+                       for z in self._zeilen_json(zeilen)]
         return ereignisse
 
-    @staticmethod
-    def _zeilen_json(zeilen: list[Any]) -> list[dict[str, Any]]:
-        return [{"nr": z.nr, "zeit": f"{z.zeit:%H:%M}", "art": z.art, "text": _sauber(z.text),
-                 "vorgang_id": z.vorgang_id} for z in zeilen]
+    def _zeilen_json(self, zeilen: list[Any], mit_zeitpunkt: bool = False) -> list[dict[str, Any]]:
+        zugeordnet = eingang_zuordnung(self.p.protokoll.zeilen)
+        out = []
+        for z in zeilen:
+            d = {"nr": z.nr, "zeit": f"{z.zeit:%H:%M}", "art": z.art, "text": _sauber(z.text),
+                 "vorgang_id": z.vorgang_id if z.vorgang_id is not None else zugeordnet.get(z.nr)}
+            if mit_zeitpunkt:
+                d["zeitpunkt"] = _iso(z.zeit)
+            out.append(d)
+        return out
 
     def spiegeln(self) -> list[dict[str, Any]]:
         with self.lock:
@@ -467,6 +503,9 @@ class Echt:
         neu = list(self.p.einliefern(sig) or [])
         zeilen += neu
         vids = sorted({z.vorgang_id for z in neu if z.vorgang_id is not None})
+        for vid in vids:  # die Reservierung des Signals gehört zum Vorgang (Gast-Sicht, Wunsch Session 3)
+            if getattr(sig, "reservierung_id", None):
+                self.res.setdefault(vid, sig.reservierung_id)
         return {"ok": True, "zeilen": self._zeilen_json(zeilen), "vorgang_ids": vids}, self._nach(zeilen)
 
     def signal(self, body: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:

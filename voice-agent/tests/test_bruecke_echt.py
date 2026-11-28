@@ -142,3 +142,26 @@ def test_szenario_dusche_schrittweise(echt_an):
     v1 = c.get("/api/pipeline/vorgang/1").json()
     assert v1["finanzen"]["gebucht_eur"] == 95
     assert c.post("/api/pipeline/szenario", json={"schritt": True}).status_code == 400
+
+
+def test_signal_ueber_http_kennt_gast_und_eingang(echt_an):
+    """Befund Session 3: EINGANG gehört zum Vorgang, `gast` ist gesetzt, wenn das Signal eine Reservierung nennt."""
+    from app.arbio import store as voice_store
+
+    r = voice_store.reservation("rsv-20f03ee86992")
+    app = FastAPI()
+    app.include_router(bruecke.router)
+    c = TestClient(app)
+    out = c.post("/api/pipeline/signal", json={
+        "quelle": "chat", "absender": "Gast", "rolle": "gast", "text": "Die Dusche ist kalt",
+        "reservierung_id": r["resourceId"], "wohnung_id": r["unitResourceId"],
+        "verstanden": {"fallart": "defekt", "symptom": "dusche_defekt", "meldungen": [["defekt", "ja"]]}}).json()
+    assert out["ok"] and out["vorgang_ids"], out
+    vid = out["vorgang_ids"][0]
+    eingang = [z for z in out["zeilen"] if z["art"] == "EINGANG"]
+    assert eingang and eingang[0]["vorgang_id"] == vid
+    vd = c.get(f"/api/pipeline/vorgang/{vid}").json()
+    assert vd["gast"]["reservierung_id"] == r["resourceId"]
+    assert vd["protokoll"][0].split()[1] == "EINGANG"
+    p = c.get("/api/pipeline/protokoll").json()
+    assert next(z for z in p["zeilen"] if z["art"] == "EINGANG")["vorgang_id"] == vid
