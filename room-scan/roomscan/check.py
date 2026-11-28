@@ -16,6 +16,7 @@ from roomscan.frames import blur_faces
 
 CLAUDE_MODEL = "claude-opus-5-5"
 GEMINI_MODEL = "gemini-4-neon"
+GEMINI_FALLBACKS = ["gemini-4-hydrogen"]  # tried in turn when the model above stays overloaded (503/429)
 PICTURES = 16  # frames sent to Claude, spread evenly over the walk
 SEND_SIDE = 1024
 
@@ -135,25 +136,32 @@ def check(frame_paths: list[Path], flat: str, guests: int | None, note: str) -> 
 
 def _gemini(pictures: list[tuple[int, bytes]], task: str) -> tuple[dict, dict]:
     from google import genai
-    from google.genai import types
+    from google.genai import errors, types
 
     parts: list = []
     for i, jpg in pictures:
         parts.append(f"Bild {i}")
         parts.append(types.Part.from_bytes(data=jpg, mime_type="image/jpeg"))
     parts.append(task)
-    client = genai.Client()  # reads GEMINI_API_KEY or GOOGLE_API_KEY
-    response = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=parts,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM,
-            response_mime_type="application/json",
-            response_json_schema=SCHEMA,
-            thinking_config=types.ThinkingConfig(thinking_level="HIGH"),
-            max_output_tokens=16000,
-        ),
+    # reads GEMINI_API_KEY or GOOGLE_API_KEY; 429 and 5xx ("high demand") are retried with growing pauses
+    client = genai.Client(http_options=types.HttpOptions(
+        retry_options=types.HttpRetryOptions(attempts=4, initial_delay=4.0, max_delay=30.0)))
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM,
+        response_mime_type="application/json",
+        response_json_schema=SCHEMA,
+        thinking_config=types.ThinkingConfig(thinking_level="HIGH"),
+        max_output_tokens=16000,
     )
+    models = [GEMINI_MODEL] + [m for m in GEMINI_FALLBACKS if m != GEMINI_MODEL]
+    for model in models:
+        try:
+            response = client.models.generate_content(model=model, contents=parts, config=config)
+            break
+        except (errors.ServerError, errors.ClientError) as error:
+            overloaded = isinstance(error, errors.ServerError) or error.code == 429
+            if not overloaded or model == models[-1]:
+                raise
     candidate = (response.candidates or [None])[0]
     reason = getattr(candidate, "finish_reason", None)
     if candidate is None or (reason is not None and reason.name != "STOP"):
@@ -162,7 +170,7 @@ def _gemini(pictures: list[tuple[int, bytes]], task: str) -> tuple[dict, dict]:
     result = json.loads(response.text)
     meta = response.usage_metadata
     out = (meta.candidates_token_count or 0) + (meta.thoughts_token_count or 0)
-    usage = {"model": GEMINI_MODEL, "input_tokens": meta.prompt_token_count, "output_tokens": out,
+    usage = {"model": model, "input_tokens": meta.prompt_token_count, "output_tokens": out,
              "cost_usd": round((meta.prompt_token_count or 0) * 3e-6 + out * 15e-6, 3),
              "request_id": response.response_id}
     return result, usage
