@@ -156,7 +156,7 @@
 .prot { display: grid; grid-template-columns: 38px 64px 1fr; gap: 6px; font-size: 11.5px; padding: 3px 4px; border-radius: 5px; }
 .prot-zeit { color: var(--muted); }
 .prot-art { font-size: 10px; color: var(--muted); padding-top: 1px; }
-.prot-text { min-width: 0; word-break: break-word; }
+.prot-text { min-width: 0; overflow-wrap: anywhere; }
 .prot.ton-system .prot-art { color: var(--lime-dunkel); font-weight: 500; }
 .prot.ton-zurueck .prot-art { color: var(--fg-stark); font-weight: 500; }
 .prot.ton-freigabe .prot-art { color: var(--amber-text); font-weight: 500; }

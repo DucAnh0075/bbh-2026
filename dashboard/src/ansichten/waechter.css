@@ -1,0 +1,21 @@
+/* Wächter: eine ruhige Liste in der Mitte. */
+.wa-seite { height: 100%; display: flex; justify-content: center; padding: 36px 24px 24px; }
+.wa-spalte { width: 100%; max-width: 860px; min-height: 0; display: flex; flex-direction: column; }
+.wa-kopf { margin-bottom: 22px; }
+.wa-kopf h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; color: var(--fg-stark); letter-spacing: -.01em; }
+.wa-kopf p { margin: 0; font-size: 14px; }
+.wa-fehler-klein { padding: 6px 10px; font-size: 12px; margin-bottom: 10px; }
+
+.wa-liste { list-style: none; margin: 0; padding: 2px; display: flex; flex-direction: column; gap: 12px; }
+.wa-fund { display: flex; align-items: center; gap: 24px; padding: 18px 22px; }
+.wa-text { flex: 1; min-width: 0; }
+.wa-zeile1 { display: flex; gap: 8px; align-items: baseline; font-size: 15px; }
+.wa-art { font-weight: 600; color: var(--fg-stark); }
+.wa-beschreibung { margin-top: 4px; font-size: 13px; color: var(--fg); }
+.wa-fuss { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 12px; }
+.wa-marker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fg); }
+.wa-marker i { width: 8px; height: 8px; border-radius: 2px; background: var(--lime); display: inline-block; }
+
+.wa-dauer { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 170px; }
+.wa-dauer small { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.wa-dauer > .mono:not(.klein) { font-size: 28px; font-weight: 500; color: var(--fg-stark); letter-spacing: -.01em; line-height: 1.15; }

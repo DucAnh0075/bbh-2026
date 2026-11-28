@@ -1,0 +1,33 @@
+/* Demo-Steuerung: klein, schwebend am rechten Rand. */
+.demo { position: absolute; right: 16px; top: 12px; width: 300px; z-index: 40; box-shadow: var(--schatten-hoch); padding: 12px 14px 12px; animation: demo-rein .15s ease-out; }
+.demo-kopf { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.demo-kopf .titel { margin: 0; }
+.demo-modus { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+.demo-modus i { width: 7px; height: 7px; border-radius: 50%; background: var(--leise); }
+.demo-modus.echt i { background: var(--positiv); }
+.demo-modus.beispiel i, .demo-modus.offline i { background: var(--amber); }
+.demo-modus.fehler i { background: var(--negativ); }
+.demo-zu { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); padding: 2px 4px; border-radius: 6px; }
+.demo-zu:hover { background: var(--flaeche); color: var(--fg); }
+
+.demo-abschnitt { padding: 10px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
+.demo-abschnitt:first-of-type { border-top: 0; }
+.demo-kopf + .demo-abschnitt { border-top: 0; padding-top: 6px; }
+.demo-etikett { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.demo-uhr { font-size: 20px; font-weight: 500; color: var(--fg-stark); }
+.demo-knoepfe { display: flex; gap: 6px; }
+.demo-knoepfe .knopf { flex: 1; }
+.demo-stellen { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.demo-stellen .feld { padding: 4px 7px; font-size: 12px; }
+
+.demo-fortschritt { font-size: 12px; }
+.demo-balken { height: 4px; border-radius: 2px; background: var(--flaeche-2); overflow: hidden; }
+.demo-balken i { display: block; height: 100%; background: var(--fg-stark); border-radius: 2px; transition: width .3s ease; }
+.demo-naechster { font-size: 12px; line-height: 1.4; }
+.demo-breit { width: 100%; }
+.demo code { font-size: 11px; background: var(--flaeche); padding: 1px 5px; border-radius: 4px; color: var(--fg); white-space: nowrap; }
+
+.demo-fussleiste { flex-direction: row; justify-content: space-between; padding-bottom: 0; }
+.demo-fussleiste a.knopf { text-decoration: none; color: var(--fg); }
+
+@keyframes demo-rein { from { opacity: 0; transform: translateY(-4px); } }

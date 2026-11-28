@@ -194,9 +194,16 @@ function TicketZeile({ x, tiefe, aenderungen, elternAbt }) {
   const zurueck = x.status === "zurueckgezogen";
   const fertig = x.status === "erledigt";
   const klasse = ["tk", `st-${x.status}`, aend ? `t-${aend}` : "", zurueck ? "ist-zurueck" : "", fertig ? "ist-fertig" : ""].join(" ");
+  const zeile = useRef(null);
+  // Neues oder zurückgezogenes Ticket außerhalb des Bildes: sanft ins Bild holen (nur so weit wie nötig).
+  useEffect(() => {
+    if ((aend === "neu" || aend === "zurueck") && zeile.current?.scrollIntoView) {
+      zeile.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [aend]);
   return (
     <div className="tk-gruppe" style={{ "--tiefe": tiefe }}>
-      <div className={klasse}>
+      <div className={klasse} ref={zeile}>
         <StatusPunkt status={x.status} />
         <div className="tk-haupt wachsen">
           <div className="tk-zeile1">
@@ -444,8 +451,11 @@ function eingaenge(v) {
       aus.push({ rolle: istGast ? "guest" : "system", text: rest.length ? rest.join(": ") : z.text, zeit: z.zeit, seq: `p${i}` });
     }
   });
+  // Fakten aus dem Tagebuch nur, wenn zur selben Minute keine Eingangszeile desselben Absenders steht (sonst doppelt).
+  const schonDa = new Set(aus.map((x) => `${uhrzeit(x.zeit)}`));
   (v.tagebuch || []).forEach((e) => {
-    if (e.rolle !== "gast") aus.push({ rolle: "system", text: `${e.absender}: ${e.fakt} = ${e.wert}`, zeit: e.zeit, seq: `t${e.nr}` });
+    if (e.rolle === "gast" || schonDa.has(uhrzeit(e.zeit))) return;
+    aus.push({ rolle: "system", text: `${e.absender}: ${e.fakt} = ${e.wert}`, zeit: e.zeit, seq: `t${e.nr}` });
   });
   return aus.sort((x, y) => String(uhrzeit(x.zeit)).localeCompare(String(uhrzeit(y.zeit))));
 }
