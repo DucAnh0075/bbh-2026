@@ -7,8 +7,11 @@ Entry points (called by app/server.py):
 Verified against pipecat-ai 1.17.0 (see docs/voice.md for the class list).
 
 Turn taking: local Silero VAD + Pipecat's default smart-turn stop strategy in the user aggregator. The VAD
-frames are broadcast upstream too, so ElevenLabsRealtimeSTTService (Scribe v2 Realtime, CommitStrategy.MANUAL)
+frames are broadcast upstream too, so ElevenLabsRealtimeSTTService (Scribe v3 Live, CommitStrategy.MANUAL)
 commits the transcript the moment the guest stops speaking. VAD_STOP_SECS tunes the silence window.
+
+TTS: Eleven v4 Turbo over ElevenLabsDialogueTTSService (Text-to-Dialogue websocket) by default. TTS_MODEL set to a
+Flash / Multilingual model uses ElevenLabsTTSService (text-to-speech websocket) instead, see make_tts.
 """
 
 from __future__ import annotations
@@ -57,6 +60,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
 )
 from pipecat.services.google.llm import GoogleLLMService
 from pipecat.services.elevenlabs.stt import CommitStrategy, ElevenLabsRealtimeSTTService
+from pipecat.services.elevenlabs.dialogue.tts import ElevenLabsDialogueTTSService
 from pipecat.services.elevenlabs.tts import ElevenLabsTTSService
 from pipecat.services.llm_service import FunctionCallParams
 from pipecat.transcriptions.language import Language
@@ -86,6 +90,14 @@ def stt_language_mode() -> str:
     """'fixed' (default): STT grounded to ctx.language and switched by tools. 'any': ElevenLabs auto-detects."""
     mode = os.environ.get("STT_LANGUAGE_MODE", "fixed").strip().lower()
     return mode if mode in ("fixed", "any") else "fixed"
+
+
+DEFAULT_STT_MODEL = "scribe_v3_live"  # same endpoint and price as scribe_v2_realtime, more accurate
+
+
+def stt_model() -> str:
+    """ElevenLabs realtime STT model (STT_MODEL in .env), e.g. scribe_v3_live or scribe_v2_realtime."""
+    return os.environ.get("STT_MODEL", "").strip() or DEFAULT_STT_MODEL
 
 
 def vad_stop_secs() -> float:
@@ -244,17 +256,23 @@ def make_stt(language: str) -> ElevenLabsRealtimeSTTService:
     return ElevenLabsRealtimeSTTService(
         api_key=settings.elevenlabs_api_key,
         commit_strategy=CommitStrategy.MANUAL,  # our Silero VAD commits, see the module docstring
-        settings=ElevenLabsRealtimeSTTService.Settings(language=lang),
+        settings=ElevenLabsRealtimeSTTService.Settings(model=stt_model(), language=lang),
     )
 
 
-def make_tts(language: str, cfg: dict[str, Any]) -> ElevenLabsTTSService:
+def tts_class(model: str) -> type[ElevenLabsTTSService] | type[ElevenLabsDialogueTTSService]:
+    """Eleven v3 / v4 only stream over Text-to-Dialogue; the text-to-speech websocket rejects them."""
+    return ElevenLabsDialogueTTSService if voice.is_dialogue_model(model) else ElevenLabsTTSService
+
+
+def make_tts(language: str, cfg: dict[str, Any]) -> ElevenLabsTTSService | ElevenLabsDialogueTTSService:
     kw = voice.tts_settings_kwargs(language, cfg)
-    return ElevenLabsTTSService(
+    cls = tts_class(kw["model"])
+    extra = {"speed": kw["speed"]} if "speed" in kw else {}  # Text-to-Dialogue has no speed setting
+    return cls(
         api_key=settings.elevenlabs_api_key,
-        settings=ElevenLabsTTSService.Settings(
-            voice=kw["voice"], model=kw["model"], language=Language(kw["language"]),
-            speed=kw["speed"], stability=kw["stability"]),
+        settings=cls.Settings(voice=kw["voice"], model=kw["model"], language=Language(kw["language"]),
+                              stability=kw["stability"], **extra),
     )
 
 
@@ -400,8 +418,8 @@ async def run_call(transport: Any, ctx: CallContext, *, call_sid: str | None = N
                 service=stt))
         # pushed from the LLM so it reaches TTS before the reply that follows the tool result
         await llm.push_frame(TTSUpdateSettingsFrame(
-            delta=ElevenLabsTTSService.Settings(voice=voice.voice_for(lang, cfg),
-                                                language=Language(voice.stt_language(lang))),
+            delta=tts_class(voice.tts_model()).Settings(voice=voice.voice_for(lang, cfg),
+                                                        language=Language(voice.stt_language(lang))),
             service=tts))
 
     ctx.on_language_change = on_language_change

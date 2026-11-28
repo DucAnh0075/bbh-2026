@@ -22,9 +22,12 @@ log = logging.getLogger(__name__)
 VOICE_FILE = RUNTIME_DIR / "voice_elevenlabs.json"
 
 ELEVENLABS_API = "https://api.elevenlabs.io"
-DEFAULT_TTS_MODEL = "eleven_flash_v2_5"  # lowest latency, multilingual (de, en, fr, es, pt, it, ...)
+# Eleven v4 Turbo: ElevenLabs' real-time v4 model (~100 ms, 90+ languages, same price per character as Flash).
+# It streams over the Text-to-Dialogue websocket, which reads stability but not speed. TTS_MODEL=eleven_flash_v2_5
+# goes back to the text-to-speech websocket with the speed control.
+DEFAULT_TTS_MODEL = "eleven_v4_turbo"
 
-# ElevenLabs premade voices (multilingual with the Flash / Multilingual models). The /voice-settings page also
+# ElevenLabs premade voices (multilingual with the v4, Flash and Multilingual models). The /voice-settings page also
 # lists the voices of your own account (incl. Voice Library voices you added) if the key may read voices.
 KNOWN_VOICES: dict[str, dict[str, str]] = {
     "EXAVITQu4vr4xnSDxMaL": {"name": "Sarah", "language": "multi", "gender": "female"},
@@ -63,6 +66,16 @@ def _valid_voice_id(v: Any) -> bool:
 
 def tts_model() -> str:
     return os.environ.get("TTS_MODEL", "").strip() or DEFAULT_TTS_MODEL
+
+
+def is_dialogue_model(model: str) -> bool:
+    """Eleven v3 / v4 models stream over ElevenLabs' Text-to-Dialogue websocket, not the text-to-speech one."""
+    return model.startswith(("eleven_v3", "eleven_v4"))
+
+
+def speed_supported(model: str | None = None) -> bool:
+    """Text-to-Dialogue ignores `speed`, so it only applies to Flash / Multilingual models."""
+    return not is_dialogue_model(model or tts_model())
 
 
 def defaults() -> dict[str, Any]:
@@ -139,18 +152,23 @@ def stt_language(language: str) -> str:
     return language if language in SUPPORTED_LANGUAGES else "en"
 
 
-def voice_settings(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    """ElevenLabs voice settings (same names in the websocket and the HTTP API)."""
+def voice_settings(cfg: dict[str, Any] | None = None, model: str | None = None) -> dict[str, Any]:
+    """ElevenLabs voice settings the model reads (same names in the websocket and the HTTP API).
+    `speed` is left out for Eleven v3 / v4, which only read stability."""
     cfg = cfg or load_voice_config()
-    return {"speed": cfg["speed"], "stability": cfg["stability"]}
+    out: dict[str, Any] = {"stability": cfg["stability"]}
+    if speed_supported(model):
+        out["speed"] = cfg["speed"]
+    return out
 
 
 def tts_settings_kwargs(language: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Plain kwargs for ElevenLabsTTSService.Settings (kept pipecat-free so it is easy to test).
-    `language` stays a plain code here; the pipeline turns it into a pipecat Language."""
+    """Plain kwargs for the ElevenLabs TTS service settings (kept pipecat-free so it is easy to test).
+    `language` stays a plain code here; the pipeline turns it into a pipecat Language. No `speed` for v3 / v4."""
     cfg = cfg or load_voice_config()
-    return {"voice": voice_for(language, cfg), "model": tts_model(), "language": stt_language(language),
-            **voice_settings(cfg)}
+    model = tts_model()
+    return {"voice": voice_for(language, cfg), "model": model, "language": stt_language(language),
+            **voice_settings(cfg, model)}
 
 
 def known_voices_for_ui() -> list[dict[str, str]]:
@@ -214,7 +232,7 @@ def pcm16_to_wav(pcm: bytes, sample_rate: int = PREVIEW_PCM_RATE) -> bytes:
 async def preview_wav(language: str, text: str | None = None, cfg: dict[str, Any] | None = None,
                       voice_id: str | None = None, timeout: float = 20.0) -> bytes:
     """Synthesize a short sample over ElevenLabs' HTTP TTS API (costs credits, about 1 per character,
-    Flash models half). Same model, language and voice settings as in a call."""
+    Flash and v4 Turbo half). Same model, language and voice settings as in a call."""
     import httpx
 
     if not settings.elevenlabs_api_key:

@@ -484,7 +484,8 @@ async def get_voice(account: bool = True):
             account_error = str(e)
     return {"config": voice.load_voice_config(), "known_voices": known, "account_error": account_error,
             "languages": list(SUPPORTED_LANGUAGES), "speed_range": voice.SPEED_RANGE,
-            "stability_range": voice.STABILITY_RANGE, "tts_model": voice.tts_model()}
+            "stability_range": voice.STABILITY_RANGE, "tts_model": voice.tts_model(),
+            "speed_supported": voice.speed_supported()}
 
 
 @app.post("/api/voice")
@@ -521,13 +522,13 @@ input[type=text]{width:18em}#msg{margin-left:10px}.warn{color:#a40}</style></hea
 <div id="langs"></div>
 <fieldset><legend>Delivery</legend>
 <label>Speed (ElevenLabs speed, 1.0 = normal): <input id="speed" type="range" step="0.05">
-<span id="speedv"></span></label>
+<span id="speedv"></span> <small id="speednote" class="warn"></small></label>
 <label>Stability (left = more expressive, right = calmer): <input id="stability" type="range" step="0.05">
 <span id="stabilityv"></span></label>
 <p><small>Model: <span id="model"></span> (set TTS_MODEL in .env)</small></p>
 </fieldset>
 <button id="save">Save</button><span id="msg"></span>
-<p><small>Preview calls ElevenLabs and costs credits (about 1 per character, Flash models half).</small></p>
+<p><small>Preview calls ElevenLabs and costs credits (about 1 per character, Flash and v4 Turbo half).</small></p>
 <script>
 const NAMES = {de:"German",en:"English",fr:"French",es:"Spanish",pt:"Portuguese"};
 let state;
@@ -537,6 +538,9 @@ async function load(){
   document.getElementById('acct').textContent = state.account_error
     ? 'Only premade voices listed. Account voices unavailable: ' + state.account_error : '';
   document.getElementById('model').textContent = state.tts_model;
+  document.getElementById('speed').disabled = !state.speed_supported;
+  document.getElementById('speednote').textContent = state.speed_supported ? ''
+    : state.tts_model + ' has no speed control. Use TTS_MODEL=eleven_flash_v2_5 for it.';
   const box = document.getElementById('langs'); box.innerHTML='';
   for (const lang of state.languages){
     const cur = state.config.voices[lang] || '';

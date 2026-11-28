@@ -1,6 +1,6 @@
 # Voice layer (Team A)
 
-Phone or browser audio goes in, the pipeline runs ElevenLabs STT (Scribe v2 Realtime), then Gemini with Team B's tools, then ElevenLabs TTS,
+Phone or browser audio goes in, the pipeline runs ElevenLabs STT (Scribe v3 Live), then Gemini with Team B's tools, then ElevenLabs TTS,
 and audio goes back out. Code: `app/server.py` (routes), `app/pipeline.py` (pipeline), `app/voice.py` (voices).
 
 ## Start the server
@@ -122,12 +122,20 @@ first and records the answer with a `confirm` tool, then hangs up after the good
   3. `runtime/voice_elevenlabs.json`, which the settings page writes
 
   The file is read again for every call, so changes apply to the next call without a restart.
-- **Speed** is ElevenLabs `speed`, 0.7 (slower) to 1.2 (faster), 1.0 is normal. **Stability** is 0 (more
-  expressive, varies more) to 1 (calm, monotone), default 0.5.
-- **Model** (`TTS_MODEL`): `eleven_flash_v2_5` (default, about 75 ms model latency, multilingual).
-  `eleven_multilingual_v2` sounds richer but is slower. Eleven v3 does not work over the streaming websocket.
+- **Speed** is ElevenLabs `speed`, 0.7 (slower) to 1.2 (faster), 1.0 is normal. Only Flash / Multilingual read it;
+  with Eleven v4 the slider is greyed out. **Stability** is 0 (more expressive, varies more) to 1 (calm,
+  monotone), default 0.5.
+- **Model** (`TTS_MODEL`):
+  - `eleven_v4_turbo` (default): ElevenLabs' real-time v4 model, about 100 ms model latency, 90+ languages,
+    same price per character as Flash. It streams over the Text-to-Dialogue websocket
+    (`ElevenLabsDialogueTTSService`), which reads `stability` but not `speed`.
+  - `eleven_flash_v2_5`: the previous default, text-to-speech websocket (`ElevenLabsTTSService`), with `speed`.
+    Switch back to it if v4 has trouble on a phone call.
+  - `eleven_multilingual_v2` sounds richer but is slower. `make_tts` picks the service from the model id.
+- **STT model** (`STT_MODEL`): `scribe_v3_live` (default, Scribe v3 Live). Same endpoint and price as
+  `scribe_v2_realtime`, which still works as a fallback.
 - **Preview** synthesizes one sentence through the ElevenLabs HTTP API with the same model, language and voice
-  settings as a call, only when you click it. It costs credits (about 1 per character, Flash half).
+  settings as a call, only when you click it. It costs credits (about 1 per character, Flash and v4 Turbo half).
 - If the guest switches language mid-call (Team B's `switch_language` tool, which calls `ctx.set_language`),
   the STT language and the TTS voice and language switch too (`STTUpdateSettingsFrame`, `TTSUpdateSettingsFrame`).
   Both ElevenLabs websockets reconnect once, which takes a moment.
@@ -158,8 +166,10 @@ first and records the answer with a `confirm` tool, then hangs up after the good
 ## Pipecat classes used (pipecat-ai 1.17.0)
 
 `pipecat.services.elevenlabs.stt.ElevenLabsRealtimeSTTService` (`commit_strategy=CommitStrategy.MANUAL`,
-`settings=…Settings(language=…)`), `pipecat.services.elevenlabs.tts.ElevenLabsTTSService`
-(`settings=…Settings(voice, model, language, speed, stability)`), `pipecat.audio.vad.silero.SileroVADAnalyzer`, `pipecat.services.google.llm.GoogleLLMService`
+`settings=…Settings(model, language)`), `pipecat.services.elevenlabs.dialogue.tts.ElevenLabsDialogueTTSService`
+(Eleven v3 / v4, `settings=…Settings(voice, model, language, stability)`),
+`pipecat.services.elevenlabs.tts.ElevenLabsTTSService`
+(Flash / Multilingual, `settings=…Settings(voice, model, language, speed, stability)`), `pipecat.audio.vad.silero.SileroVADAnalyzer`, `pipecat.services.google.llm.GoogleLLMService`
 (`settings=GoogleLLMService.Settings(model, system_instruction)`),
 `pipecat.adapters.llm.schemas.function_schema.FunctionSchema`, `pipecat.adapters.llm.schemas.tools_schema.ToolsSchema`,
 `pipecat.processors.aggregators.llm_context.LLMContext`,

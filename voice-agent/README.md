@@ -35,7 +35,7 @@ The `.env` settings:
 | `DEMO_CONTACT_CLEANING`, `_FIELD_OPS`, `_TECHNICIAN`, `_HUMAN` | `OUTBOUND_MODE=live` | your team's verified numbers. Any role can be added as `DEMO_CONTACT_<ROLE>` |
 | `DEMO_CALLER_OVERRIDE` | phone demo | `+49your-phone=rsv-198d6c3f0eda`: your phone "is" that guest |
 | `SIM_NOW` | everything | simulated time. The data is a snapshot of Sat 2026-11-28 10:00 |
-| `VOICE_DE`, `VOICE_EN`, `VOICE_SPEED`, `VOICE_STABILITY`, `TTS_MODEL` | voice | see [docs/voice.md](docs/voice.md#voices) |
+| `VOICE_DE`, `VOICE_EN`, `VOICE_SPEED`, `VOICE_STABILITY`, `TTS_MODEL`, `STT_MODEL` | voice | see [docs/voice.md](docs/voice.md#voices) |
 | `VAD_STOP_SECS`, `STT_LANGUAGE_MODE` | voice | turn-taking and speech recognition, see [docs/voice.md](docs/voice.md#turn-taking-and-latency) |
 
 ## Text chat (start here, it costs no voice credits)
@@ -131,7 +131,7 @@ See [docs/voice.md](docs/voice.md).
 
 ## Costs
 
-- **ElevenLabs**: text-to-speech costs credits per character (Flash models half), realtime speech-to-text is
+- **ElevenLabs**: text-to-speech costs credits per character (Flash and v4 Turbo half), realtime speech-to-text is
   billed per minute of audio. **Develop in text mode** and use voice only for end-to-end tests and the demo.
 - **Gemini**: the team's existing key.
 - **Twilio**: the trial account (about $15 credit) is enough. Do not top it up. It only calls and texts **verified

@@ -33,10 +33,10 @@ Browser-Mikrofon (Testmodus, kostenlos bei Twilio) ─────────�
 ```
 
 - **Telefonie:** Twilio Media Streams und Pipecat mit `TwilioFrameSerializer`.
-- **Sprache:** Pipecat `ElevenLabsRealtimeSTTService` (Scribe v2 Realtime) und `ElevenLabsTTSService`
-  (`eleven_flash_v2_5`). Sprechpausen erkennt lokal Silero-VAD mit Smart-Turn. Stimme pro Sprache einstellbar
+- **Sprache:** Pipecat `ElevenLabsRealtimeSTTService` (Scribe v3 Live) und `ElevenLabsDialogueTTSService`
+  (`eleven_v4_turbo`, Fallback `eleven_flash_v2_5` über `ElevenLabsTTSService`). Sprechpausen erkennt lokal Silero-VAD mit Smart-Turn. Stimme pro Sprache einstellbar
   (Standard: die mehrsprachige Stimme Sarah für alle Sprachen, eigene Stimmen aus dem Account wählbar). Dazu
-  `speed` für das Tempo und `stability` für den Ausdruck.
+  `speed` für das Tempo (nur Flash) und `stability` für den Ausdruck.
 - **Sprache automatisch:** Start mit `guest.preferredLanguage` des erkannten Anrufers, also Deutsch bei S06
   (Hoffmann) und Englisch bei S02 (Okafor). Spricht der Gast eine andere Sprache, wechseln Spracherkennung und Stimme
   mit (über das Tool `switch_language`). Standard ist `STT_LANGUAGE_MODE=fixed`, das ist genauer; `any` erkennt die Sprache automatisch. Sprachen außerhalb von de/en/fr/es/pt beantwortet der Agent auf Englisch.
@@ -126,7 +126,7 @@ voice-agent/
 
 ## Kosten
 
-- **ElevenLabs:** Sprachausgabe kostet Credits pro Zeichen (Flash-Modelle die Hälfte), Spracherkennung wird pro
+- **ElevenLabs:** Sprachausgabe kostet Credits pro Zeichen (Flash und v4 Turbo die Hälfte), Spracherkennung wird pro
   Minute Audio abgerechnet. Entwickelt und getestet wird deshalb im **Text-Modus ohne ElevenLabs**. Echte Anrufe
   gibt es nur für Ende-zu-Ende-Tests und die Demo.
 - **Gemini:** über den vorhandenen Key, den das Team schon nutzt. Ein Anthropic-Key ist nicht nötig.

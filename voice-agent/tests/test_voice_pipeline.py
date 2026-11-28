@@ -85,18 +85,32 @@ def test_make_services(monkeypatch, tmp_path):
 
     monkeypatch.setattr(pl, "settings", dataclasses.replace(pl.settings, elevenlabs_api_key="xi"))
     monkeypatch.setenv("STT_LANGUAGE_MODE", "fixed")
+    monkeypatch.delenv("STT_MODEL", raising=False)
     stt = pl.make_stt("de")
     assert isinstance(stt, pl.ElevenLabsRealtimeSTTService)
     assert stt._commit_strategy == pl.CommitStrategy.MANUAL
+    assert stt._settings.model == "scribe_v3_live"
     assert stt._settings.language in (Language.DE, "de", "deu")
     monkeypatch.setenv("STT_LANGUAGE_MODE", "any")
     assert pl.make_stt("de")._settings.language is None
+    monkeypatch.setenv("STT_MODEL", "scribe_v2_realtime")
+    assert pl.make_stt("de")._settings.model == "scribe_v2_realtime"
 
     cfg = voice.save_voice_config({"voices": {"fr": "frVoice1234"}, "speed": 0.9, "stability": 0.7},
                                   tmp_path / "v.json")
+    # default Eleven v4 Turbo -> Text-to-Dialogue service, no speed
+    monkeypatch.delenv("TTS_MODEL", raising=False)
+    tts = pl.make_tts("fr", cfg)
+    assert isinstance(tts, pl.ElevenLabsDialogueTTSService)
+    assert tts._settings.voice == "frVoice1234" and tts._settings.model == "eleven_v4_turbo"
+    assert tts._settings.stability == 0.7
+    assert pl.tts_class(voice.tts_model()) is pl.ElevenLabsDialogueTTSService
+
+    # Flash -> text-to-speech service with speed
+    monkeypatch.setenv("TTS_MODEL", "eleven_flash_v2_5")
     tts = pl.make_tts("fr", cfg)
     assert isinstance(tts, pl.ElevenLabsTTSService)
-    assert tts._settings.voice == "frVoice1234" and tts._settings.model == voice.tts_model()
+    assert tts._settings.voice == "frVoice1234" and tts._settings.model == "eleven_flash_v2_5"
     assert tts._settings.speed == 0.9 and tts._settings.stability == 0.7
 
 
@@ -186,6 +200,7 @@ async def test_run_call_wiring(monkeypatch):
     upd = next(f for f in tts.frames if isinstance(f, TTSUpdateSettingsFrame))
     from app import voice
     assert upd.delta.voice == voice.voice_for("fr")
+    assert isinstance(upd.delta, pl.tts_class(voice.tts_model()).Settings)
 
     # handover in browser mode: speaks the callback line, no Twilio
     await ctx.on_transfer("human")

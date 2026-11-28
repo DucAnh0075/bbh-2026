@@ -61,13 +61,26 @@ def test_tts_kwargs(tmp_path, monkeypatch):
     path = tmp_path / "voice.json"
     path.write_text(json.dumps({"speed": 1.1, "stability": 0.8, "voices": {"fr": "frVoice1234"}}), encoding="utf-8")
     cfg = voice.load_voice_config(path)
-    assert voice.voice_settings(cfg) == {"speed": 1.1, "stability": 0.8}
+    # default Eleven v4 Turbo: Text-to-Dialogue reads stability only, so no speed
+    assert voice.tts_model() == "eleven_v4_turbo" and not voice.speed_supported()
+    assert voice.voice_settings(cfg) == {"stability": 0.8}
     kw = voice.tts_settings_kwargs("fr", cfg)
-    assert kw == {"voice": "frVoice1234", "model": "eleven_flash_v2_5", "language": "fr",
-                  "speed": 1.1, "stability": 0.8}
+    assert kw == {"voice": "frVoice1234", "model": "eleven_v4_turbo", "language": "fr", "stability": 0.8}
     assert voice.tts_settings_kwargs("it", cfg)["language"] == "en"
+    # Flash / Multilingual keep the speed control
+    monkeypatch.setenv("TTS_MODEL", "eleven_flash_v2_5")
+    assert voice.speed_supported()
+    assert voice.tts_settings_kwargs("fr", cfg) == {"voice": "frVoice1234", "model": "eleven_flash_v2_5",
+                                                    "language": "fr", "speed": 1.1, "stability": 0.8}
     monkeypatch.setenv("TTS_MODEL", "eleven_multilingual_v2")
     assert voice.tts_settings_kwargs("de", cfg)["model"] == "eleven_multilingual_v2"
+
+
+def test_dialogue_models():
+    assert voice.is_dialogue_model("eleven_v4_turbo") and voice.is_dialogue_model("eleven_v4")
+    assert voice.is_dialogue_model("eleven_v3")
+    assert not voice.is_dialogue_model("eleven_flash_v2_5")
+    assert not voice.is_dialogue_model("eleven_multilingual_v2")
 
 
 def _mock_httpx(monkeypatch, handler):
@@ -81,6 +94,7 @@ def _mock_httpx(monkeypatch, handler):
 
 
 def test_preview_wav_request(monkeypatch, tmp_path):
+    monkeypatch.delenv("TTS_MODEL", raising=False)
     monkeypatch.setattr(voice, "settings", dataclasses.replace(voice.settings, elevenlabs_api_key="xi-test"))
     seen = {}
 
@@ -94,7 +108,8 @@ def test_preview_wav_request(monkeypatch, tmp_path):
     assert seen["url"].startswith(f"https://api.elevenlabs.io/v1/text-to-speech/{voice.DEFAULT_VOICE}")
     assert "output_format=pcm_24000" in seen["url"] and seen["key"] == "xi-test"
     assert seen["body"]["language_code"] == "de" and seen["body"]["text"].startswith("Hallo")
-    assert seen["body"]["voice_settings"] == {"speed": 1.0, "stability": 0.5}
+    assert seen["body"]["model_id"] == "eleven_v4_turbo"
+    assert seen["body"]["voice_settings"] == {"stability": 0.5}
     with wave.open(io.BytesIO(wav)) as w:
         assert w.getframerate() == 24000 and w.getnframes() == 240
 
