@@ -24,25 +24,29 @@ _TICKET_PRAEFIX = re.compile(r"^V\d+/")
 # enthält. Vorher werden entfernt (sie sind nie Codes):
 #   - Geheim-Tokens `[geheim:abcd]` (enthalten ohnehin keine Ziffern),
 #   - Ticket-Schlüssel und Ticket-IDs (`V1/…#1`, alles mit `/` und `#<runde>`),
-#   - Kennungen mit Bindestrich oder Unterstrich (`rsv-…`, `unt-…`, `chat-<hash>`, `N-12`,
-#     `waechter-…`), also jedes Wort aus Buchstaben/Ziffern, das einen `-`/`_` mit einem
-#     Buchstaben davor enthält,
+#   - bekannte Kennungsformen: kleingeschriebenes Präfix aus ≥ 3 Buchstaben, `-` oder `_`,
+#     dann ein Teil mit Buchstaben, danach beliebige Teile (`rsv-mini00000001`, `unt-…`,
+#     `waechter-akku-…`, `sml-…`, `kne-…`, `mail-mini-0001`), sowie Signal-IDs
+#     `<quelle>-<10 hex>` (`chat-1a2b3c4d5e`, auch wenn der Hash zufällig nur Ziffern hat).
+#     „PIN-4711“, „Code-4711“, „Keybox_9182“ sind keine Kennungen und bleiben Verstöße,
 #   - ISO-Datum und -Zeit (`2026-12-03`, `2026-12-03T09:00:00+01:00`), deutsches Datum
-#     (`03.12.2026`), Uhrzeiten (`09:00`),
-#   - Beträge mit Dezimalstelle (`1234,50`, `1234.50`).
+#     (`03.12.2026`), Uhrzeiten (`09:00`); jeweils nur ohne weitere Ziffer danach,
+#   - Beträge mit Dezimalstelle und Währung (`95,00 €`, `1234.50 EUR`); „1234,56“ allein
+#     ist ein Verstoß.
 # Was übrig bleibt und 4–8 (oder mehr) Ziffern am Stück hat, auch mit `#` am Ende, ist ein
 # Verstoß. Ein echter Code („4711“, „12345678“, „9182#“) wird so immer gefunden.
 _ERLAUBT = re.compile("|".join([
     r"\[geheim(?::[a-p]{4})?\]",
     r"\bV\d+/\S+",                                    # Ticket-ID
-    r"\S+/\S*#\d+(?:\.\w+)?",                         # Ticket-Schlüssel
-    r"\b[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)+",   # Kennungen
-    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?",
-    r"\b\d{1,2}\.\d{1,2}\.\d{2,4}",
-    r"\b\d{1,2}:\d{2}(?::\d{2})?",
-    r"\b\d+[.,]\d{1,2}\b(?![.,]?\d)",
+    r"\b[a-z_]+/\S*#\d+(?:\.\w+)?",                    # Ticket-Schlüssel
+    r"\b[a-z]{3,}-[0-9a-f]{10}\b(?!-)",                # Signal-ID
+    r"\b[a-z]{3,}[-_][A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*(?![-_\w])",   # Kennungen
+    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?(?!\d)",
+    r"\b\d{1,2}\.\d{1,2}\.\d{2,4}(?!\d)",
+    r"\b\d{1,2}:\d{2}(?::\d{2})?(?!\d)",
+    r"\b\d+[.,]\d{2}\s?(?:€|EUR)",
 ]))
-_CODE = re.compile(r"(?<![\w])\d{4,}#?(?!\w)")
+_CODE = re.compile(r"(?<![0-9A-Za-z])\d{4,}#?(?![0-9A-Za-z])")   # `_`/`-` davor zählt nicht als Kennung
 
 
 def ziffern_verstoesse(text: str) -> list[str]:
