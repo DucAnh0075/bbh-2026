@@ -13,6 +13,28 @@ cd voice-agent
 The server starts without keys. Without `ELEVENLABS_API_KEY` and `GEMINI_API_KEY` the browser client gets a clear
 503, and phone callers hear a short Twilio `<Say>` apology. `GET /health` shows which keys are set.
 
+## Live dashboard (the team's ArbioOS frontend)
+
+Open `http://localhost:7860/dashboard` on the laptop, then call the Twilio number (or use the browser test mode).
+While you talk, the dashboard shows the call live: the agent panel on the right ("im Gespräch", transcript, what
+runs in the background), a new case at the front of *Fälle* and *Workflows*, and its workflow filling up node by
+node (Eingang, Problem definiert, Aktionen und Kontakte, Ergebnis). The page jumps to *Workflows* when a call
+comes in. A small pill bottom left says whether the live connection to the voice agent is up.
+
+- The frontend is `arbioos-dashboard*.html` in the repo root (a finished React bundle, newest file wins). The repo
+  file stays untouched. `app/dashboard/__init__.py` serves it with three small text patches: it exposes the
+  dashboard's reducer `dispatch`, gives unknown apartments a placeholder (unknown callers), and lets the panel's
+  *Workflow* button open the live case. If a new upload breaks an anchor, the page still loads and the pill says so.
+- `app/dashboard/live.js` reads `/api/events/stream` and turns each voice-agent event into dashboard actions:
+  `call_started` → live case, `transcript_line` → panel lines (tool calls become "Agent prüft" sources),
+  `case_created` → *Problem definiert*, `action_added` / `action_updated` → nodes for SMS, calls, jobs, FinOps,
+  `case_updated` (closed) → *Fall geschlossen*, `transcript` → call ended.
+- Data-pack apartments map to the dashboard's short ids in `UNIT_MAP` (e.g. Hofgarten Family 7 → `t7`).
+- Reloading the page mid-call replays the running call. Old, finished calls are not replayed.
+- **Without a phone:** `.venv\Scripts\python scripts\simulate_call.py` plays S06 (Hoffmann, smoke detector)
+  with the real tools (simulated outbound, no audio, no LLM), so you can check the dashboard any time.
+- *Auflegen* in the dashboard only ends the call on screen. The phone call ends when the guest hangs up.
+
 ## Browser test mode (free, no Twilio)
 
 1. Open `http://localhost:7860/`.

@@ -7,6 +7,7 @@ technician and sends codes by SMS. It follows [AI_POLICY.md](../AI_POLICY.md), [
 
 - Phone: Twilio Media Streams, then Pipecat with ElevenLabs speech-to-text and text-to-speech, and Gemini as the brain with tools.
 - Text mode: the same brain and tools, typed on the keyboard. It uses no audio and no ElevenLabs credits.
+- Live dashboard `/dashboard`: the team's ArbioOS frontend, filled live while you call (see [docs/voice.md](docs/voice.md#live-dashboard-the-teams-arbioos-frontend)).
 - Ops page `/ops`: shows live what the agent does in the background (call, transcript, cases, actions).
 
 Plan and ownership: [PLAN.md](PLAN.md). Rules for coding here: [CLAUDE.md](CLAUDE.md). Voice details: [docs/voice.md](docs/voice.md).
