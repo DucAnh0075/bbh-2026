@@ -1,0 +1,80 @@
+{
+  "id": 1,
+  "titel": "Dusche kalt",
+  "fallart": "defekt",
+  "objekt": "dusche",
+  "status": "offen",
+  "stufe": 2,
+  "runde": 1,
+  "wohnung": {"id": "unt-mini00000001", "name": "Musterhof 1", "haus": "8001.8101.8201"},
+  "gast": {"reservierung_id": "rsv-mini00000001", "name": "Gast M1", "sprache": "it"},
+  "dringlichkeit": {
+    "gast": "hoch",
+    "reparatur": "dringend",
+    "grund": "Dusche ist Grundfunktion, kein Ausweich bis 06.12. (geprüft: Musterhof 2 eigener offener Vorgang; Musterhof 3 belegt ab 05.12.)",
+    "quelle": "regel"
+  },
+  "weg": {
+    "aktuell": "reparatur_jetzt",
+    "vorher": "umzug",
+    "grund": "Ausweich fällt weg: Schaden im Bezugscheck",
+    "kostenkarte": [
+      {"weg": "reparatur_jetzt", "betrag_eur": 180, "posten": "Anfahrt", "entscheider": "lead_objektbetreuung", "gewaehlt": true},
+      {"weg": "umzug", "betrag_eur": 320, "posten": "3 Hold-Nächte, 2 Reinigungen", "entscheider": "zentrale_planung", "gewaehlt": false},
+      {"weg": "storno_angebot", "betrag_eur": 450, "posten": "3 Restnächte", "entscheider": "lead_gaesteservice", "gewaehlt": false}
+    ]
+  },
+  "kette": {"gast_bis": "2026-12-06", "luecke_tage": 3, "naechste_anreise": "2026-12-09", "anreise_gefaehrdet": false},
+  "faktenblatt": ["Mischbatterie zuletzt 2024 getauscht", "1 frühere Meldung zur Dusche in dieser Wohnung", "Lager: Mischbatterie 2 Stück"],
+  "tickets": [
+    {
+      "id": "V1/handwerker/auftrag#1", "abteilung": "handwerker", "an": "Installateur Muster", "aktion": "auftrag",
+      "ergebnis": "Dusche reparieren, Teil aus dem Lager", "frist": "2026-12-03T10:00:00+01:00",
+      "status": "ausgefuehrt", "arbeitsstand": "bestätigt", "rueckbau": null, "grund": "Reparatur jetzt",
+      "betrag_eur": null, "freigabe": null, "geaendert": true,
+      "kinder": [
+        {"id": "V1/handwerker/auftrag#1/obligo", "abteilung": "finanzen", "an": "finanzen", "aktion": "buchung",
+         "ergebnis": "Obligo Anfahrt", "frist": null, "status": "erledigt", "arbeitsstand": "gebucht", "rueckbau": null,
+         "grund": "Auftrag erteilt", "betrag_eur": 180, "freigabe": null, "geaendert": false, "kinder": []},
+        {"id": "V1/handwerker/auftrag#1/teilkauf", "abteilung": "handwerker", "an": "Installateur Muster", "aktion": "teilkauf",
+         "ergebnis": "Mischbatterie kaufen", "frist": null, "status": "zurueckgezogen", "arbeitsstand": "gekauft",
+         "rueckbau": "laeuft", "grund": "Teil im Lager (Lager, 11:20)", "betrag_eur": 95, "freigabe": null, "geaendert": false,
+         "kinder": [
+           {"id": "V1/handwerker/auftrag#1/teilkauf/ausgabe", "abteilung": "finanzen", "an": "finanzen", "aktion": "buchung",
+            "ergebnis": "Ausgabe Mischbatterie", "frist": null, "status": "erledigt", "arbeitsstand": "gebucht", "rueckbau": "wartet_auf_rueckgabe",
+            "grund": "Teil gekauft", "betrag_eur": 95, "freigabe": null, "geaendert": false, "kinder": []}
+         ]}
+      ]
+    },
+    {"id": "V1/handwerker/rueckgabe#1", "abteilung": "handwerker", "an": "Installateur Muster", "aktion": "rueckgabe",
+     "ergebnis": "Mischbatterie an den Lieferanten zurückgeben", "frist": "2026-12-03T18:00:00+01:00", "status": "ausgefuehrt",
+     "arbeitsstand": "angefragt", "rueckbau": null, "grund": "Teil im Lager", "betrag_eur": null, "freigabe": null, "geaendert": false, "kinder": []},
+    {"id": "V1/lager/entnahme#1", "abteilung": "lager", "an": "lager", "aktion": "lagerentnahme",
+     "ergebnis": "Mischbatterie an Installateur Muster", "frist": null, "status": "erledigt", "arbeitsstand": "ausgegeben",
+     "rueckbau": null, "grund": "Teil im Lager", "betrag_eur": null, "freigabe": null, "geaendert": false, "kinder": []},
+    {"id": "V1/zentrale_planung/hold#1", "abteilung": "zentrale_planung", "an": "zentrale_planung", "aktion": "hold",
+     "ergebnis": "Musterhof 2 halten", "frist": null, "status": "zurueckgezogen", "arbeitsstand": "aufgehoben",
+     "rueckbau": "fertig", "grund": "Weg wechselt auf Reparatur jetzt", "betrag_eur": null, "freigabe": null, "geaendert": false, "kinder": []},
+    {"id": "V1/gaestekommunikation/gast_info/rsv-mini00000001#1.v3", "abteilung": "gaestekommunikation", "an": "Gast M1", "aktion": "nachricht",
+     "ergebnis": "Handwerker kommt heute, kein Umzug", "frist": null, "status": "erledigt", "arbeitsstand": "gesendet",
+     "rueckbau": null, "grund": "Weg geändert", "betrag_eur": null, "freigabe": null, "geaendert": false, "kinder": []}
+  ],
+  "freigaben_offen": [],
+  "finanzen": {"zugesagt_eur": 180, "gebucht_eur": 95, "buchungen": [
+    {"zeit": "2026-12-03T09:41:00+01:00", "art": "obligo", "betrag_eur": 180, "ticket": "V1/handwerker/auftrag#1/obligo", "bezug": null},
+    {"zeit": "2026-12-03T10:30:00+01:00", "art": "ausgabe", "betrag_eur": 95, "ticket": "V1/handwerker/auftrag#1/teilkauf/ausgabe", "bezug": null}
+  ]},
+  "tagebuch": [
+    {"nr": 1, "zeit": "2026-12-03T09:00:00+01:00", "rolle": "gast", "absender": "Gast M1", "fakt": "defekt", "wert": "ja", "bezug": "dusche", "wirkung": "uebernommen"},
+    {"nr": 2, "zeit": "2026-12-03T09:10:00+01:00", "rolle": "gast", "absender": "Gast M1", "fakt": "umzug_zustimmung", "wert": "ja", "bezug": "unt-mini00000002", "wirkung": "uebernommen"},
+    {"nr": 3, "zeit": "2026-12-03T11:20:00+01:00", "rolle": "lager", "absender": "Lager", "fakt": "teil_im_lager", "wert": "ja", "bezug": "Mischbatterie", "wirkung": "uebernommen"}
+  ],
+  "protokoll": [
+    "09:00  EINGANG   Gast M1: Dusche nur kalt",
+    "09:00  WEG       umzug, weil Ausweich Musterhof 2 frei",
+    "09:40  WEG       reparatur_jetzt, weil Ausweich fällt weg",
+    "09:40  ZURÜCK    zentrale_planung/hold#1, weil Weg wechselt",
+    "11:20  FAKT      teil_im_lager = ja (Lager)",
+    "11:20  NEU       handwerker/rueckgabe#1"
+  ]
+}
