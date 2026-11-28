@@ -207,15 +207,25 @@ def _outbound_event(res: dict[str, Any], text: str, case_id: str | None, person_
                     note=note)
 
 
+_CODE = re.compile(r"\d[\d\s#*-]{2,}\d")
+
+
+def redact(text: str) -> str:
+    """Mask digit runs (access codes, key box codes) before text goes to logs, events or the case history.
+    The SMS itself still carries the full text; only what we store is masked."""
+    return _CODE.sub(lambda m: "•" * 4 if sum(c.isdigit() for c in m.group()) >= 4 else m.group(), text)
+
+
 # ---------------------------------------------------------------- SMS
 
 async def send_sms(to: str, text: str, to_role: str = "guest", case_id: str | None = None,
                    person_name: str | None = None) -> dict[str, Any]:
     """Text a guest (to = their verified number) or a role (to is ignored, the DEMO_CONTACT is used live)."""
+    logged = redact(text)  # codes never reach logs, events or the case history
     if to_role == "owner":
         res = _result(False, "simulated", "sms", to_role, None,
                       error="Owners are only contacted by property management, never directly (AI_POLICY).")
-        _outbound_event(res, text, case_id, person_name)
+        _outbound_event(res, logged, case_id, person_name)
         return res
 
     number, reason = resolve_live_target(to_role, to)
@@ -226,20 +236,20 @@ async def send_sms(to: str, text: str, to_role: str = "guest", case_id: str | No
             msg = await asyncio.to_thread(client.messages.create, to=number,
                                           from_=_cfg("TWILIO_PHONE_NUMBER", "twilio_phone_number"), body=text)
             res = _result(True, "live", "sms", to_role, number, sid=getattr(msg, "sid", None))
-            _record(case_id, "sms", target, text, "done", "sent")
+            _record(case_id, "sms", target, logged, "done", "sent")
         except Exception as e:  # noqa: BLE001  Twilio errors must not break the call
             log.exception("send_sms failed")
             res = _result(False, "live", "sms", to_role, number, error=f"SMS failed: {e}")
-            _record(case_id, "sms", target, text, "failed", str(e))
-        _outbound_event(res, text, case_id, person_name)
+            _record(case_id, "sms", target, logged, "failed", str(e))
+        _outbound_event(res, logged, case_id, person_name)
         return res
 
     reply = simulated_reply("sms", to_role, "sms", text, person_name)
     shown_to = to if to_role == "guest" else None
     res = _result(True, "simulated", "sms", to_role, shown_to, reply=reply)
-    _record(case_id, "sms", target, text, "confirmed" if reply else "done", reply or "sent (simulated)")
-    log.info("SMS (simulated, %s) to %s: %s", reason, to_role, text)
-    _outbound_event(res, text, case_id, person_name, note=reason)
+    _record(case_id, "sms", target, logged, "confirmed" if reply else "done", reply or "sent (simulated)")
+    log.info("SMS (simulated, %s) to %s: %s", reason, to_role, logged)
+    _outbound_event(res, logged, case_id, person_name, note=reason)
     return res
 
 

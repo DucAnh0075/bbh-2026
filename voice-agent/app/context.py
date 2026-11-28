@@ -30,6 +30,7 @@ class CallContext:
     channel: Channel
     caller_number: str | None = None      # E.164 as delivered by Twilio, None in browser/text mode
     language: str = "en"                   # current conversation language (ISO 639-1)
+    demo_reservation_id: str | None = None  # browser/text mode: which demo guest is "calling" (wins over phone)
     call_id: str = field(default_factory=lambda: "call-" + uuid.uuid4().hex[:12])
     started_at: str = field(default_factory=now_iso)
 
