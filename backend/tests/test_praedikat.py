@@ -138,7 +138,10 @@ def test_annahme_schritt():
 
 def test_vorlauf_ohne_modul_schreibt_zeile(monkeypatch):
     import sys
+
+    import pipeline
     monkeypatch.setitem(sys.modules, "pipeline.vorlauf", None)   # Import schlägt fehl
+    monkeypatch.delattr(pipeline, "vorlauf", raising=False)      # T25 legt das Modul an
     p = _lauf([{"vorlauf": True}])
     assert "vorlauf nicht verfügbar" in _szenario_zeilen(p)
 

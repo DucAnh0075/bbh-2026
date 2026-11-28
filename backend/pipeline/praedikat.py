@@ -22,7 +22,8 @@ _TICKET_PRAEFIX = re.compile(r"^V\d+/")
 #
 # Regel: Ein Text ist sauber, wenn er keine freistehende Folge von mindestens 4 Ziffern
 # enthält. Vorher werden entfernt (sie sind nie Codes):
-#   - Geheim-Tokens `[geheim:abcd]` (enthalten ohnehin keine Ziffern),
+#   - Geheim-Tokens `[geheim:abcd]` (enthalten ohnehin keine Ziffern) und Platzhalter
+#     `{geheim:<schlüssel>}` (der Schlüssel nennt Schloss, Buchung, Haus, nie den Wert),
 #   - Ticket-Schlüssel und Ticket-IDs (`V1/…#1`, alles mit `/` und `#<runde>`),
 #   - bekannte Kennungsformen: kleingeschriebenes Präfix aus ≥ 3 Buchstaben, `-` oder `_`,
 #     dann ein Teil mit Buchstaben, danach beliebige Teile (`rsv-mini00000001`, `unt-…`,
@@ -37,6 +38,7 @@ _TICKET_PRAEFIX = re.compile(r"^V\d+/")
 # Verstoß. Ein echter Code („4711“, „12345678“, „9182#“) wird so immer gefunden.
 _ERLAUBT = re.compile("|".join([
     r"\[geheim(?::[a-p]{4})?\]",
+    r"\{geheim:[^{}]*\}",                              # Platzhalter (Spec §21), nie ein Wert
     r"\bV\d+/\S+",                                    # Ticket-ID
     r"\b[a-z_]+/\S*#\d+(?:\.\w+)?",                    # Ticket-Schlüssel
     r"\b[a-z]{3,}-[0-9a-f]{10}\b(?!-)",                # Signal-ID

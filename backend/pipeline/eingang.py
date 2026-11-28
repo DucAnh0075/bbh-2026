@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 from pipeline.einstellungen import TZ
-from pipeline.modell import Meldung, Problem, Signal, Verstaendnis
+from pipeline.modell import Anliegen, Behauptung, Meldung, Problem, Signal, Verstaendnis, Zusage
 
 SCAN_DEFEKT = ("schaden", "schimmel")
 SCAN_SAUBER = ("sauberkeit", "fehlt", "sonstiges")
@@ -76,9 +76,22 @@ def _verstaendnis(verstanden: dict, welt, wohnung_id: str | None) -> Verstaendni
     wohnungen = [_aufloesen(welt, w, "wohnung") for w in verstanden.get("wohnungen", [])]
     if not wohnungen and wohnung_id:
         wohnungen = [wohnung_id]
+    zusagen = [Zusage(art=z.get("art", "sonstiges"), wert=str(z.get("wert", "") or ""),
+                      faellig=_zeit(z.get("faellig")), abteilung=z.get("abteilung", "") or "")
+               for z in verstanden.get("zusagen", [])]
+    behauptungen = [Behauptung(quelle=b.get("quelle", ""), gegenstand=b.get("gegenstand", ""),
+                               aussage=b.get("aussage", ""), zitat=b.get("zitat", "") or "")
+                    for b in verstanden.get("behauptungen", [])]
+    anliegen = [Anliegen(art=a.get("art", ""), gegenstand=a.get("gegenstand", "") or "",
+                         wert=str(a.get("wert", "") or ""))
+                for a in verstanden.get("anliegen", [])]
+    gilt_fuer = dict(verstanden.get("gilt_fuer") or {})
+    # Nur Zusagen, Behauptungen, Anliegen oder Geltung ohne Fallart: kein eigenes Problem.
+    nur_weiteres = (not verstanden.get("fallart") and not probleme and not verstanden.get("meldungen")
+                    and bool(zusagen or behauptungen or anliegen or gilt_fuer))
     return Verstaendnis(
         klar=True,
-        fallart=verstanden.get("fallart") or "sonstiges",
+        fallart="kein_vorgang" if nur_weiteres else (verstanden.get("fallart") or "sonstiges"),
         symptom=verstanden.get("symptom"),
         wohnung_ids=[w for w in wohnungen if w],
         meldungen=[_meldung(m, welt) for m in verstanden.get("meldungen", [])],
@@ -87,6 +100,10 @@ def _verstaendnis(verstanden: dict, welt, wohnung_id: str | None) -> Verstaendni
         probleme=probleme,
         frist_genannt=verstanden.get("frist_genannt"),
         ankunft_eta=verstanden.get("ankunft_eta"),
+        zusagen=zusagen,
+        behauptungen=behauptungen,
+        anliegen=anliegen,
+        gilt_fuer=gilt_fuer,
     )
 
 
@@ -233,3 +250,71 @@ def aus_verlauf(welt, reservierung_id: str, index: int, verstanden: dict | None 
     n = welt.gespraeche[reservierung_id][index]
     return nachricht(n["zeit"], n["rolle"], n["absender"] or n["rolle"], n["text"], welt,
                      reservierung=reservierung_id, verstanden=verstanden, quelle="chat")
+
+
+# ---------- Quellen der Fassung 4 (Task 25) ----------
+
+GERAET_EREIGNISSE = ("akku", "offline", "tor", "haustuer", "code_ohne_schloss")
+PLAN_EREIGNISSE = ("reinigung_start", "reinigung_fertig", "abreise", "ankunft")
+
+
+def schloss_wohnung(welt, schloss: str) -> str | None:
+    """Wohnung, deren Check-in-Schritte das Schloss nennen (ohne Gemini)."""
+    if welt is None:
+        return None
+    for w in getattr(welt, "wohnungen", {}) or {}:
+        for schritt in welt.check_in_schritte(w):
+            if (schritt.get("lock") or {}).get("smartLockResourceId") == schloss:
+                return w
+    return None
+
+
+def geraet(zeit, ereignis: str, schloss: str, welt=None, prozent: int | None = None,
+           res: str | None = None) -> Signal:
+    """Gerätemeldung (Schloss, Tor, Haustür). Der Kern macht daraus Probleme ohne Gemini."""
+    if ereignis not in GERAET_EREIGNISSE:
+        raise ValueError(f"unbekanntes Geräte-Ereignis {ereignis!r}")
+    zeit = _zeit(zeit)
+    res_id = _aufloesen(welt, res, "reservierung")
+    daten = {"ereignis": ereignis, "schloss": schloss, "prozent": prozent, "res": res_id}
+    return Signal(
+        id=_id("geraet", zeit.isoformat(), schloss, ereignis, prozent, res_id),
+        zeit=zeit, quelle="geraet", absender=schloss, rolle="geraet",
+        text=f"{ereignis} {schloss}" + (f" {prozent} %" if prozent is not None else ""),
+        wohnung_id=schloss_wohnung(welt, schloss), reservierung_id=res_id, daten=daten,
+    )
+
+
+def plan(zeit, ereignis: str, welt=None, job: str | None = None, res: str | None = None,
+         wohnung: str | None = None) -> Signal:
+    """Ereignis aus Reinigungsplan oder Belegung; der Kern macht daraus Fakten."""
+    if ereignis not in PLAN_EREIGNISSE:
+        raise ValueError(f"unbekanntes Plan-Ereignis {ereignis!r}")
+    zeit = _zeit(zeit)
+    wohnung_id, res_id = _wohnung_und_res(welt, wohnung, res)
+    daten = {"ereignis": ereignis, "job": job, "res": res_id, "wohnung": wohnung_id}
+    return Signal(
+        id=_id("plan", zeit.isoformat(), ereignis, job, res_id, wohnung_id),
+        zeit=zeit, quelle="plan", absender="Plan", rolle="aussenwelt",
+        text=" ".join(str(x) for x in (ereignis, job or "", res_id or "") if x),
+        wohnung_id=wohnung_id, reservierung_id=res_id, daten=daten,
+    )
+
+
+def automatik(zeit, res: str) -> Signal:
+    """Termin der Automatik: Guide vor der Anreise versenden."""
+    zeit = _zeit(zeit)
+    return Signal(
+        id=f"automatik-{res}-{zeit:%Y%m%d%H%M}", zeit=zeit, quelle="automatik",
+        absender="Automatik", rolle="system", text=f"Guide {res}", reservierung_id=res,
+        daten={"res": res},
+    )
+
+
+def telefon(zeit, rolle: str, absender: str, text: str, welt, wohnung: str | None = None,
+            reservierung: str | None = None, vorgang: int | None = None,
+            verstanden: dict | None = None) -> Signal:
+    """Anruf (Transkript): wie eine Nachricht mit Quelle `telefon`."""
+    return nachricht(zeit, rolle, absender, text, welt, wohnung=wohnung,
+                     reservierung=reservierung, vorgang=vorgang, verstanden=verstanden,
+                     quelle="telefon")
