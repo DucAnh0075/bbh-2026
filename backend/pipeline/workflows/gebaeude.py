@@ -6,7 +6,7 @@ eskalieren und informieren jeden Gast. Die Uhrzeit wirkt nur über `frist_abgela
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from pipeline.modell import Meldung, SollTicket
 from pipeline.workflows import gast_info
@@ -27,9 +27,10 @@ def kinder(v, k) -> list:
     return [o for o in k.vorgaenge.values() if o.ursache == v.id]
 
 
-def _stand_zeit(v) -> datetime:
-    """Letzte Aussage im Tagebuch: der Zeitpunkt, auf den sich „heute im Haus“ bezieht."""
-    return max((e.gemeldet_um for e in v.tagebuch), default=v.eroeffnet_um)
+def _bezugstag(v) -> date:
+    """„Heute“ (R17): der Tag, an dem der Umfang bestätigt wurde (sonst Eröffnung).
+    Er springt nicht, wenn später weitere Meldungen kommen."""
+    return (v.seit.get(("umfang_bestaetigt", "")) or v.eroeffnet_um).date()
 
 
 def _info_frist(v) -> datetime:
@@ -42,14 +43,14 @@ def _frist_abgelaufen(v, key: str) -> bool:
 
 
 def _gaeste_im_haus(v, k) -> list:
-    """Reservierungen, die jetzt im Haus wohnen und zu keinem Kind-Vorgang gehören."""
-    zeit = _stand_zeit(v)
+    """Reservierungen, die am Bezugstag im Haus wohnen und zu keinem Kind-Vorgang gehören."""
+    tag = _bezugstag(v)
     belegt = {w for kind in kinder(v, k) for w in kind.wohnung_ids}
     out = []
     for wid in k.welt.im_haus(v.haus_id):
         if wid in belegt:
             continue
-        res = k.kalender.anwesend(wid, zeit)
+        res = k.kalender.reservierung_am(wid, tag)
         if res is not None:
             out.append(res)
     return out

@@ -163,3 +163,18 @@ def test_umfang_bestaetigt_informiert_alle_gaeste_im_haus():
     for res in (R8, R9):
         assert schluessel(v, f"gaestekommunikation/info/{res}/behoben#1")
     assert v.status == "erledigt"
+
+
+def test_bezugstag_ist_tag_der_bestaetigung():
+    p = neu()
+    sag(p, "2026-11-28T10:00", "hausverwaltung", "Heizung im Haus fällt aus.",
+        {"fallart": "gebaeude", "symptom": "keine_heizung", "meldungen": []}, wohnung=N1)
+    p.fakt(1, "umfang_bestaetigt", "ja", rolle="hausverwaltung", absender="Hausverwaltung")
+    v = p.vorgaenge[1]
+    # R8 zieht erst um 15:00 ein, bekommt die Info aber (gleicher Tag)
+    assert schluessel(v, f"gaestekommunikation/info/{R8}/haus_stoerung#1")
+    p.vorspulen(t("2026-12-02T09:00"))
+    p.fakt(1, "gebaeude_behoben", "ja", rolle="hausverwaltung", absender="Hausverwaltung")
+    # der Bezugstag springt nicht: R9 (reist am 29.11. ab) bekommt trotzdem die Entwarnung
+    for res in (R8, R9):
+        assert schluessel(v, f"gaestekommunikation/info/{res}/behoben#1")
