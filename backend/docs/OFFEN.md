@@ -77,3 +77,11 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 - Fälle aus Gesprächen: Ein Vorgang, der aus einem Anruf kommt, übernimmt den offenen Fall des Anrufs (ein Fall, alte Aktionen wie SMS bleiben daneben). Titel des Vorgangs = Satz aus dem Voice-Tool (z. B. „Replace lock battery in Studio 11“).
 - **Finanzbuch** (`GET /finanzen`, Echtmodus): Buchungen haben kein `id`, die Gegenbuchung nennt aber `bezug: "B3"`. Bitte `id` je Buchung mitliefern. Platzhalter in der Oberfläche: B1, B2, … in Listenreihenfolge (stimmt, solange die Liste in Buchungsreihenfolge kommt).
 - **Freigabe im Demo-Ablauf** (gefunden 01:00): Nach Schritt 4 der Dusche meldet der Handwerker in Rollen → Handwerker den Fakt `kosten_eur=450`. Daraus entsteht ein Nachtrag über 270 €, der beim Lead Objektbetreuung auf Freigabe wartet. Durchgespielt bis Schritt 10, ohne Fehler.
+
+## Stand Session 3 (00:45)
+
+- Oberfläche fertig in allen 7 Bereichen (§6). Gebaut aus `dashboard/` (`npm run build` → `arbioos-dashboard_1.html`), ausgeliefert unter `/dashboard`.
+- Gegen die echte Pipeline geprüft (`PIPELINE=an`): Dusche in drei Akten über **Demo → Starten → Nächster Schritt**, Freigabe über Rollen → Handwerker → Fakt `kosten_eur=450`, Bücher mit Gegenbuchung, Gast-Handy. Ablauf in `backend/docs/DEMO.md`.
+- Notfall: `/dashboard?quelle=offline` spielt die Dusche ohne Server (Miniwelt).
+- Nicht geprüft: echter Anruf über `/phone` und Textmodus (kein Gemini- bzw. ElevenLabs-Schlüssel in dieser Umgebung). Die Mitschrift-Anzeige ist mit simulierten Ereignissen getestet (`/api/events/stream`).
+- Wächter: In der Dusche gibt es keine Funde, der Bildschirm zeigt dann den Leerzustand. Sobald `/waechter` Funde liefert, erscheinen sie.
