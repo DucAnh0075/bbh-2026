@@ -5,7 +5,8 @@ Codes, Passwörter und Schließfach-Codes liegen nur im `Tresor`, je Schlüssel
 Nachrichten tragen Platzhalter `{geheim:<schlüssel>}`; nur `Aussenwelt.senden` setzt ein.
 `schutz(text)` ist der zentrale Filter für alles, was Protokoll, Sichten, API,
 Aufzeichnungen und Gemini sehen: Ziffernfolgen mit 4–8 Stellen (auch mit `#`) und alle
-bekannten Geheimnisse werden zu `[geheim:<4 hex>]`, einem stabilen Token aus dem Wert.
+bekannten Geheimnisse werden zu `[geheim:<4 Buchstaben a–p>]`, einem stabilen Token aus
+dem Wert (R54: Buchstaben statt Hex, damit kein Token wie ein Code aussieht).
 """
 import hashlib
 import re
@@ -16,12 +17,24 @@ from pipeline.einstellungen import TZ
 
 SALZ = "bbh"
 PLATZHALTER = re.compile(r"\{geheim:([^{}]+)\}")
-_TOKEN = r"\[geheim(?::[0-9a-f]{4})?\]"
+_TOKEN = r"\[geheim(?::[a-p]{4})?\]"
 _ZIFFERN = r"(?<![\w-])\d{4,8}#?(?!\w)"   # wie Task 1 (protokoll.zahlenschutz)
-_MIN_LAENGE = 4
+_MIN_LAENGE = 6
 
 # Werte, die ein Tresor kennt: `schutz` filtert sie auch ohne Ziffernmuster (WLAN-Passwörter).
+# Nur Werte, die nicht wie gewöhnliche Wörter aussehen (siehe `_merkenswert`).
 _bekannt: set[str] = set()
+
+
+def _merkenswert(wert) -> bool:
+    """Nicht rein numerisch (die deckt das Ziffernmuster), mindestens 6 Zeichen und eine
+    Ziffer oder gemischte Groß-/Kleinschreibung (WLAN-artig). „Gast“ wird nie gemerkt."""
+    if wert is None:
+        return False
+    w = _norm(wert)
+    if len(w) < _MIN_LAENGE or w.isdigit():
+        return False
+    return any(c.isdigit() for c in w) or (any(c.isupper() for c in w) and any(c.islower() for c in w))
 
 
 def _norm(wert: str) -> str:
@@ -31,14 +44,19 @@ def _norm(wert: str) -> str:
 def token(wert: str) -> str:
     """Stabiles Token: gleicher Wert, gleiches Token (sha256 mit festem Salz)."""
     h = hashlib.sha256((SALZ + _norm(wert)).encode("utf-8")).hexdigest()[:4]
-    return f"[geheim:{h}]"
+    return "[geheim:" + "".join(chr(ord("a") + int(z, 16)) for z in h) + "]"
 
 
 def registrieren(werte: Iterable[str]) -> None:
     """Merkt Werte, die `schutz` immer filtert (Tresor-Inhalt, `welt.geheimnisse`)."""
     for w in werte:
-        if w is not None and len(_norm(w)) >= _MIN_LAENGE:
+        if _merkenswert(w):
             _bekannt.add(str(w).strip())
+
+
+def vergessen() -> None:
+    """Leert die Liste bekannter Werte (Testbeginn, Szenario-Start)."""
+    _bekannt.clear()
 
 
 def schutz(text: str, werte: Iterable[str] | None = None) -> str:
@@ -47,7 +65,7 @@ def schutz(text: str, werte: Iterable[str] | None = None) -> str:
         return text
     bekannte = set(_bekannt)
     if werte is not None:
-        bekannte |= {str(w).strip() for w in werte if w is not None and len(_norm(w)) >= _MIN_LAENGE}
+        bekannte |= {str(w).strip() for w in werte if _merkenswert(w)}
     teile = [_TOKEN]
     # Bekannte Werte nur als ganzes Wort (sonst zerschnitte ein Code eine Kennung wie rsv-…).
     teile += [rf"(?<![\w-]){re.escape(w)}(?!\w)" for w in sorted(bekannte, key=len, reverse=True)]

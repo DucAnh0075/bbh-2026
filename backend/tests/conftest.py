@@ -65,3 +65,13 @@ def pack_dir():
     if ordner is None:
         pytest.skip("ARBIO_PACK_DIR nicht gesetzt")
     return ordner
+
+
+@pytest.fixture(autouse=True)
+def _geheim_vergessen():
+    """Task 23 Fix 1: bekannte Tresor-Werte gelten nur für einen Test."""
+    from pipeline import geheim
+
+    geheim.vergessen()
+    yield
+    geheim.vergessen()

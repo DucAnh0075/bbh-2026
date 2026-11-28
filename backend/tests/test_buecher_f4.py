@@ -424,3 +424,22 @@ def test_aussenwelt_aus_welt_ohne_neue_felder(kalender):
 
 def test_schutz_laesst_kennungen_ganz():
     assert schutz("rsv-mini00424242 und 424242", werte=["424242"]) == f"rsv-mini00424242 und {token('424242')}"
+
+
+def test_token_ohne_ziffern():
+    tokens = [token(str(i)) for i in range(1000)]
+    assert not any(any(z.isdigit() for z in tk) for tk in tokens)
+    assert all(len(tk) == len("[geheim:abcd]") for tk in tokens)
+
+
+def test_gewoehnliche_woerter_bleiben():
+    Tresor({}).ablegen("x", "Gast")
+    assert schutz("Gast meldet") == "Gast meldet"
+    assert zahlenschutz("Gast meldet") == "Gast meldet"
+
+
+def test_vergessen():
+    Tresor({"wlan:x": "Wolke7Blau"})
+    assert "Wolke7Blau" not in schutz("Passwort Wolke7Blau")
+    geheim.vergessen()
+    assert schutz("Passwort Wolke7Blau") == "Passwort Wolke7Blau"
