@@ -1,7 +1,8 @@
 """Protokoll: jede Zeile mit Zeit, Art und Text (Zahlenschutz, Spec §9)."""
-import re
 from dataclasses import dataclass
 from datetime import datetime
+
+from pipeline.geheim import schutz
 
 ARTEN: tuple[str, ...] = tuple(
     "EINGANG ZUORDNEN FAKT IGNORIERT WIDERSPR WIEDER PRIO WEG LAGE FOLGE NEU ZURÜCK "
@@ -13,12 +14,11 @@ ARTEN = ARTEN + tuple(
     a for a in "WAECHTER ZUSAGE WISSEN RUNDE SZENARIO GELÖST RESSOURCE KOSTEN".split() if a not in ARTEN
 )
 
-_ZIFFERN = re.compile(r"(?<![\w-])\d{4,8}#?(?!\w)")
-
 
 def zahlenschutz(text: str) -> str:
-    """Ersetzt Ziffernfolgen von 4 bis 8 Stellen (Codes) durch `[geheim]`."""
-    return _ZIFFERN.sub("[geheim]", text)
+    """Ersetzt Codes (4–8 Ziffern, auch mit `#`, und alle Tresor-Werte) durch ein
+    stabiles Token `[geheim:<4 hex>]` (Task 23: läuft über `geheim.schutz`)."""
+    return schutz(text)
 
 
 @dataclass(frozen=True)

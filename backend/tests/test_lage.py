@@ -1,6 +1,7 @@
 """Task 11: Lage-Regeln und KI-Kontext (Spec §5.1, §9, §10)."""
 from pipeline import ki_kontext
 from pipeline.dringlichkeit import berechnen
+from pipeline.geheim import token
 from pipeline.kalender import Kalender
 from pipeline.lage import GepruefteLage, als_json, aus_json, ausloeser, pruefen
 from pipeline.modell import Begruendung, Lagebeurteilung, Signal, UngeeigneterAusweich, Vorgang
@@ -93,11 +94,11 @@ def test_kontext_positivliste(welt):
     assert set(k) == {"symptom", "stufe1", "grund", "gruppe", "notizen", "nachrichten", "ausweich", "ausloeser"}
     assert k["gruppe"] == {"erwachsene": 2, "kinder": 0, "babys": 1, "haustiere": 0}
     assert k["stufe1"] == d.reparatur
-    assert k["nachrichten"] == ["Dusche kaputt", "Code [geheim] geht nicht"]
+    assert k["nachrichten"] == ["Dusche kaputt", f"Code {token('1234')} geht nicht"]
     assert len(k["ausweich"]) == len(d.geprueft)
     for a in k["ausweich"]:
         assert set(a) == {"id", "name", "stockwerk", "plaetze", "betten", "ausstattung", "grund"}
-    assert ki_kontext.verstehen(signal("Code 9876 geht nicht"), welt)["text"] == "Code [geheim] geht nicht"
+    assert ki_kontext.verstehen(signal("Code 9876 geht nicht"), welt)["text"] == f"Code {token('9876')} geht nicht"
     vk = ki_kontext.verstehen(signal("x"), welt)
     assert set(vk) == {"text", "rolle", "wohnung", "reservierung", "wohnungen", "fallarten", "symptome", "fakten",
                        "ausstattung", "ausstattung_haus"}   # T40
