@@ -1,5 +1,5 @@
 """Was ein Workflow sieht (Task 9; R48 ergänzt weitere Felder)."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from pipeline.modell import Vorgang
@@ -19,3 +19,7 @@ class Kontext:
     automatik: object | None = None
     tresor: object | None = None
     archiv: object | None = None
+    # Task 25: Stufe 4 formuliert mit der KI des Kerns (fehlt sie, gilt die Vorlage);
+    # Postfach = Mails mit Wohnungsbezug aus Stufe 0 (für das Faktenblatt, Spec §17.3)
+    ki: object | None = None
+    postfach: list = field(default_factory=list)

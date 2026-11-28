@@ -54,6 +54,8 @@ def _ja(v) -> str | None:
 
 
 def _info(v, k, res, code, frist, stand=None, **werte) -> SollTicket:
+    # Stufe 4 (T40): mit der KI des Kerns; fehlt sie oder scheitert sie, gilt die Vorlage.
+    werte.setdefault("ki", getattr(k, "ki", None))
     return gast_info.ticket(v, res, code, frist, stand, welt=k.welt, **werte)
 
 
