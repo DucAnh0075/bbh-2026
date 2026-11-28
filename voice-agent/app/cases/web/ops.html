@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArbioOS · Live Ops</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #161b22; --panel2: #1c232d; --line: #2a3340; --text: #e8edf3; --muted: #8b97a6;
+    --accent: #5eb1ff; --green: #3fd28b; --amber: #ffb547; --red: #ff6b6b; --violet: #b18cff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 18px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; }
+  header { display: flex; align-items: center; gap: 24px; padding: 14px 28px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: .2px; }
+  header h1 span { color: var(--accent); }
+  .grow { flex: 1; }
+  .clock { font-variant-numeric: tabular-nums; font-size: 24px; color: var(--muted); }
+  .clock b { color: var(--text); font-weight: 600; }
+  .conn { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--red); }
+  .dot.on { background: var(--green); box-shadow: 0 0 0 0 rgba(63,210,139,.6); animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(63,210,139,.55); } 70% { box-shadow: 0 0 0 10px rgba(63,210,139,0); } 100% { box-shadow: 0 0 0 0 rgba(63,210,139,0); } }
+  main { display: grid; grid-template-columns: minmax(380px, 38%) 1fr; gap: 20px; padding: 20px 28px;
+    height: calc(100% - 64px); }
+  .col { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 0; }
+  .panel h2 { margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--muted); font-weight: 600; }
+  .scroll { overflow-y: auto; }
+  .flex1 { flex: 1; display: flex; flex-direction: column; }
+  .flex1 > .scroll { flex: 1; }
+
+  /* current call */
+  .call-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 14px;
+    font-weight: 600; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+  .badge.live { color: #fff; background: #c62f3d; border-color: #c62f3d; }
+  .badge.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .badge.ok { color: var(--green); border-color: rgba(63,210,139,.4); }
+  .guest { font-size: 32px; font-weight: 650; line-height: 1.15; }
+  .apt { font-size: 20px; color: var(--accent); margin-top: 4px; }
+  .meta { color: var(--muted); font-size: 15px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .empty { color: var(--muted); font-style: italic; }
+
+  /* transcript */
+  .line { margin: 0 0 10px; display: flex; gap: 10px; align-items: flex-start; }
+  .who { flex: 0 0 64px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; padding-top: 4px; color: var(--muted); }
+  .bubble { padding: 8px 12px; border-radius: 10px; background: var(--panel2); max-width: 100%; }
+  .line.agent .bubble { background: #1d3550; }
+  .line.agent .who { color: var(--accent); }
+  .line.guest .who { color: var(--amber); }
+  .line.tool { margin-bottom: 6px; }
+  .line.tool .bubble { background: none; padding: 0 0 0 2px; font: 13px/1.35 ui-monospace, Consolas, monospace; color: var(--violet); opacity: .85;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .line.tool .who { color: var(--violet); }
+
+  /* timeline */
+  .tl { list-style: none; margin: 0; padding: 0; }
+  .tl li { display: grid; grid-template-columns: 64px 44px 1fr auto; gap: 4px 12px; align-items: start; padding: 12px 4px;
+    border-bottom: 1px solid var(--line); animation: slidein .45s ease-out; }
+  @keyframes slidein { from { opacity: 0; transform: translateY(-8px); background: rgba(94,177,255,.12); } to { opacity: 1; transform: none; } }
+  .tl .t { color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 3px; }
+  .tl .ic { font-size: 28px; line-height: 1; }
+  .tl .title { font-size: 21px; font-weight: 600; }
+  .tl .txt { color: #c9d3de; font-size: 17px; margin-top: 2px; }
+  .tl .res { color: var(--green); font-size: 17px; margin-top: 4px; }
+  .tl .res.fail { color: var(--red); }
+  .tl .res.wait { color: var(--amber); }
+  .st { font-size: 22px; padding-top: 2px; }
+  .st.confirmed { color: var(--green); } .st.done { color: var(--muted); } .st.failed { color: var(--red); }
+  .st.planned { color: var(--amber); animation: blink 1.4s infinite; }
+
+  /* cases */
+  .cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .case { background: var(--panel2); border: 1px solid var(--line); border-left: 6px solid var(--muted); border-radius: 10px; padding: 12px 14px; }
+  .case.urgent { border-left-color: var(--red); } .case.high { border-left-color: var(--amber); }
+  .case.medium { border-left-color: var(--accent); } .case.low { border-left-color: var(--muted); }
+  .case .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; padding: 2px 8px; border-radius: 6px; }
+  .pill.urgent { background: var(--red); color: #1a0505; } .pill.high { background: var(--amber); color: #241500; }
+  .pill.medium { background: var(--accent); color: #04121f; } .pill.low { background: var(--line); color: var(--text); }
+  .pill.status { background: none; border: 1px solid var(--line); color: var(--muted); }
+  .pill.status.closed { color: var(--green); border-color: var(--green); }
+  .case .sum { margin-top: 6px; font-size: 17px; }
+  .case .sub { margin-top: 6px; color: var(--muted); font-size: 14px; display: flex; gap: 14px; flex-wrap: wrap; }
+  footer { position: fixed; right: 16px; bottom: 10px; }
+  footer button { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  footer button:hover { color: var(--text); }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; height: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Arbio<span>OS</span> · Live Ops</h1>
+  <div class="grow"></div>
+  <div class="clock" id="clock"></div>
+  <div class="conn"><div class="dot" id="dot"></div><span id="conn">connecting…</span></div>
+</header>
+<main>
+  <div class="col">
+    <section class="panel" id="call"><h2>Current call</h2><div class="empty">Waiting for a call…</div></section>
+    <section class="panel flex1"><h2>Live transcript</h2><div class="scroll" id="transcript"><div class="empty">No conversation yet.</div></div></section>
+  </div>
+  <div class="col">
+    <section class="panel flex1" style="flex: 3"><h2>What the agent does in the background</h2>
+      <div class="scroll"><ul class="tl" id="timeline"></ul><div class="empty" id="tl-empty">No actions yet.</div></div></section>
+    <section class="panel flex1" style="flex: 2"><h2>Cases</h2><div class="scroll"><div class="cases" id="cases"></div>
+      <div class="empty" id="cases-empty">No cases yet.</div></div></section>
+  </div>
+</main>
+<footer><button id="reset" title="Clear all cases and events">Reset demo</button></footer>
+<script>
+(() => {
+  const S = { cases: {}, items: {}, calls: {}, lines: {}, current: null, lastAt: null, order: 0,
+              lookup: { units: {}, reservations: {} } };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // never show access codes or long numbers on the demo screen
+  const mask = (s) => String(s ?? "").replace(/\+?\d(?:[\s\-./]?\d){3,}/g, (m) => /^\d{4}-\d{2}-\d{2}$/.test(m) ? m : "••••");
+  const hhmm = (iso) => { if (!iso) return ""; const m = String(iso).match(/T(\d{2}:\d{2})/); return m ? m[1] : ""; };
+  const FLAGS = { de: "🇩🇪 Deutsch", en: "🇬🇧 English", fr: "🇫🇷 Français", es: "🇪🇸 Español", pt: "🇵🇹 Português", it: "🇮🇹 Italiano" };
+  const ICON = { call: "📞", sms: "✉️", email: "📧", job: "🛠", note: "📝", approval_request: "✋", handover: "🙋" };
+  const STATUS = { confirmed: "✓", done: "✓", planned: "⏳", failed: "✗" };
+  const ROLE = { cleaning: "cleaning partner", field_ops: "Field Ops", technician: "technician", human: "Arbio on call",
+                 next_guest: "next guest", guest: "guest" };
+
+  function title(kind, target) {
+    const t = target || "";
+    switch (kind) {
+      case "call": return `Called ${t}`;
+      case "sms": return `SMS to ${t}`;
+      case "email": return `Email to ${t}`;
+      case "job": return t ? `Job · ${t}` : "Job";
+      case "approval_request": return `Approval requested${t ? " · " + t : ""}`;
+      case "handover": return `Handed over to ${t}`;
+      default: return t ? `Note · ${t}` : "Note";
+    }
+  }
+  const unitName = (id) => (id && S.lookup.units[id]) || id || "";
+  const rsv = (id) => (id && S.lookup.reservations[id]) || null;
+
+  function touch(at) { if (at && (!S.lastAt || at > S.lastAt)) S.lastAt = at; }
+
+  function addAction(caseId, a) {
+    const prev = S.items[a.id];
+    S.items[a.id] = { ...(prev || {}), ...a, case_id: caseId, order: prev ? prev.order : ++S.order };
+  }
+
+  const seen = new Set();
+  function handle(ev) {
+    if (ev.id) { if (seen.has(ev.id)) return; seen.add(ev.id); }
+    touch(ev.at);
+    switch (ev.type) {
+      case "reset":
+        S.cases = {}; S.items = {}; S.calls = {}; S.lines = {}; S.current = null; break;
+      case "case_created": case "case_updated":
+        S.cases[ev.case_id] = { ...(S.cases[ev.case_id] || {}), ...ev.case }; break;
+      case "action_added": case "action_updated":
+        if (ev.case) S.cases[ev.case_id] = { ...(S.cases[ev.case_id] || {}), ...ev.case };
+        addAction(ev.case_id, ev.action); break;
+      case "outbound":
+        if (!ev.case_id) {  // with a case the action already shows it
+          const kind = ev.channel === "sms" ? "sms" : "call";
+          const target = ev.person_name || ROLE[ev.to_role] || ev.to_role;
+          S.items["ob-" + ev.seq] = { id: "ob-" + ev.seq, order: ++S.order, at: ev.at, kind, target, text: ev.text,
+            status: ev.ok ? (ev.reply ? "confirmed" : "done") : "failed", result: ev.error || ev.reply };
+        }
+        break;
+      case "call_started":
+        S.calls[ev.call.call_id] = { ...(S.calls[ev.call.call_id] || {}), ...ev.call, ended: false };
+        S.current = ev.call.call_id; break;
+      case "transcript_line": {
+        const id = ev.call_id;
+        if (ev.call) S.calls[id] = { ...(S.calls[id] || { ended: false }), ...ev.call };
+        (S.lines[id] = S.lines[id] || []).push({ role: ev.role, text: ev.text, at: ev.at, seq: ev.seq });
+        if (!S.current || (S.calls[S.current] && S.calls[S.current].ended)) S.current = id;
+        break;
+      }
+      case "transcript":
+        S.calls[ev.call_id] = { ...(S.calls[ev.call_id] || {}), ...(ev.call || {}), ended: true, ended_at: ev.at }; break;
+    }
+    schedule();
+  }
+
+  let pending = false;
+  function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+
+  function renderCall() {
+    const c = S.current && S.calls[S.current];
+    if (!c) { $("call").innerHTML = '<h2>Current call</h2><div class="empty">Waiting for a call…</div>'; return; }
+    const r = rsv(c.reservation_id);
+    const name = c.guest_name || (r && r.guest) || "Unknown caller";
+    const apt = unitName(c.unit_id || (r && r.unit_id));
+    const lang = FLAGS[c.language] || (c.language || "").toUpperCase();
+    const channel = { phone: "📱 Phone", browser: "🖥 Browser", text: "⌨️ Text" }[c.channel] || c.channel || "";
+    const stay = r && r.arrival ? `${r.arrival} → ${r.departure}` : "";
+    $("call").innerHTML = `<h2>Current call</h2>
+      <div class="call-head">${c.ended ? '<span class="badge">Ended ' + esc(hhmm(c.ended_at)) + "</span>" : '<span class="badge live">LIVE</span>'}
+        ${c.verified ? '<span class="badge ok">✓ verified</span>' : '<span class="badge">not verified</span>'}
+        <span class="badge">${esc(lang)}</span></div>
+      <div class="guest">${esc(name)}</div>
+      ${apt ? `<div class="apt">🏠 ${esc(apt)}</div>` : ""}
+      <div class="meta"><span>${esc(channel)}</span><span>since ${esc(hhmm(c.started_at))}</span>
+        ${c.reservation_id ? `<span>${esc(c.reservation_id)}</span>` : ""}${stay ? `<span>${esc(stay)}</span>` : ""}
+        ${c.case_ids && c.case_ids.length ? `<span>${c.case_ids.length} case(s)</span>` : ""}</div>`;
+  }
+
+  function renderTranscript() {
+    const box = $("transcript");
+    const lines = (S.current && S.lines[S.current]) || [];
+    if (!lines.length) { box.innerHTML = '<div class="empty">No conversation yet.</div>'; return; }
+    const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = lines.slice(-80).map((l) => {
+      const who = { agent: "Agent", guest: "Guest", tool: "Tool", system: "System" }[l.role] || l.role;
+      return `<div class="line ${esc(l.role)}"><div class="who">${esc(who)}</div><div class="bubble" title="${esc(mask(l.text))}">${esc(mask(l.text))}</div></div>`;
+    }).join("");
+    if (stick) box.scrollTop = box.scrollHeight;
+  }
+
+  function renderTimeline() {
+    const items = Object.values(S.items).sort((a, b) => (b.at || "").localeCompare(a.at || "") || (b.order - a.order));
+    $("tl-empty").style.display = items.length ? "none" : "";
+    $("timeline").innerHTML = items.map((a) => {
+      const resCls = a.status === "failed" ? "res fail" : a.status === "planned" ? "res wait" : "res";
+      const res = a.result ? `<div class="${resCls}">↳ ${esc(mask(a.result))}</div>` : "";
+      return `<li data-id="${esc(a.id)}"><div class="t">${esc(hhmm(a.at))}</div><div class="ic">${ICON[a.kind] || "•"}</div>
+        <div><div class="title">${esc(mask(title(a.kind, a.target)))}</div><div class="txt">${esc(mask(a.text))}</div>${res}</div>
+        <div class="st ${esc(a.status)}" title="${esc(a.status)}">${STATUS[a.status] || ""}</div></li>`;
+    }).join("");
+  }
+
+  function renderCases() {
+    const order = { urgent: 0, high: 1, medium: 2, low: 3 };
+    const cases = Object.values(S.cases).sort((a, b) =>
+      ((a.status === "closed") - (b.status === "closed")) || (order[a.priority] ?? 9) - (order[b.priority] ?? 9) ||
+      (b.updated_at || "").localeCompare(a.updated_at || ""));
+    $("cases-empty").style.display = cases.length ? "none" : "";
+    $("cases").innerHTML = cases.map((c) => {
+      const n = Object.values(S.items).filter((a) => a.case_id === c.id).length;
+      const r = rsv(c.reservation_id);
+      return `<div class="case ${esc(c.priority)}"><div class="row">
+          <span class="pill ${esc(c.priority)}">${esc(c.priority)}</span>
+          <span class="pill status ${esc(c.status)}">${esc((c.status || "").replace("_", " "))}</span>
+          <span style="color:var(--muted);font-size:14px">${esc(c.type || "")}</span></div>
+        <div class="sum">${esc(mask(c.summary))}</div>
+        <div class="sub"><span>👥 ${esc(c.team || "–")}</span><span>${esc(c.guest_name || (r && r.guest) || "")}</span>
+          <span>${esc(unitName(c.unit_id))}</span><span>${n} action(s)</span>
+          <span>${c.fix_confirmed ? "✓" : "○"} fix</span><span>${c.guest_confirmed ? "✓" : "○"} guest</span></div></div>`;
+    }).join("");
+  }
+
+  function render() {
+    renderCall(); renderTranscript(); renderTimeline(); renderCases();
+    $("clock").innerHTML = S.lastAt ? `sim time <b>${esc(hhmm(S.lastAt))}</b>` : "";
+  }
+
+  async function boot() {
+    try { S.lookup = await (await fetch("/api/lookup")).json(); } catch (e) { /* names are optional */ }
+    try {
+      for (const c of await (await fetch("/api/cases")).json()) {
+        S.cases[c.id] = c; (c.actions || []).forEach((a) => addAction(c.id, a)); touch(c.updated_at);
+      }
+    } catch (e) { /* the stream fills it in */ }
+    render();
+    const es = new EventSource("/api/events/stream");
+    es.onopen = () => { $("dot").classList.add("on"); $("conn").textContent = "live"; };
+    es.onerror = () => { $("dot").classList.remove("on"); $("conn").textContent = "reconnecting…"; };
+    es.onmessage = (m) => handle(JSON.parse(m.data));
+    ["case_created", "case_updated", "action_added", "action_updated", "outbound", "call_started",
+     "transcript_line", "transcript", "reset"].forEach((t) => es.addEventListener(t, (m) => handle(JSON.parse(m.data))));
+  }
+
+  $("reset").onclick = async () => { if (confirm("Clear all cases, events and transcripts?")) await fetch("/api/demo/reset", { method: "POST" }); };
+  boot();
+})();
+</script>
+</body>
+</html>
