@@ -1,0 +1,10 @@
+# Owner: Team A (voice). Others: tell the lead if you need a new package.
+pipecat-ai[google,gradium,silero,webrtc,websocket,runner]
+fastapi
+uvicorn[standard]
+python-dotenv
+google-genai
+twilio
+httpx
+pytest
+pytest-asyncio
