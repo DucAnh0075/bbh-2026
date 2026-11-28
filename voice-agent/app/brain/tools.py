@@ -284,7 +284,6 @@ FILLER: dict[str, dict[str, str]] = {
     "inform_next_guest": {"de": "Ich gebe den nächsten Gästen Bescheid.", "en": "I'll let the next guests know."},
     "handle_emergency": {"de": "Ich alarmiere sofort den Notdienst.", "en": "I'm alerting the emergency service now."},
     "relocate_guest": {"de": "Ich buche Ihnen jetzt die neue Wohnung.", "en": "I'm booking the new apartment now."},
-    "create_job": {"de": "Ich lege den Auftrag an.", "en": "I'm creating the job now."},
 }
 
 PRIORITY_DUE = {"urgent": timedelta(0), "high": timedelta(hours=2), "low": timedelta(hours=24)}
