@@ -18,7 +18,8 @@ Routing in live mode:
 Live calls (Team A's server handles the audio):
   place_call creates a job token in OUTBOUND_JOBS and lets Twilio fetch
   {PUBLIC_URL}/twilio/outbound-voice?token=<token>. The server reads the job with get_outbound_job(token),
-  runs the conversation, then reports back with complete_outbound_job(token, transcript_text, outcome).
+  runs the conversation, then reports back with complete_outbound_job(token, transcript_text, outcome),
+  outcome = "confirmed: <note>" | "declined: <note>" | "no_confirmation".
 """
 
 from __future__ import annotations
@@ -120,6 +121,17 @@ def resolve_live_target(to_role: str, to: str | None) -> tuple[str | None, str]:
     if _is_blocked(number):
         return None, "number is from the data pack, never dialled"
     return normalize_phone(number), "live"
+
+
+def _outbound_url(token: str, public_url: str) -> str:
+    """Team A's app.server.outbound_voice_url(token) when it matches PUBLIC_URL, else the same URL built here."""
+    own = f"{public_url}/twilio/outbound-voice?token={token}"
+    try:
+        from app.server import outbound_voice_url  # imported late: app.server imports pipecat and this module
+        url = outbound_voice_url(token)
+        return url if url.startswith(public_url + "/") else own
+    except Exception:  # noqa: BLE001  server not available (tests, text mode)
+        return own
 
 
 def _twilio_client():  # patched in tests
@@ -255,21 +267,23 @@ async def place_call(to_role: str, purpose: str, script: str, person_name: str |
                "person_name": person_name, "language": language, "case_id": case_id,
                "status": "dialing", "action_id": None, "call_sid": None}
         OUTBOUND_JOBS[token] = job
+        # record first: Twilio may fetch the job (and even finish the call) before calls.create returns
+        action = _record(case_id, "call", target, summary, "planned", "calling…")
+        job["action_id"] = action["id"] if action else None
         try:
             client = _twilio_client()
             call = await asyncio.to_thread(client.calls.create, to=number,
                                            from_=_cfg("TWILIO_PHONE_NUMBER", "twilio_phone_number"),
-                                           url=f"{public_url}/twilio/outbound-voice?token={token}")
+                                           url=_outbound_url(token, public_url))
             job["call_sid"] = getattr(call, "sid", None)
-            action = _record(case_id, "call", target, summary, "planned", "calling…")
-            job["action_id"] = action["id"] if action else None
             res = _result(True, "live", "call", to_role, number, sid=job["call_sid"],
                           reply=f"Calling {target} now, the answer will be logged on the case.")
         except Exception as e:  # noqa: BLE001
             log.exception("place_call failed")
             OUTBOUND_JOBS.pop(token, None)
             res = _result(False, "live", "call", to_role, number, error=f"Call failed: {e}")
-            _record(case_id, "call", target, summary, "failed", str(e))
+            if case_id and job["action_id"]:
+                store.update_action(case_id, job["action_id"], status="failed", result=str(e))
         _outbound_event(res, summary, case_id, person_name)
         return res
 
@@ -289,29 +303,43 @@ def get_outbound_job(token: str) -> dict[str, Any] | None:
     return {k: job[k] for k in ("token", "purpose", "script", "to_role", "person_name", "language", "case_id")}
 
 
+def parse_outcome(outcome: str) -> tuple[str, str]:
+    """Team A's outcome string -> (action status, note).
+
+    "confirmed: <note>" -> confirmed · "declined: <note>" -> failed · "no_confirmation" (or anything else) -> failed.
+    No answer is not a yes (AI_POLICY).
+    """
+    head, _, note = (outcome or "").partition(":")
+    head, note = head.strip().lower(), note.strip()
+    if head == "confirmed":
+        return "confirmed", note or "confirmed"
+    if head in ("declined", "failed"):
+        return "failed", f"declined: {note}" if note else "declined"
+    return "failed", "no confirmation"
+
+
 def complete_outbound_job(token: str, transcript_text: str, outcome: str) -> dict[str, Any] | None:
-    """Team A reports the end of an outbound call. outcome: 'confirmed' | 'failed' (anything else counts as done).
+    """Team A reports the end of an outbound call (see parse_outcome for the outcome strings).
 
     Updates the call action on the case (planned -> confirmed/failed) and returns the job, or None if unknown.
     """
     job = OUTBOUND_JOBS.get(token or "")
     if job is None:
         return None
-    status = outcome if outcome in ("confirmed", "failed") else "done"
+    status, note = parse_outcome(outcome)
     job["status"] = status
+    job["outcome"] = outcome
     job["transcript"] = transcript_text
-    result = (transcript_text or "").strip()
-    if len(result) > 500:
-        result = result[:497] + "…"
+    result = note if len(note) <= 500 else note[:497] + "…"
     case_id = job.get("case_id")
     if case_id:
         updated = None
         if job.get("action_id"):
-            updated = store.update_action(case_id, job["action_id"], status=status, result=result or outcome)
+            updated = store.update_action(case_id, job["action_id"], status=status, result=result)
         if updated is None:
             _record(case_id, "call", _who(job["to_role"], job.get("person_name")),
-                    f"{job['purpose']}: call finished", status, result or outcome)
+                    f"{job['purpose']}: call finished", status, result)
     store.log_event("outbound", case_id, channel="call", to_role=job["to_role"], mode="live",
-                    person_name=job.get("person_name"), text=job["purpose"], reply=result or outcome,
-                    ok=status != "failed", error=None, note="call completed")
+                    person_name=job.get("person_name"), text=job["purpose"], reply=result,
+                    ok=status == "confirmed", error=None, note="call completed", transcript=transcript_text)
     return dict(job)

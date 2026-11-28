@@ -143,3 +143,14 @@ def test_pubsub_same_loop_and_thread():
     first, second = asyncio.run(main())
     assert first["type"] == "case_created"
     assert second["type"] == "note" and second["text"] == "from a worker thread"
+
+
+def test_watch_call_streams_lines():
+    ctx = _ctx()
+    store.watch_call(ctx)
+    store.watch_call(ctx)  # idempotent
+    ctx.add_line("guest", "Hallo")
+    assert ctx.transcript[-1].text == "Hallo"
+    types = [e["type"] for e in store.recent_events()]
+    assert types == ["call_started", "transcript_line"]
+    assert store.recent_events()[-1]["call"]["guest_name"] == "Markus Hoffmann"

@@ -426,6 +426,31 @@ def transcript_line(ctx: CallContext, role: str, text: str) -> dict[str, Any]:
                      call=_ctx_view(ctx))
 
 
+def watch_call(ctx: CallContext) -> CallContext:
+    """One line for a pipeline: announce the call and stream every ctx.add_line() to the ops screen.
+
+    Wraps add_line on this ctx instance only (CallContext itself is unchanged). Safe to call twice.
+    """
+    if getattr(ctx, "_ops_watched", False):
+        return ctx
+    original = ctx.add_line
+
+    def add_line(role: str, text: str) -> None:
+        original(role, text)  # type: ignore[arg-type]
+        try:
+            transcript_line(ctx, role, text)
+        except Exception:  # noqa: BLE001  the ops screen must never break a call
+            pass
+
+    ctx.add_line = add_line  # type: ignore[method-assign]
+    ctx._ops_watched = True  # type: ignore[attr-defined]
+    try:
+        call_started(ctx)
+    except Exception:  # noqa: BLE001
+        pass
+    return ctx
+
+
 def append_transcript(ctx: CallContext) -> None:
     """Persist the call transcript at the end of the call: runtime/transcripts/<call_id>.json."""
     _ensure_loaded()

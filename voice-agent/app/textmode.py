@@ -152,11 +152,8 @@ class TextSession:
     # -------------------------------------------------------------- lines
 
     def _line(self, role: str, text: str) -> None:
+        store.watch_call(self.ctx)  # no-op after the first time; streams every line to the ops screen
         self.ctx.add_line(role, text)  # type: ignore[arg-type]
-        try:
-            store.transcript_line(self.ctx, role, text)
-        except Exception:  # noqa: BLE001  the ops screen must never break a conversation
-            log.exception("transcript_line failed")
 
     async def _run_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -178,7 +175,7 @@ class TextSession:
         """Identify the caller (if a phone is known), announce the call, return the greeting."""
         from google.genai import types
 
-        store.call_started(self.ctx)
+        store.watch_call(self.ctx)
         if self.phone:
             self.identify_result = await self._run_tool("identify_caller", {"phone": self.phone})
             store.call_started(self.ctx)  # now with guest, apartment and language

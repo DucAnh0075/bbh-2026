@@ -153,8 +153,9 @@ def test_live_call_job_flow(monkeypatch, fake):
                    "to_role": "cleaning", "person_name": "Sauber & Co", "language": "de", "case_id": case_id}
     assert store.get_case(case_id)["actions"][-1]["status"] == "planned"
 
-    done = notify.complete_outbound_job(token, "Dario starts at 12:00.", "confirmed")
-    assert done["status"] == "confirmed"
+    done = notify.complete_outbound_job(token, "agent: ... / person: Dario starts at 12:00.",
+                                        "confirmed: Dario starts at 12:00")
+    assert done["status"] == "confirmed" and done["transcript"].endswith("12:00.")
     actions = store.get_case(case_id)["actions"]
     assert len(actions) == 1 and actions[0]["status"] == "confirmed" and "12:00" in actions[0]["result"]
     assert notify.get_outbound_job("nope") is None
@@ -178,3 +179,36 @@ def test_twilio_error_is_returned_not_raised(monkeypatch):
     monkeypatch.setattr(notify, "_twilio_client", lambda: SimpleNamespace(messages=SimpleNamespace(create=boom)))
     res = asyncio.run(notify.send_sms(VERIFIED_CALLER, "hi"))
     assert not res["ok"] and "unverified" in res["error"]
+
+
+def test_parse_outcome():
+    assert notify.parse_outcome("confirmed: moved to 12:00") == ("confirmed", "moved to 12:00")
+    assert notify.parse_outcome("confirmed") == ("confirmed", "confirmed")
+    assert notify.parse_outcome("declined: no staff") == ("failed", "declined: no staff")
+    assert notify.parse_outcome("no_confirmation") == ("failed", "no confirmation")
+    assert notify.parse_outcome("")[0] == "failed"  # no answer is not a yes
+
+
+def test_live_call_declined_marks_action_failed(monkeypatch, fake):
+    _live(monkeypatch)
+    monkeypatch.setenv("DEMO_CONTACT_TECHNICIAN", "+15550003333")
+    case_id = _case()
+    asyncio.run(notify.place_call("technician", "Boiler", "F.28", case_id=case_id))
+    token = fake.calls[0]["url"].split("token=")[1]
+    notify.complete_outbound_job(token, "", "no_confirmation")
+    action = store.get_case(case_id)["actions"][0]
+    assert action["status"] == "failed" and action["result"] == "no confirmation"
+
+
+def test_live_call_twilio_error_marks_planned_action_failed(monkeypatch):
+    _live(monkeypatch)
+    monkeypatch.setenv("DEMO_CONTACT_CLEANING", DEMO_CLEANING)
+
+    def boom(**kw):
+        raise RuntimeError("trial account")
+
+    monkeypatch.setattr(notify, "_twilio_client", lambda: SimpleNamespace(calls=SimpleNamespace(create=boom)))
+    case_id = _case()
+    res = asyncio.run(notify.place_call("cleaning", "Move", "x", case_id=case_id))
+    assert not res["ok"] and not notify.OUTBOUND_JOBS
+    assert store.get_case(case_id)["actions"][0]["status"] == "failed"
