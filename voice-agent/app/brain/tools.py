@@ -754,6 +754,7 @@ async def offer_goodwill(args: dict, ctx: CallContext) -> dict:
         STATE.extend_codes(r["resourceId"], store.at_time(day, until).isoformat(), source="late check-out")
         case = _act(ctx, "note", "guest", f"Free late check-out {old} -> {until} as goodwill: {reason}. Door code "
                     f"extended to {until}.", type_="late_checkout")
+        bruecke.zusage(ctx, "spaet_checkout", until)  # PIPELINE=an: the pipeline keeps an eye on the promise
         out = {"granted": True, "check_out": until, "free": True, "door_code_extended_to": until,
                "cleaning": (moved or {}).get("cleaning") or clean, "case_id": case["id"]}
         if plan.get("arriving"):  # tell the next guests right away, so it never depends on the model remembering
@@ -779,6 +780,7 @@ async def offer_goodwill(args: dict, ctx: CallContext) -> dict:
         STATE.change_reservation(r["resourceId"], source=f"offer_goodwill {ctx.call_id}", checkInTime=until)
         case = _act(ctx, "note", "guest", f"Free early check-in at {until} as goodwill: {reason}",
                     type_="early_checkin")
+        bruecke.zusage(ctx, "frueh_checkin", until)
         out = {"granted": True, "check_in": until, "free": True, "case_id": case["id"]}
         g = store.guest_summary(r)
         if g["unpaid_extras"] or g["open_amount"] > 0:
@@ -792,6 +794,16 @@ async def offer_goodwill(args: dict, ctx: CallContext) -> dict:
     nightly = float(pricing.get("nightlyRate") or 0) or stay_total / nights_total
     if kind == "move":
         return {"granted": False, "next": "use check_availability, then relocate_guest (you move the guest yourself)"}
+    if kind in ("compensation", "other", "refund", "hotel"):
+        # PIPELINE=an: money is decided by the guest experience lead (approval), never granted by the tool itself.
+        plan = bruecke.entschaedigung(ctx, kind, args.get("amount_eur"), args.get("nights"), reason)
+        if plan is not None:
+            bis = plan["plan"].get("bis")
+            return {"granted": False, "decision_pending": True, "decided_by": "our guest experience lead",
+                    "answer_by": bis, "case_id": plan.get("case_id"),
+                    "say": "Tell the guest honestly that a colleague decides on the gesture today"
+                           + (f" and they hear back by {bis}" if bis else " and they hear back today")
+                           + ". Do not promise an amount. Do not mention internal cases or tickets."}
     if kind in ("compensation", "other"):
         limit = round(stay_total * AUTO_COMPENSATION_MAX_PCT / 100)
         asked = args.get("amount_eur")

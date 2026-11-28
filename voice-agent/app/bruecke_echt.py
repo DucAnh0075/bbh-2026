@@ -477,6 +477,8 @@ class Echt:
         from pipeline import eingang  # noqa: PLC0415
 
         objekt = verstanden.pop("_objekt", None)
+        anliegen = verstanden.pop("_anliegen", None) or []
+        zusagen = verstanden.pop("_zusagen", None) or []
         with self.lock:
             zeilen = self._uhr_nachziehen()
             self._n += 1
@@ -485,6 +487,13 @@ class Echt:
                                     wohnung=ctx.unit_id, reservierung=ctx.reservation_id,
                                     vorgang=verstanden.pop("_vorgang", None), verstanden=verstanden, quelle="voice")
             sig = dataclasses.replace(sig, id=f"voice-{ctx.call_id}-{self._n}", objekt=objekt)
+            if anliegen or zusagen:  # Fassung 4 (V8): eingang.nachricht kennt sie im Dict noch nicht
+                from pipeline.modell import Anliegen, Zusage  # noqa: PLC0415
+
+                sig.vorverstanden.anliegen = [Anliegen(a["art"], a.get("gegenstand", ""), str(a.get("wert", "")))
+                                              for a in anliegen]
+                sig.vorverstanden.zusagen = [Zusage(z["art"], str(z.get("wert", "")), z.get("faellig"),
+                                                    z.get("abteilung", "")) for z in zusagen]
             neu = list(self.p.einliefern(sig) or [])
             zeilen += neu
             vids = []

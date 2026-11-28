@@ -188,3 +188,25 @@ def test_zwei_probleme_zwei_vorgaenge(echt_an, at):
     _job(ctx, "battery", "Replace lock battery Studio 11", "keypad offline")
     _job(ctx, "repair", "Shower has no hot water", "since tonight")
     assert len(echt_an.vorgaenge_des_anrufs(ctx.call_id)) == 2
+
+
+def _workflow(name: str) -> bool:
+    return bruecke._workflow_da(name)
+
+
+@pytest.mark.skipif(not _workflow("entschaedigung"), reason="Workflow entschaedigung (Task 36) fehlt noch")
+def test_entschaedigung_entscheidet_der_lead(echt_an):
+    ctx = _anruf(HOFFMANN_PHONE)
+    out = run(tools.dispatch("offer_goodwill", {"kind": "compensation", "amount_eur": 80,
+                                                "reason": "kids could not sleep, detector beeped all night"}, ctx))
+    assert out["granted"] is False and out["decision_pending"] is True, out
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    assert echt_an.p.vorgaenge[vid].fallart == "entschaedigung"
+    assert "amount" not in out["say"].lower().replace("do not promise an amount", "")
+
+
+def test_spaeter_checkout_bleibt_gewaehrt(echt_an, at):
+    at("2026-11-28T09:30:00+01:00")
+    ctx = _anruf(HOFFMANN_PHONE)
+    out = run(tools.dispatch("offer_goodwill", {"kind": "late_checkout", "time": "", "reason": "train at 14:30"}, ctx))
+    assert "error" not in out  # gewährt oder begründet abgelehnt wie bisher; die Zusage geht nur zusätzlich mit

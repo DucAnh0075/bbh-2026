@@ -466,6 +466,31 @@ def abschluss(ctx: Any, fix_confirmed: bool, guest_confirmed: bool, summary: str
                                        "_vorgang": vid}, f"Guest confirms: {summary}", HUB.senden))
 
 
+def entschaedigung(ctx: Any, kind: str, amount_eur: float | None, nights: int | None,
+                   reason: str) -> dict[str, Any] | None:
+    """offer_goodwill (Geld) -> Anliegen `entschaedigung`: der Lead entscheidet den Betrag (Task 36, AI_POLICY: Geld
+    gibt nie ein Tool frei). None, solange es den Workflow nicht gibt (dann alter Weg)."""
+    if aktiv() is None or not _workflow_da("entschaedigung"):
+        return None
+    wert = "" if amount_eur in (None, "") else f"{float(amount_eur):.0f}"
+    if kind == "refund" and nights:
+        wert = f"{int(nights)} Nächte"
+    verstanden = {"fallart": "sonstiges", "meldungen": [],
+                  "_anliegen": [{"art": "entschaedigung", "gegenstand": kind, "wert": wert}]}
+    return _melden(ctx, verstanden, f"Goodwill request ({kind}): {reason}")
+
+
+def zusage(ctx: Any, art: str, wert: str) -> None:
+    """Was der Agent dem Gast schon zugesagt hat (z. B. später Check-out 12:00) als Zusage melden, damit die Pipeline
+    sie überwacht (§19). Nur, wenn es den Workflow gibt; das Tool hat die Zusage schon selbst umgesetzt."""
+    if aktiv() is None or not _workflow_da("zusage"):
+        return
+    e = aktiv()
+    _sicher(lambda: e.melden(ctx, {"fallart": "sonstiges", "meldungen": [],
+                                   "_zusagen": [{"art": art, "wert": wert, "abteilung": "gaestekommunikation"}]},
+                             f"Promised to the guest: {art} {wert}", HUB.senden))
+
+
 def gespiegelt(case_id: str) -> bool:
     """True, wenn der Fall einen Pipeline-Vorgang spiegelt (dann schließt ihn die Pipeline, nicht das Tool)."""
     e = aktiv()
