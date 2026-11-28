@@ -23,6 +23,8 @@ ENTSCHEIDER_NAMEN = {
     "objektbetreuung": "Objektbetreuung", "zentrale_planung": "Zentrale Planung",
     "gaesteservice": "Guest Experience",
 }
+# Pipeline → Vertrag §5 (`weg.entscheider`, `kostenkarte[].entscheider`): Rollen wie vorgang.json.
+ENTSCHEIDER_JSON = {"objektbetreuung": "lead_objektbetreuung", "gaesteservice": "lead_gaesteservice"}
 # Pipeline → Vertrag §5 (`weg.aktuell` ∈ … storno_angebot …).
 WEG_JSON = {"storno": "storno_angebot"}
 
@@ -62,12 +64,50 @@ OFFEN = {"offen", "wartet_freigabe", "wartet_beruhigung", "ausgefuehrt", "blocki
 
 _GEHEIM = re.compile(r"\{geheim:[^}]*\}|\[geheim:[^\]]*\]")
 
+# Jahreszahlen und Datumsangaben sind keine Codes (nur in den Sichten ausgenommen): ISO-Datum mit
+# optionaler Uhrzeit, deutsches Datum, allein stehendes 19xx/20xx. Nicht ausgenommen, wenn ein
+# Code-Wort direkt davor steht („Code 2024“) oder ein `#` folgt („2010#“).
+_DATUM = re.compile(
+    r"(?<![\w-])\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?(?![\w#])"
+    r"|(?<![\w.])\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}(?![\w#])"
+    r"|(?<![\w-])(?:19|20)\d{2}(?![\w#-])")
+_CODEWORT = re.compile(r"(?:code|pin|passwort|kennwort|zugang\w*|schloss|tür|tuer|tresor|safe|box)\W{0,3}$",
+                       re.IGNORECASE)
+
 
 def sauber(text: str | None) -> str | None:
-    """Platzhalter und Ziffernfolgen (Codes) nie im Klartext."""
+    """Platzhalter und Ziffernfolgen (Codes) nie im Klartext. Jahreszahlen und Daten bleiben."""
     if not text:
         return text
-    return zahlenschutz(_GEHEIM.sub("[geheim]", str(text)))
+    text = _GEHEIM.sub("[geheim]", str(text))
+    geschuetzt: list[str] = []
+
+    def merken(m: re.Match) -> str:
+        if _CODEWORT.search(m.string[max(0, m.start() - 16):m.start()]):
+            return m.group(0)
+        geschuetzt.append(m.group(0))
+        return f"\ue000{_marke(len(geschuetzt) - 1)}\ue001"
+
+    text = zahlenschutz(_DATUM.sub(merken, text))
+    return re.sub("\ue000([a-z]+)\ue001", lambda m: geschuetzt[_nummer(m.group(1))], text)
+
+
+def _marke(n: int) -> str:
+    """Zahl → Buchstaben (keine Ziffern, damit `zahlenschutz` die Marke nicht anfasst)."""
+    out = ""
+    while True:
+        out = chr(ord("a") + n % 26) + out
+        n //= 26
+        if n == 0:
+            return out
+        n -= 1
+
+
+def _nummer(marke: str) -> int:
+    n = 0
+    for c in marke:
+        n = n * 26 + (ord(c) - ord("a") + 1)
+    return n - 1
 
 
 def _platzhalter(text: str | None) -> str | None:
@@ -89,6 +129,11 @@ def _weg_name(name: str | None) -> str:
 
 def _entscheider(name: str | None) -> str:
     return ENTSCHEIDER_NAMEN.get(name or "", (name or "").replace("_", " ").capitalize())
+
+
+def entscheider_json(name: str | None) -> str | None:
+    """Entscheider als Rolle für die JSON-Sichten (`objektbetreuung` → `lead_objektbetreuung`)."""
+    return ENTSCHEIDER_JSON.get(name, name) if name else name
 
 
 def _kosten(weg) -> str:
@@ -344,7 +389,7 @@ def _weg_zeilen(p, v) -> list[dict[str, Any]]:
         entscheider = next((x.removeprefix("entscheidet ") for x in teile if x.startswith("entscheidet ")), None)
         verlauf.append({"zeit": _iso(z.zeit), "von": WEG_JSON.get(von, von) if von not in ("–", "") else None,
                         "nach": WEG_JSON.get(nach, nach), "grund": teile[0] if teile else "",
-                        "entscheider": entscheider})
+                        "entscheider": entscheider_json(entscheider)})
     return verlauf
 
 
@@ -472,16 +517,76 @@ def _weg_daten(p, v) -> dict | None:
                   None)
     return {
         "aktuell": WEG_JSON.get(v.weg.name, v.weg.name), "vorher": vorher, "grund": v.weg.grund,
-        "entscheider": v.weg.entscheider,
+        "entscheider": entscheider_json(v.weg.entscheider),
         "kostenkarte": [{"weg": WEG_JSON.get(k.name, k.name), "betrag_eur": round(sum(b for _, b in k.kosten), 2),
-                         "posten": ", ".join(text for text, _ in k.kosten), "entscheider": k.entscheider,
+                         "posten": ", ".join(text for text, _ in k.kosten), "entscheider": entscheider_json(k.entscheider),
                          "gewaehlt": k.name == v.weg.name} for k in v.karte],
         "verlauf": verlauf,
     }
 
 
+def _objekt_bezug(v) -> str:
+    if v.objekt and v.objekt != "wohnung":
+        return v.objekt
+    return v.wohnung_ids[0] if v.wohnung_ids else ""
+
+
+def _runde_seit(v) -> datetime:
+    """Beginn der laufenden Runde: letzter Wechsel von `defekt` nein → ja (wie der Kern)."""
+    beginn, vorher = v.eroeffnet_um, None
+    bezug = _objekt_bezug(v)
+    for e in sorted((e for e in v.tagebuch if e.fakt == "defekt" and e.bezug == bezug),
+                    key=lambda e: (e.gemeldet_um, e.nr)):
+        if e.wert == "ja" and vorher == "nein":
+            beginn = e.gemeldet_um
+        vorher = e.wert
+    return beginn
+
+
+def stufe_von(v) -> int:
+    """Stufe 0–5 (Spec §17.10, Vertrag §5): 1 Symptom beendet, 2 Funktion wiederhergestellt,
+    3 Nachweis, 4 Gast informiert, 5 Gast bestätigt. Pflegt der Kern `v.stufe` (Task 25),
+    gilt das; sonst abgeleitet aus Fakten der laufenden Runde und Status:
+    `defekt=nein` oder `symptom_beendet` → 1; `funktion_ok` → 2; `nachweis` → 3;
+    `defekt=nein` von einer Abteilung (nicht Gast) setzt 1–3 zugleich (R40), vom Gast 1–2;
+    Behoben-Nachricht dieser Runde gesendet oder Status `geloest` → 4; `erledigt` → 5."""
+    if v.stufe and v.stufe > 0:
+        return v.stufe
+    if v.status == "erledigt":
+        return 5
+    seit = _runde_seit(v)
+
+    def aktuell(fakt: str) -> list:
+        return [e for (f, _), e in v.geltend.items() if f == fakt and e.gemeldet_um >= seit]
+
+    def ja(fakt: str) -> bool:
+        return any(e.wert not in ("", "nein") for e in aktuell(fakt))
+
+    bezug = _objekt_bezug(v)
+    defekt = v.geltend.get(("defekt", bezug))
+    behoben = defekt is not None and defekt.wert == "nein" and defekt.gemeldet_um >= seit
+    durch_abteilung = behoben and defekt.rolle != "gast"
+    stufe = 0
+    if behoben or ja("symptom_beendet"):
+        stufe = 1
+    if behoben or ja("funktion_ok"):
+        stufe = 2
+    if stufe >= 2 and (durch_abteilung or ja("nachweis")):
+        stufe = 3
+    gesendet = any(f"/behoben#{v.runde}" in key and t.status in ("ausgefuehrt", "erledigt")
+                   for key, t in v.tickets.items())
+    if v.status == "geloest" or (stufe >= 3 and gesendet):
+        stufe = max(stufe, 4)
+    return stufe
+
+
 def vorgang_daten(p, vorgang_id: int) -> dict[str, Any]:
-    """GET /vorgang/{id}: ein Vorgang vollständig, Form wie `docs/api-beispiel/vorgang.json`."""
+    """GET /vorgang/{id}: ein Vorgang vollständig, Form wie `docs/api-beispiel/vorgang.json`.
+
+    `status` des Vorgangs: `offen | geloest | erledigt` (R40: `geloest` = Stufen 1–4 erfüllt,
+    wartet auf die Bestätigung des Gastes; `erledigt` = bestätigt oder kein Gast da).
+    `stufe` 0–5 aus `stufe_von`. `weg.entscheider` und `kostenkarte[].entscheider` als Rolle
+    (`lead_objektbetreuung`, `zentrale_planung`, `lead_gaesteservice`)."""
     v = _vorgang(p, vorgang_id)
     tickets = _baum_daten(p, v)
     weg = _weg_daten(p, v)
@@ -491,7 +596,7 @@ def vorgang_daten(p, vorgang_id: int) -> dict[str, Any]:
     zeilen = [z for z in p.protokoll.zeilen if z.vorgang_id == v.id]
     return {
         "id": v.id, "titel": titel(v), "fallart": v.fallart, "objekt": v.objekt, "status": v.status,
-        "stufe": v.stufe, "runde": v.runde, "wohnung": _wohnung_daten(p, v), "gast": _gast_daten_kurz(p, v),
+        "stufe": stufe_von(v), "runde": v.runde, "wohnung": _wohnung_daten(p, v), "gast": _gast_daten_kurz(p, v),
         "dringlichkeit": _dringlichkeit(v),
         "weg": weg,
         "kette": ({"gast_bis": _iso(k.gast_bis), "luecke_tage": k.luecke_tage,
@@ -544,8 +649,25 @@ def abteilung_daten(p, name: str) -> list[dict[str, Any]]:
     return out
 
 
+def gast_ticket(ticket_id: str | None, version: int) -> str | None:
+    """Ticket-ID einer Gastnachricht ohne Vorgang und Abteilung, Version als `.v<n>`:
+    `V1/gaestekommunikation/info/<res>/<code>#<runde>[.<stand>]` → `<res>/<code>#<runde>.v<n>`."""
+    if not ticket_id:
+        return None
+    teile = re.sub(r"^V\d+/", "", str(ticket_id)).split("/")[1:]   # ohne Abteilung
+    if teile and teile[0] == "info":
+        teile = teile[1:]
+    rest = "/".join(teile)
+    kopf, raute, runde = rest.rpartition("#")
+    if raute:
+        rest = f"{kopf}#{runde.split('.')[0]}"
+    return f"{rest}.v{version}"
+
+
 def gast_daten(p, res_id: str) -> dict[str, Any]:
-    """GET /gast/{res}: was der Gast sieht. Keine Abteilungen, keine Beträge, keine Codes."""
+    """GET /gast/{res}: was der Gast sieht. Keine Abteilungen, keine Beträge, keine Codes.
+    `vorgaenge[].status`: `offen | geloest | erledigt`. Je Nachricht zusätzlich `ticket`
+    (verkürzte ID, siehe `gast_ticket`) und `gesendet_um` (Sendezeit)."""
     vorgaenge = []
     for v in p.vorgaenge.values():
         d = v.dringlichkeit
@@ -566,7 +688,8 @@ def gast_daten(p, res_id: str) -> dict[str, Any]:
         basis = str(n.get("ticket", "")).split("#")[0]
         gezaehlt[basis] = gezaehlt.get(basis, 0) + 1
         nachrichten.append({"zeit": _iso(n.get("zeit")), "text": sauber(n.get("text")),
-                            "version": gezaehlt[basis]})
+                            "version": gezaehlt[basis], "ticket": gast_ticket(n.get("ticket"), gezaehlt[basis]),
+                            "gesendet_um": _iso(n.get("zeit"))})
     nachrichten.sort(key=lambda x: x["zeit"] or "")
     return {"reservierung_id": res_id, "vorgaenge": vorgaenge, "nachrichten": nachrichten}
 
