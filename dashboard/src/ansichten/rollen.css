@@ -1,0 +1,118 @@
+/* Bereich 4 „Rollen": Umschalter, Leitstand, Abteilungs-Tickets, Gast-Handy. Präfix rl- und gh-. */
+.rl { height: 100%; display: grid; grid-template-rows: auto 1fr; padding: 16px 22px 18px; gap: 14px; min-height: 0; }
+.rl-kopf { display: flex; align-items: center; gap: 16px; }
+.rl-umschalter { display: inline-flex; gap: 2px; padding: 3px; background: var(--flaeche); border-radius: 10px; }
+.rl-umschalter button { border: 0; background: none; padding: 6px 14px; border-radius: 8px; color: var(--muted); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.rl-umschalter button:hover { color: var(--fg); }
+.rl-umschalter button.an { background: var(--bg); color: var(--fg-stark); box-shadow: var(--schatten); }
+.rl-zahl { background: var(--fg-stark); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 10px; }
+.rl-unterzeile { font-size: 12px; }
+.rl-flaeche { min-height: 0; display: flex; flex-direction: column; }
+.rl-flaeche > * { flex: 1; min-height: 0; }
+.rl-flaeche > .rl-abteilung { flex: 0 1 auto; max-height: 100%; }
+.rl-leitstand { align-items: start; }
+.rl-leitstand > .rl-spalte { max-height: 100%; }
+.rl-mitte { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.rl-dunkel { color: var(--fg); }
+
+/* ---------------------------------------------------------------- Leitstand */
+.rl-leitstand { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; min-height: 0; }
+.rl-spalte { display: flex; flex-direction: column; min-height: 0; padding: 14px 14px 8px; }
+.rl-spalte > .titel { padding: 0 4px; }
+.rl-liste { flex: 1; display: flex; flex-direction: column; }
+.rl-vorgang { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 230px 110px 130px 12px; align-items: center; gap: 14px;
+  text-align: left; border: 0; background: none; padding: 12px 8px; border-top: 1px solid var(--border); border-radius: 0; }
+.rl-vorgang:first-child { border-top: 0; }
+.rl-vorgang:hover { background: var(--flaeche); border-radius: 8px; }
+.rl-vorgang:hover + .rl-vorgang { border-top-color: transparent; }
+.rl-vorgang.gewaehlt .rl-vid { color: var(--fg-stark); }
+.rl-vorgang-haupt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.rl-vorgang-chips { display: flex; gap: 6px; }
+.rl-stufe { display: flex; align-items: center; gap: 3px; }
+.rl-stufe i { width: 14px; height: 4px; border-radius: 2px; background: var(--border-stark); }
+.rl-stufe i.an { background: var(--fg-stark); }
+.rl-stufe small { margin-left: 6px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-zahlen { display: flex; flex-direction: column; gap: 1px; }
+.rl-fz { color: var(--amber-text); }
+.rl-status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-pfeil { font-size: 18px; line-height: 1; }
+
+.rl-freigabe { display: flex; flex-direction: column; gap: 5px; padding: 12px 6px 14px; border-top: 1px solid var(--border); }
+.rl-freigabe:first-child { border-top: 0; }
+.rl-betrag { font-size: 22px; color: var(--fg-stark); letter-spacing: -.01em; }
+.rl-knoepfe { margin-top: 6px; }
+.rl-knoepfe .knopf { min-width: 92px; }
+
+/* ---------------------------------------------------------------- Abteilung */
+.rl-abteilung { display: flex; flex-direction: column; min-height: 0; padding: 8px 14px 10px; }
+.rl-hinweis { margin: 8px 0; }
+.rl-tickets { flex: 1; }
+.rl-gruppe { margin: 14px 4px 4px; }
+.rl-ticket { border-top: 1px solid var(--border); padding: 10px 4px; }
+.rl-gruppe + .rl-ticket { border-top: 0; }
+.rl-ticket-zeile { display: grid; grid-template-columns: 110px minmax(0, 1fr) 120px 80px 150px 230px; align-items: center; gap: 14px; }
+.rl-aktion { color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; font-size: 10px; }
+.rl-ticket-haupt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rl-ergebnis { color: var(--fg-stark); }
+.rl-frist { color: var(--fg); }
+.rl-betragzelle { text-align: right; color: var(--fg-stark); }
+.rl-tun { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.rl-tun .knopf.an { background: var(--flaeche-2); }
+.rl-ok { animation: rl-auf .2s ease-out; }
+.rl-ticket.fertig { opacity: .5; }
+.rl-ticket.fertig:hover { opacity: .8; }
+.rl-ticket.zurueck .rl-ergebnis { text-decoration: line-through; text-decoration-color: var(--leise); }
+
+.rl-fakt { margin: 10px 0 2px 124px; padding: 10px 12px; background: var(--flaeche); border-radius: 8px; display: flex; flex-direction: column; gap: 8px; animation: rl-auf .15s ease-out; }
+.rl-fakt .feld { flex: 1; }
+.rl-fakt .rl-wert { max-width: 140px; }
+.rl-vorschlaege { flex-wrap: wrap; }
+.rl-vorschlag { cursor: pointer; border: 0; font-size: 11px; background: var(--bg); }
+.rl-vorschlag:hover { box-shadow: inset 0 0 0 1px var(--fg); }
+
+@keyframes rl-auf { from { opacity: 0; transform: translateY(-3px); } }
+
+/* ---------------------------------------------------------------- Gast-Handy */
+.gh { display: grid; grid-template-columns: 1fr 360px 1fr; gap: 40px; align-items: center; min-height: 0; }
+.gh-seite { align-self: center; max-width: 260px; display: flex; flex-direction: column; gap: 18px; }
+.gh-links { justify-self: end; text-align: right; }
+.gh-links .titel { justify-content: flex-end; }
+.gh-rechts { justify-self: start; }
+.gh-wahl { display: flex; flex-direction: column; gap: 2px; }
+.gh-wahl .feld { max-width: 260px; }
+.gh-satz { margin: 0; font-size: 12px; line-height: 1.5; }
+
+.gh-handy { width: 360px; height: min(720px, calc(100vh - var(--kopf) - 100px)); border-radius: 46px; background: var(--fg-stark); padding: 10px;
+  box-shadow: var(--schatten-hoch); justify-self: center; }
+.gh-bildschirm { height: 100%; border-radius: 37px; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; }
+.gh-statusleiste { display: flex; justify-content: space-between; align-items: center; padding: 10px 24px 4px; font-size: 12px; color: var(--fg-stark); }
+.gh-statusleiste > span:last-child { font-size: 7px; letter-spacing: 1px; }
+.gh-kerbe { width: 90px; height: 22px; border-radius: 12px; background: var(--fg-stark); }
+.gh-kopf { display: flex; align-items: center; gap: 10px; padding: 8px 16px 10px; border-bottom: 1px solid var(--border); }
+.gh-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--fg-stark); position: relative; flex: none; }
+.gh-avatar span { position: absolute; inset: 11px; border-radius: 3px; background: var(--lime); }
+.gh-kopf-text { display: flex; flex-direction: column; line-height: 1.2; }
+.gh-kopf-text b { color: var(--fg-stark); font-size: 14px; }
+.gh-kopf-text small { font-size: 11px; }
+
+.gh-stand { margin: 10px 12px 4px; padding: 10px 12px; border-radius: 14px; background: var(--flaeche); display: flex; flex-direction: column; gap: 8px; }
+.gh-stand-titel { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.gh-anfrage { display: flex; flex-direction: column; gap: 3px; }
+.gh-anfrage + .gh-anfrage { border-top: 1px solid var(--border); padding-top: 8px; }
+.gh-anfrage b { color: var(--fg-stark); }
+.gh-anfrage .chip { background: var(--bg); }
+
+.gh-chat { flex: 1; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.gh-blase { max-width: 80%; padding: 8px 11px 6px; border-radius: 16px; font-size: 13px; line-height: 1.4; animation: rl-auf .2s ease-out; }
+.gh-blase.arbio { align-self: flex-start; background: var(--flaeche-2); color: var(--fg-stark); border-bottom-left-radius: 5px; }
+.gh-blase.gast { align-self: flex-end; background: var(--fg-stark); color: #fff; border-bottom-right-radius: 5px; }
+.gh-blase.ersetzt { background: none; box-shadow: inset 0 0 0 1px var(--border-stark); color: var(--muted); }
+.gh-blase.ersetzt .gh-blase-text { text-decoration: line-through; }
+.gh-blase-fuss { font-size: 10px; opacity: .6; margin-top: 3px; text-align: right; }
+.gh-ersetzt { font-family: var(--font-sans); }
+
+.gh-eingabe { display: flex; gap: 8px; padding: 10px 12px 16px; border-top: 1px solid var(--border); }
+.gh-feld { flex: 1; min-width: 0; border: 1px solid var(--border-stark); border-radius: 20px; padding: 8px 14px; background: var(--bg); }
+.gh-feld:focus { outline: 2px solid var(--fg-stark); outline-offset: -1px; border-color: transparent; }
+.gh-senden { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fg-stark); color: #fff; font-size: 16px; font-weight: 700; flex: none; }
+.gh-senden:disabled { background: var(--border-stark); cursor: default; }
