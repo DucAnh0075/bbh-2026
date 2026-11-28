@@ -70,10 +70,61 @@ def _short(obj: Any, limit: int = 240) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
+short = _short
+
+
 def _jsonable(obj: Any) -> dict[str, Any]:
     if not isinstance(obj, dict):
         obj = {"result": obj}
     return json.loads(json.dumps(obj, ensure_ascii=False, default=str))
+
+
+def reservation_caller(reservation_id: str) -> dict[str, Any] | None:
+    """{"phone", "name", "language", "unit_id"} of a reservation's guest, for text mode only (nothing is dialled).
+
+    Uses Team B's app.arbio.store when it offers get_reservation(), else reads the data pack directly.
+    """
+    rsv: dict[str, Any] | None = None
+    try:
+        from app.arbio import store as arbio_store  # Team B
+        getter = getattr(arbio_store, "get_reservation", None)
+        if callable(getter):
+            rsv = getter(reservation_id)
+    except Exception:  # noqa: BLE001  B's module may not exist yet
+        rsv = None
+    if not isinstance(rsv, dict) or "guest" not in rsv:
+        from app.config import DATA_DIR
+        try:
+            data = json.loads((DATA_DIR / "reservations.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        rsv = next((r for r in data if r.get("resourceId") == reservation_id), None)
+    if not rsv:
+        return None
+    guest = rsv.get("guest") or {}
+    return {"phone": guest.get("phone"), "name": guest.get("fullName"),
+            "language": guest.get("preferredLanguage") or "en", "unit_id": rsv.get("unitResourceId")}
+
+
+STATUS_MARK = {"confirmed": "OK", "done": "ok", "planned": "..", "failed": "XX"}
+
+
+def format_cases(cases: list[dict[str, Any]] | None = None) -> str:
+    """Cases and their actions as plain text for the terminal."""
+    cases = store.list_cases() if cases is None else cases
+    if not cases:
+        return "(no cases)"
+    out = []
+    for c in cases:
+        out.append(f"[{c['priority'].upper()}] {c['id']} {c['type']} - {c['summary']} "
+                   f"(team {c['team']}, {c['status']}, fix {'yes' if c['fix_confirmed'] else 'no'}, "
+                   f"guest {'yes' if c['guest_confirmed'] else 'no'})")
+        for a in c.get("actions", []):
+            line = f"    {STATUS_MARK.get(a['status'], a['status'])} {a['kind']:<8} {a['target']}: {a['text']}"
+            if a.get("result"):
+                line += f"  -> {a['result']}"
+            out.append(line)
+    return "\n".join(out)
 
 
 class TextSession:
