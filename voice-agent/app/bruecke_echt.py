@@ -49,6 +49,10 @@ TITEL = {"dusche_defekt": "Dusche defekt", "kein_warmwasser": "Kein Warmwasser",
          "schaden": "Schaden", "schimmel": "Schimmel", "unsauber": "Nicht sauber", "fehlt": "Etwas fehlt",
          "rauchmelder": "Rauchmelder piept", "schloss_akku": "Batterie des Türschlosses leer",
          "zugang_fehlgeschlagen": "Zugang fehlgeschlagen", "schaedlinge": "Schädlinge", "laerm": "Lärm"}
+FALLART_TITEL = {"entschaedigung": "Entschädigung", "wunsch": "Wunsch des Gastes", "zusage": "Zusagen an den Gast",
+                 "checkzeiten": "Check-in/Check-out-Zeit", "verlaengerung": "Verlängerung", "runde": "Runde",
+                 "zahlung": "Zahlung", "information": "Information", "wissenskonflikt": "Wissenskonflikt",
+                 "hausregel": "Hausregel", "anreise_gefaehrdet": "Anreise gefährdet", "ursache": "Ursache klären"}
 UNSPEZIFISCH = {None, "", "geraet_defekt", "sonstiges", "schaden", "fehlt"}  # dann Titel aus dem Gespräch
 _GEHEIM = re.compile(r"\{geheim:[^}]*\}")
 
@@ -220,7 +224,8 @@ def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = 
     fb = p.finanzbuch
     return {
         "id": v.id,
-        "titel": (TITEL.get(v.symptom or "") if v.symptom not in UNSPEZIFISCH else None) or titel
+        "titel": (TITEL.get(v.symptom or "") if v.symptom not in UNSPEZIFISCH else None)
+                 or (FALLART_TITEL.get(v.fallart) if not v.symptom else None) or titel
                  or TITEL.get(v.symptom or "", (v.symptom or v.fallart).replace("_", " ").capitalize()),
         "beschreibung": titel,
         "fallart": v.fallart, "objekt": getattr(v, "objekt", "wohnung"), "status": v.status,
