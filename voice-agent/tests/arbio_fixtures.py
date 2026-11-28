@@ -24,9 +24,15 @@ def run(coro):
 
 
 @pytest.fixture(autouse=True)
-def fresh_state():
+def fresh_state(tmp_path):
     state.reset()
+    from app.cases import store as cases
+    if hasattr(cases, "set_runtime_dir"):  # keep cases out of the real runtime/ folder
+        old = cases.runtime_dir()
+        cases.set_runtime_dir(tmp_path)
     yield
+    if hasattr(cases, "set_runtime_dir"):
+        cases.set_runtime_dir(old)
     state.reset()
     clock.set_now(None)
 
@@ -44,15 +50,23 @@ class NotifySpy:
         self.sms: list[dict[str, Any]] = []
         self.calls: list[dict[str, Any]] = []
 
-    async def send_sms(self, to, text, to_role="guest"):
-        self.sms.append({"to": to, "text": text, "to_role": to_role})
+    async def send_sms(self, to, text, to_role="guest", case_id=None, person_name=None):
+        self.sms.append({"to": to, "text": text, "to_role": to_role, "case_id": case_id, "person_name": person_name})
+        if case_id:  # like app.cases.notify: the action is logged on the case it belongs to
+            from app.cases import store as cases
+            cases.add_action(case_id, "sms", person_name or to_role, text, "done", "sent (spy)")
         return {"ok": True, "mode": "simulated", "channel": "sms", "to_role": to_role, "to": to, "sid": None,
                 "reply": None, "error": None}
 
-    async def place_call(self, to_role, purpose, script, person_name=None):
-        self.calls.append({"to_role": to_role, "purpose": purpose, "script": script, "person_name": person_name})
+    async def place_call(self, to_role, purpose, script, person_name=None, case_id=None, language="en"):
+        self.calls.append({"to_role": to_role, "purpose": purpose, "script": script, "person_name": person_name,
+                           "case_id": case_id, "language": language})
+        reply = f"{person_name or to_role}: OK"
+        if case_id:
+            from app.cases import store as cases
+            cases.add_action(case_id, "call", person_name or to_role, f"{purpose}: {script}", "confirmed", reply)
         return {"ok": True, "mode": "simulated", "channel": "call", "to_role": to_role, "to": None, "sid": None,
-                "reply": f"{person_name or to_role}: OK", "error": None}
+                "reply": reply, "error": None}
 
 
 @pytest.fixture

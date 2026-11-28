@@ -291,8 +291,13 @@ def _case(ctx: CallContext, type_: str, priority: str, summary: str, team: str =
     for cid in ctx.case_ids:
         c = cases.get_case(cid)
         if c and c["status"] != "closed":
+            if _RANK.get(priority, 9) < _RANK.get(c["priority"], 9) and hasattr(cases, "update_case"):
+                c = cases.update_case(cid, priority=priority)  # an urgent step raises the case priority
             return c
     return cases.create_case(ctx, type_, priority, summary, team)
+
+
+_RANK = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
 
 
 def _act(ctx: CallContext, kind: str, target: str, text: str, status: str = "done", result: str | None = None,
@@ -658,16 +663,14 @@ async def _move_cleaning(ctx: CallContext, new_time: str, reason: str, day: str 
               f"verschieben. Grund: {reason}. Können Sie das bestätigen?" if lang == "de" else
               f"Hi, this is Arbio. Please move the cleaning of {flat} on {day} from {clean['start']} to {new_time}. "
               f"Reason: {reason}. Can you confirm?")
+    case = _case(ctx, "late_checkout", "medium", f"Move cleaning {flat} {day} {clean['start']} -> {new_time}. {reason}")
     res = await notify.place_call(to_role="cleaning", purpose=f"Move cleaning {flat} to {new_time}", script=script,
-                                  person_name=who.get("cleaner") or who.get("name"))
+                                  person_name=who.get("cleaner") or who.get("name"), case_id=case["id"],
+                                  language=lang)
     ok = bool(res.get("ok"))
     if ok:
         STATE.move_job(clean["job_id"], source=f"move_cleaning {ctx.call_id}", scheduledTime=new_time,
                        notes=f"Moved from {clean['start']} ({reason})")
-    case = _act(ctx, "call", f"cleaning: {who.get('name')} / {who.get('cleaner')}",
-                f"Move cleaning {flat} {day} {clean['start']} -> {new_time}. {reason}",
-                "confirmed" if ok and res.get("reply") else ("done" if ok else "failed"), res.get("reply"),
-                type_="late_checkout")
     return {"ok": ok, "cleaning": {"date": day, "from": clean["start"], "start": new_time,
                                    "ready_by": store.hhmm(ready)},
             "partner": who.get("name"), "cleaner": who.get("cleaner"), "partner_reply": res.get("reply"),
@@ -833,13 +836,13 @@ async def notify_person(args: dict, ctx: CallContext) -> dict:
     flat = store.unit_name(ctx.unit_id)
     text = f"Arbio – {flat}: {message}"
     channel = args.get("channel") or ("call" if role in ("field_ops", "cleaning") else "sms")
+    case = _case(ctx, "guest_request", "medium", message)
     if channel == "call":
-        res = await notify.place_call(to_role=role, purpose=store._clip(message, 80), script=text, person_name=name)
+        res = await notify.place_call(to_role=role, purpose=store._clip(message, 80), script=text, person_name=name,
+                                      case_id=case["id"], language=_lang_for(who.get("languages")))
     else:
-        res = await notify.send_sms(to=None, text=text, to_role=role)
+        res = await notify.send_sms(to=None, text=text, to_role=role, case_id=case["id"], person_name=name)
     ok = bool(res.get("ok"))
-    case = _act(ctx, channel, f"{role}: {name}", message, "confirmed" if ok and res.get("reply") else
-                ("done" if ok else "failed"), res.get("reply"))
     out = {"ok": ok, "contacted": name, "role": role, "channel": channel, "reply": res.get("reply"),
            "availability": who.get("availability"), "case_id": case["id"]}
     if routed:
@@ -856,10 +859,10 @@ async def inform_next_guest(args: dict, ctx: CallContext) -> dict:
     nxt = store.next_arrival(r["unitResourceId"], r["departureDate"])
     if not nxt or nxt["resourceId"] == r["resourceId"]:
         return {"sent": False, "reason": "no next guest found for this flat"}
-    res = await notify.send_sms(to=None, text=args.get("message") or "", to_role="next_guest")
+    case = _case(ctx, "guest_request", "medium", "Inform the next guest")
+    res = await notify.send_sms(to=None, text=args.get("message") or "", to_role="next_guest", case_id=case["id"],
+                                person_name=f"next guest {nxt['guest']['fullName']} ({nxt['resourceId']})")
     ok = bool(res.get("ok"))
-    case = _act(ctx, "sms", f"next guest {nxt['guest']['fullName']} ({nxt['resourceId']})", args.get("message") or "",
-                "done" if ok else "failed", res.get("reply"))
     return {"sent": ok, "to": "next guest of this flat", "arrival": nxt["arrivalDate"],
             "their_language": nxt["guest"].get("preferredLanguage"), "case_id": case["id"]}
 
@@ -890,13 +893,12 @@ async def escalate_to_human(args: dict, ctx: CallContext) -> dict:
     who = (store.responsible(uid, "property_management") if danger and uid else
            store.responsible(uid, "human") if uid else None) or {"name": "Guest Communication"}
     role = "property_management" if danger else "human"
+    case = _act(ctx, "handover", f"{role}: {who.get('name')}", f"{reason}. {summary}", "done",
+                type_="escalation", priority="urgent" if danger else "high")
     res = await notify.place_call(to_role=role, purpose=("EMERGENCY: " if danger else "Handover: ") + reason,
                                   script=f"{summary} Guest: {ctx.guest_name or 'unknown'}, "
                                          f"flat: {store.unit_name(uid) or 'unknown'}.",
-                                  person_name=who.get("name"))
-    case = _act(ctx, "handover", f"{role}: {who.get('name')}", f"{reason}. {summary}",
-                "confirmed" if res.get("reply") else "done", res.get("reply"), type_="escalation",
-                priority="urgent" if danger else "high")
+                                  person_name=who.get("name"), case_id=case["id"], language=ctx.language)
     transferred = False
     if args.get("transfer_call") and ctx.on_transfer:
         try:

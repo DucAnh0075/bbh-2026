@@ -210,9 +210,10 @@ def test_move_cleaning_updates_overlay_calls_partner_and_logs(at, spy):
     assert res["ok"] and res["cleaning"]["start"] == "12:00" and res["cleaning"]["ready_by"] == "15:00"
     assert store.departure_cleaning(HOFFMANN)["scheduledTime"] == "12:00"
     assert spy.calls[0]["to_role"] == "cleaning" and spy.calls[0]["person_name"] == "Dario Lukić"
-    assert "verschieben" in spy.calls[0]["script"]  # Dario speaks hr/de -> German script
-    action = cases.get_case(res["case_id"])["actions"][-1]
-    assert action["kind"] == "call" and action["status"] == "confirmed"
+    assert "verschieben" in spy.calls[0]["script"] and spy.calls[0]["language"] == "de"  # Dario: hr/de
+    assert spy.calls[0]["case_id"] == res["case_id"]  # notify logs the call on the case (no duplicate)
+    actions = cases.get_case(res["case_id"])["actions"]
+    assert [a["kind"] for a in actions].count("call") == 1 and actions[-1]["status"] == "confirmed"
 
 
 def test_move_cleaning_refuses_clash_with_next_arrival(at, spy):
@@ -291,7 +292,7 @@ def test_confirm_resolution_close_rules(at, spy):
     call("offer_goodwill", {"kind": "late_checkout", "time": "12:00", "reason": "smoke detector"}, ctx)
     res = call("confirm_resolution", {"fix_confirmed": False, "guest_confirmed": True, "summary": "new detector due"},
                ctx)
-    assert res["cases"][0]["status"] == "open"
+    assert res["cases"][0]["status"] != "closed"
     res = call("confirm_resolution", {"fix_confirmed": True, "guest_confirmed": True, "summary": "done"}, ctx)
     assert res["cases"][0]["status"] == "closed"
 

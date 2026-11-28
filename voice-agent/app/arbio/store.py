@@ -298,6 +298,11 @@ def reservation(rid: str | None) -> dict | None:
     return {**r, **ch} if ch else r
 
 
+def get_reservation(rid: str) -> dict | None:
+    """Alias used by Team C's text mode (scripts/text_chat.py --reservation)."""
+    return reservation(rid)
+
+
 def all_reservations() -> list[dict]:
     return [reservation(rid) for rid in data().reservations]
 
