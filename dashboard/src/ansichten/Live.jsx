@@ -1,11 +1,11 @@
-// Live-Ansicht (Hauptbildschirm der Demo): links durchgehender Voice-+Chat-Verlauf mit Clara,
-// Mitte Vorgang + erkannte Fakten + Weg & Kosten + Ticket-Baum, rechts übersichtliche Freigaben + Protokoll/Fakten-Tabs.
+// Live-Ansicht: Progressive-Disclosure-Leitstand — im aktiven Fall klappen ausschließlich
+// die Widgets auf, die durch das aktuelle Gespräch / Ereignis tatsächlich ausgelöst werden.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
 import { basis, chatBeenden, chatSenden, telefonGaeste } from "../daten/api.js";
 import { useWebPhone } from "../daten/webphone.js";
 import { useT } from "../i18n.js";
-import { alleTickets, ENDGUELTIG, freigabenAus, nachAbteilung, stabilSortieren, zeileLesen, zeilenTon } from "../daten/normalisieren.js";
+import { alleTickets, buchungenPaaren, ENDGUELTIG, freigabenAus, nachAbteilung, stabilSortieren, zeileLesen, zeilenTon } from "../daten/normalisieren.js";
 import { datum, euro, lesbar, uhrzeit, zeitpunkt } from "../format.js";
 import { ArbioSymbol } from "../komponenten/ArbioLogo.jsx";
 
@@ -22,47 +22,113 @@ function abteilungZuRolle(abt) {
 }
 
 export default function Live({ gehe, waehlePerspektive }) {
-  const { s } = useArbio();
-  const v = s.auswahl != null ? s.vorgaenge[s.auswahl] : null;
-  const oeffneAbt = (abt) => (waehlePerspektive ? waehlePerspektive(abt) : gehe?.(`rollen/${abt}`));
-  return (
-    <div className="live">
-      <Gespraech v={v} />
-      <section className="live-mitte">
-        <VorgangReiter />
-        {v ? <Vorgang v={v} oeffneAbt={oeffneAbt} /> : <VorgangLeer />}
-      </section>
-      <aside className="live-rechts">
-        <Freigaben />
-        {v && <RechtsInspektor v={v} />}
-      </aside>
-    </div>
-  );
-}
-
-function VorgangLeer() {
   const { s, a } = useArbio();
   const t = useT();
-  if (s.auswahl != null && s.laedt[s.auswahl]) return <div className="leer gross"><span className="lade" /> {t("vorgang.laedt")}</div>;
+  const en = t.sprache === "en";
+  const [inspektorOffen, setInspektorOffen] = useState(false);
+  const [warteAufChat, setWarteAufChat] = useState(false);
+
+  const vRoh = s.auswahl != null ? s.vorgaenge[s.auswahl] : null;
+  const v = warteAufChat ? null : vRoh;
+  const oeffneAbt = (abt) => (waehlePerspektive ? waehlePerspektive(abt) : gehe?.(`rollen/${abt}`));
+
+  // Freigaben strikt für den aktuellen Fall (andere Fälle nur als dezenter Hinweis-Pill, nie als Spam-Liste).
+  const alleFreigaben = useMemo(
+    () => Object.values(s.vorgaenge).flatMap(freigabenAus),
+    [s.vorgaenge],
+  );
+  const aktuelleFreigaben = useMemo(
+    () => (v ? alleFreigaben.filter((f) => f.vorgang_id === v.id) : []),
+    [alleFreigaben, v],
+  );
+  const zeigeRechts = Boolean(aktuelleFreigaben.length > 0 || (inspektorOffen && v));
+
+  // Sobald ein neues Signal / Szenario-Schritt einen Vorgang berührt, leeren Wartezustand wieder verlassen.
+  const letzteAuswahl = useRef(s.auswahl);
+  const letzteVersion = useRef(s.version);
+  useEffect(() => {
+    if (warteAufChat && (s.auswahl !== letzteAuswahl.current || s.szenario?.schritt > 0)) {
+      if (s.auswahl != null) setWarteAufChat(false);
+    }
+    letzteAuswahl.current = s.auswahl;
+    letzteVersion.current = s.version;
+  }, [s.auswahl, s.version, s.szenario?.schritt, warteAufChat]);
+
+  const starteHausDemo = async () => {
+    setWarteAufChat(false);
+    await a.szenarioLaden("ein_haus_drei_wohnungen");
+    await a.schritt("ein_haus_drei_wohnungen", false);
+  };
+
   return (
-    <div className="leer gross">
-      <div className="leer-symbol" aria-hidden style={{ display: "flex", justifyContent: "center" }}>
-        <ArbioSymbol height={34} color="var(--border-stark)" />
-      </div>
-      {t("vorgang.leer")}
-      {s.szenario && s.szenario.schritt < s.szenario.gesamt && (
-        <div style={{ marginTop: 18 }}>
-          <button className="knopf dunkel" onClick={() => a.schritt()}>
-            {t("demo.szenario")} · {t("demo.weiter")}
-          </button>
-          {s.szenario.naechster && <div className="leise klein" style={{ marginTop: 8 }}>{ohneCodes(t.sprache === "en" && s.szenario.naechster_en ? s.szenario.naechster_en : s.szenario.naechster)}</div>}
+    <div className={`live ${zeigeRechts ? "mit-rechts" : "ohne-rechts"}`}>
+      <Gespraech
+        v={v}
+        warteAufChat={warteAufChat}
+        onNeuerChat={() => setWarteAufChat(true)}
+        onChatAktiv={() => setWarteAufChat(false)}
+      />
+
+      <section className="live-mitte">
+        <KopfLeiste
+          v={v}
+          warteAufChat={warteAufChat}
+          onWaehlen={(id) => { setWarteAufChat(false); a.waehlen(id); }}
+          inspektorOffen={inspektorOffen}
+          onToggleInspektor={() => setInspektorOffen((x) => !x)}
+          andereFreigaben={alleFreigaben.length - aktuelleFreigaben.length}
+          onOeffneErsteFreigabe={() => {
+            const f = alleFreigaben.find((x) => x.vorgang_id !== v?.id);
+            if (f) { setWarteAufChat(false); a.waehlen(f.vorgang_id); }
+          }}
+          onStarteHausDemo={starteHausDemo}
+          en={en}
+        />
+
+        {s.szenario?.name && (
+          <DemoPlaybar
+            info={s.szenario}
+            onWeiter={async () => { setWarteAufChat(false); await a.schritt(); }}
+            onNeustart={async () => { setWarteAufChat(false); await a.szenarioLaden(s.szenario.name); await a.schritt(s.szenario.name, false); }}
+            en={en}
+          />
+        )}
+
+        <div className="buehne scroll">
+          {v ? (
+            <VorgangBuehne
+              v={v}
+              oeffneAbt={oeffneAbt}
+              gehe={gehe}
+              onSpringeZu={(vid) => { setWarteAufChat(false); a.waehlen(vid); }}
+              szenario={s.szenario}
+              en={en}
+            />
+          ) : (
+            <BuehneLeer
+              warteAufChat={warteAufChat}
+              onStarteHausDemo={starteHausDemo}
+              szenario={s.szenario}
+              onWeiter={() => { setWarteAufChat(false); a.schritt(); }}
+              en={en}
+            />
+          )}
         </div>
+      </section>
+
+      {zeigeRechts && (
+        <aside className="live-rechts">
+          {aktuelleFreigaben.length > 0 && <Freigaben liste={aktuelleFreigaben} />}
+          {inspektorOffen && v && (
+            <RechtsInspektor v={v} schliessen={() => setInspektorOffen(false)} />
+          )}
+        </aside>
       )}
     </div>
   );
 }
 
-// ------------------------------------------------------------------------------------------------ Reiter
+// ------------------------------------------------------------------------------------------------ Kopf-Leiste (ruhig, kein Spam)
 
 function vorgangGewicht(x, aenderungen) {
   let g = 0;
@@ -70,104 +136,294 @@ function vorgangGewicht(x, aenderungen) {
   if (x.status === "erledigt") g -= 100;
   const fg = Array.isArray(x.freigaben_offen) ? x.freigaben_offen.length : Number(x.freigaben_offen || 0);
   if (fg > 0) g += 80;
+  if (x.fallart === "gebaeude") g += 50;
   if (x.dringlichkeit?.reparatur === "dringend") g += 40;
   else if (x.dringlichkeit?.reparatur === "hoch") g += 20;
   if (["defekt", "gebaeude", "befall", "doppelbuchung"].includes(x.fallart)) g += 15;
-  if (x.fallart === "hinweis") g -= 30;
+  if (x.fallart === "hinweis" || x.fallart === "wissenskonflikt") g -= 40;
   return g;
 }
 
-function VorgangReiter() {
+function KopfLeiste({
+  v, warteAufChat, onWaehlen, inspektorOffen, onToggleInspektor,
+  andereFreigaben, onOeffneErsteFreigabe, onStarteHausDemo, en,
+}) {
   const { s, a } = useArbio();
-  const t = useT();
-  const en = t.sprache === "en";
+  const [laedtDemo, setLaedtDemo] = useState(false);
 
-  const { freigabenListe, kernListe, hinweisListe, schnellReiter } = useMemo(() => {
-    const fgZahl = (x) => (Array.isArray(x.freigaben_offen) ? x.freigaben_offen.length : Number(x.freigaben_offen || 0));
-    const sortiert = [...s.liste].sort((x, y) => vorgangGewicht(y, s.aenderungen) - vorgangGewicht(x, s.aenderungen) || x.id - y.id);
-    const fg = sortiert.filter((x) => fgZahl(x) > 0);
-    const kern = sortiert.filter((x) => fgZahl(x) === 0 && x.fallart !== "hinweis");
-    const hinw = sortiert.filter((x) => fgZahl(x) === 0 && x.fallart === "hinweis");
-    // Maximal 4 ruhige Schnell-Tabs: immer der gewählte Vorgang + geänderte/wichtigste Fälle.
+  const { sichtbarListe, schnellReiter } = useMemo(() => {
+    const kern = s.liste.filter((x) => x.fallart !== "hinweis" && x.fallart !== "wissenskonflikt");
+    const sortiert = [...kern].sort((x, y) => vorgangGewicht(y, s.aenderungen) - vorgangGewicht(x, s.aenderungen) || y.id - x.id);
     const top = [];
     const rein = (x) => { if (x && !top.some((y) => y.id === x.id)) top.push(x); };
-    rein(s.liste.find((x) => x.id === s.auswahl));
+    if (!warteAufChat) rein(s.liste.find((x) => x.id === s.auswahl));
     for (const x of sortiert) {
       if (top.length >= 4) break;
-      if (x.fallart !== "hinweis") rein(x);
+      rein(x);
     }
-    return { freigabenListe: fg, kernListe: kern, hinweisListe: hinw, schnellReiter: top };
-  }, [s.liste, s.auswahl, s.aenderungen]);
+    return { sichtbarListe: sortiert, schnellReiter: top };
+  }, [s.liste, s.auswahl, s.aenderungen, warteAufChat]);
 
-  if (!s.liste.length) return null;
   const optText = (x) => `V${x.id} · ${ohneCodes(x.titel)}${x.wohnung?.name ? ` (${ohneCodes(x.wohnung.name)})` : ""}`;
+
+  const demoStart = async () => {
+    setLaedtDemo(true);
+    try { await onStarteHausDemo(); } finally { setLaedtDemo(false); }
+  };
 
   return (
     <div className="reiter" role="tablist">
-      {s.liste.length > 4 && (
+      {sichtbarListe.length > 4 && (
         <select
           className="feld reiter-wahl"
-          value={s.auswahl ?? ""}
-          onChange={(e) => a.waehlen(Number(e.target.value))}
+          value={warteAufChat ? "" : (s.auswahl ?? "")}
+          onChange={(e) => e.target.value && onWaehlen(Number(e.target.value))}
           aria-label={en ? "Jump to case" : "Vorgang auswählen"}
         >
-          {freigabenListe.length > 0 && (
-            <optgroup label={en ? `Approvals pending (${freigabenListe.length})` : `Offene Freigaben (${freigabenListe.length})`}>
-              {freigabenListe.map((x) => <option key={x.id} value={x.id}>{optText(x)}</option>)}
-            </optgroup>
-          )}
-          {kernListe.length > 0 && (
-            <optgroup label={en ? `Active cases (${kernListe.length})` : `Aktive Fälle (${kernListe.length})`}>
-              {kernListe.map((x) => <option key={x.id} value={x.id}>{optText(x)}</option>)}
-            </optgroup>
-          )}
-          {hinweisListe.length > 0 && (
-            <optgroup label={en ? `Watcher notices (${hinweisListe.length})` : `Wächter-Hinweise (${hinweisListe.length})`}>
-              {hinweisListe.map((x) => <option key={x.id} value={x.id}>{optText(x)}</option>)}
-            </optgroup>
-          )}
+          {warteAufChat && <option value="">{en ? "Waiting for chat …" : "Neuer Chat …"}</option>}
+          {sichtbarListe.map((x) => <option key={x.id} value={x.id}>{optText(x)}</option>)}
         </select>
       )}
       {schnellReiter.map((x) => {
+        const aktiv = !warteAufChat && s.auswahl === x.id;
         const geaendert = s.aenderungen[x.id] && Object.keys(s.aenderungen[x.id]).length > 0;
         const freigaben = Array.isArray(x.freigaben_offen) ? x.freigaben_offen.length : Number(x.freigaben_offen || 0);
-        const wohn = x.wohnung?.name ? ` · ${ohneCodes(x.wohnung.name)}` : "";
         return (
-          <button key={x.id} role="tab" aria-selected={s.auswahl === x.id}
-            title={`V${x.id} ${ohneCodes(x.titel)}${wohn}${x.gast?.name ? ` · ${ohneCodes(x.gast.name)}` : ""}`}
-            className={`reiter-knopf ${s.auswahl === x.id ? "an" : ""} ${geaendert ? "regt" : ""} ${x.status === "erledigt" ? "fertig" : ""}`}
-            onClick={() => a.waehlen(x.id)}>
+          <button
+            key={x.id}
+            role="tab"
+            aria-selected={aktiv}
+            title={`V${x.id} ${ohneCodes(x.titel)}${x.wohnung?.name ? ` · ${ohneCodes(x.wohnung.name)}` : ""}`}
+            className={`reiter-knopf ${aktiv ? "an" : ""} ${geaendert ? "regt" : ""} ${x.status === "erledigt" ? "fertig" : ""}`}
+            onClick={() => onWaehlen(x.id)}
+          >
             <span className="mono leise">V{x.id}</span>
             <span className="abschneiden">{ohneCodes(x.titel)}</span>
-            {x.dringlichkeit?.reparatur === "dringend" && <i className="punkt rot" title={t.w("dringlichkeit", "dringend")} />}
-            {freigaben > 0 && <span className="reiter-zahl" title={t("freigaben")}>{freigaben}</span>}
+            {x.dringlichkeit?.reparatur === "dringend" && <i className="punkt rot" />}
+            {freigaben > 0 && <span className="reiter-zahl">{freigaben}</span>}
           </button>
         );
       })}
-      <button className={`reiter-folgen ${s.folgen ? "an" : ""}`} onClick={() => a.folgen(!s.folgen)}
-        title={en ? "Follow the case that changes" : "Dem Vorgang folgen, der sich ändert"}>
-        {en ? "follow" : "folgen"}
-      </button>
+
+      <div className="reiter-rechts">
+        {!s.szenario?.name && s.modus === "echt" && (
+          <button className="knopf klein demo-trigger" disabled={laedtDemo} onClick={demoStart}>
+            <i className="punkt lime" />
+            {laedtDemo ? <span className="lade" /> : (en ? "Demo: One House, 3 Flats" : "Demo: Ein Haus, 3 Wohnungen")}
+          </button>
+        )}
+        {andereFreigaben > 0 && (
+          <button className="reiter-pill-fg" onClick={onOeffneErsteFreigabe} title={en ? "Open pending approval" : "Offene Freigabe in anderem Fall öffnen"}>
+            <i className="punkt rot" />
+            <span className="mono">{andereFreigaben}</span>
+          </button>
+        )}
+        {v && (
+          <button
+            className={`knopf klein ${inspektorOffen ? "dunkel" : ""}`}
+            onClick={onToggleInspektor}
+            title={en ? "Toggle audit log & facts" : "Protokoll & Fakten ein-/ausblenden"}
+          >
+            {en ? "Log" : "Protokoll"}
+          </button>
+        )}
+        <button
+          className={`reiter-folgen ${s.folgen ? "an" : ""}`}
+          onClick={() => a.folgen(!s.folgen)}
+          title={en ? "Follow the case that changes" : "Dem Vorgang folgen, der sich ändert"}
+        >
+          {en ? "follow" : "folgen"}
+        </button>
+      </div>
     </div>
   );
 }
 
-// ------------------------------------------------------------------------------------------------ Vorgang
+// ------------------------------------------------------------------------------------------------ Demo-Playbar (kompakt)
 
-function Vorgang({ v, oeffneAbt }) {
+function DemoPlaybar({ info, onWeiter, onNeustart, en }) {
+  const [laeuft, setLaeuft] = useState(false);
+  const gesamt = Number(info.gesamt) || 0;
+  const schritt = Number(info.schritt) || 0;
+  const fertig = gesamt > 0 && schritt >= gesamt;
+  const titel = info.name === "ein_haus_drei_wohnungen"
+    ? (en ? "One House, Three Flats" : "Ein Haus, drei Wohnungen")
+    : info.name === "dusche"
+      ? (en ? "Shower in Three Acts" : "Dusche in drei Akten")
+      : String(info.name || "").replace(/_/g, " ");
+
+  const weiter = async () => {
+    setLaeuft(true);
+    try { await onWeiter(); } finally { setLaeuft(false); }
+  };
+  const neu = async () => {
+    setLaeuft(true);
+    try { await onNeustart(); } finally { setLaeuft(false); }
+  };
+
   return (
-    <div className="vorgang">
-      <VorgangKopf v={v} oeffneAbt={oeffneAbt} />
-      <ErkannteFakten v={v} />
-      <WegKosten v={v} />
-      <Baum v={v} oeffneAbt={oeffneAbt} />
+    <div className="playbar">
+      <div className="playbar-oben">
+        <div className="playbar-meta">
+          <span className="playbar-badge mono">{titel}</span>
+          <span className="mono leise">{schritt}/{gesamt}</span>
+          {info.aktuell && <span className="playbar-aktuell abschneiden">{ohneCodes(info.aktuell)}</span>}
+        </div>
+        <div className="playbar-aktionen">
+          {schritt > 0 && (
+            <button className="knopf klein" disabled={laeuft} onClick={neu}>
+              {en ? "Restart" : "Von vorn"}
+            </button>
+          )}
+          <button className="knopf klein dunkel playbar-btn" disabled={laeuft || fertig} onClick={weiter}>
+            {laeuft ? <span className="lade hell" /> : fertig ? (en ? "Completed" : "Fertig") : (en ? "Next step →" : "Nächster Schritt →")}
+          </button>
+        </div>
+      </div>
+      <div className="playbar-schritte" aria-hidden>
+        {Array.from({ length: gesamt }, (_, i) => (
+          <i key={i} className={i < schritt ? "voll" : i === schritt ? "jetzt" : ""} />
+        ))}
+      </div>
+      {!fertig && info.naechster && (
+        <div className="playbar-vorschau klein leise abschneiden">
+          {en ? "Next: " : "Als Nächstes: "}{ohneCodes(info.naechster)}
+        </div>
+      )}
     </div>
   );
 }
+
+// ------------------------------------------------------------------------------------------------ Leere Bühne (clean, kein Spam)
+
+function BuehneLeer({ warteAufChat, onStarteHausDemo, szenario, onWeiter, en }) {
+  const [laeuft, setLaeuft] = useState(false);
+  const start = async () => {
+    setLaeuft(true);
+    try { await onStarteHausDemo(); } finally { setLaeuft(false); }
+  };
+  return (
+    <div className="buehne-leer">
+      <div className="buehne-leer-karte">
+        <ArbioSymbol height={30} color="var(--fg-stark)" />
+        <h2>{warteAufChat ? (en ? "Clean workspace ready" : "Bereit für den nächsten Fall") : (en ? "Live operations stage" : "Live-Leitstand")}</h2>
+        <p className="leise">
+          {en
+            ? "Write a message or call Clara on the left. Only the widgets actually triggered by the conversation expand here."
+            : "Schreib links als Gast oder ruf Clara an. Hier klappen ausschließlich die Widgets auf, die dieser Fall gerade auslöst."}
+        </p>
+        <div className="buehne-leer-aktionen">
+          {szenario?.name && szenario.schritt < szenario.gesamt ? (
+            <button className="knopf dunkel" disabled={laeuft} onClick={onWeiter}>
+              {en ? "Continue scenario →" : "Nächster Szenario-Schritt →"}
+            </button>
+          ) : (
+            <button className="knopf dunkel" disabled={laeuft} onClick={start}>
+              {laeuft ? <span className="lade hell" /> : (en ? "Play Demo: One House, Three Flats →" : "Demo starten: Ein Haus, drei Wohnungen →")}
+            </button>
+          )}
+        </div>
+        <div className="buehne-leer-punkte mono klein leise">
+          <span>Cluster-Erkennung</span>
+          <span>·</span>
+          <span>Lager-Treffer 0 €</span>
+          <span>·</span>
+          <span>Rückbau &amp; Gegenbuchung</span>
+          <span>·</span>
+          <span>Proaktiv</span>
+          <span>·</span>
+          <span>Stadt-Auslastung &amp; Umzug</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ Aktive Fall-Bühne (NUR getriggerte Widgets!)
+
+function VorgangBuehne({ v, oeffneAbt, gehe, onSpringeZu, szenario, en }) {
+  const { s } = useArbio();
+  const ticketsFlach = useMemo(() => alleTickets(v.tickets || []).map((x) => x.ticket), [v.tickets]);
+
+  // Prüfen, welche Widgets durch DIESEN Fall tatsächlich getriggert wurden:
+  const hatHausCluster = Boolean(v.haus_lage);
+  const hatLagerTreffer = Boolean(v.lager_widget);
+  const hatProaktiv = Boolean(v.proaktiv_nachrichten?.length);
+  const hatAuslastung = Boolean(v.auslastung?.length || v.umzug_stand);
+
+  const terminTicket = ticketsFlach.find((t) => t.aktion === "termin");
+  const auftragTicket = ticketsFlach.find((t) => t.aktion === "auftrag" && t.abteilung === "handwerker");
+  const buchungen = v.finanzen?.buchungen || [];
+  const hatRueckbau = ticketsFlach.some((t) => t.status === "zurueckgezogen") || buchungen.some((b) => b.bezug);
+  const hatTerminFinanz = Boolean(buchungen.length > 0 || terminTicket || (auftragTicket && hatRueckbau));
+
+  const istBuecherCheck = szenario?.name === "ein_haus_drei_wohnungen" && szenario?.schritt === 7;
+
+  // Weg & Kosten nur zeigen, wenn eine echte Pfad-Entscheidung ansteht (nicht bei 0-€-Lagerentnahme oder erledigtem Rückbau).
+  const zeigeWeg = Boolean(
+    v.weg?.kostenkarte?.length > 1
+    && !hatLagerTreffer
+    && !(v.status === "erledigt" && hatRueckbau)
+    && !hatAuslastung,
+  );
+
+  // Andere Vorgänge aus der Demo für den Bücher-Check-Schritt 7 zusammenfassen
+  const buecherKontext = useMemo(() => {
+    if (!istBuecherCheck) return null;
+    const alle = Object.values(s.vorgaenge || {});
+    const tv = alle.find((x) => x.lager_widget);
+    const fenster = alle.find((x) => (x.finanzen?.buchungen || []).some((b) => b.bezug));
+    return { tv, fenster };
+  }, [istBuecherCheck, s.vorgaenge]);
+
+  return (
+    <div className="vorgang-buehne">
+      <VorgangKopf v={v} oeffneAbt={oeffneAbt} />
+
+      <div className="widget-stapel">
+        {istBuecherCheck && buecherKontext && (
+          <BuecherCheckWidget kontext={buecherKontext} gehe={gehe} onSpringeZu={onSpringeZu} en={en} />
+        )}
+
+        {hatHausCluster && (
+          <HausClusterWidget lage={v.haus_lage} aktiverVid={v.id} onSpringeZu={onSpringeZu} en={en} />
+        )}
+
+        {hatLagerTreffer && (
+          <LagerTrefferWidget lager={v.lager_widget} oeffneAbt={oeffneAbt} en={en} />
+        )}
+
+        {hatTerminFinanz && (
+          <TerminFinanzWidget
+            v={v}
+            auftrag={auftragTicket}
+            termin={terminTicket}
+            buchungen={buchungen}
+            hatRueckbau={hatRueckbau}
+            en={en}
+          />
+        )}
+
+        {hatProaktiv && (
+          <ProaktivWidget nachrichten={v.proaktiv_nachrichten} en={en} />
+        )}
+
+        {hatAuslastung && (
+          <AuslastungWidget auslastung={v.auslastung || []} stand={v.umzug_stand} en={en} />
+        )}
+
+        {zeigeWeg && <WegKosten v={v} />}
+
+        <AktiveTickets v={v} oeffneAbt={oeffneAbt} hatSpezialWidget={hatHausCluster || hatLagerTreffer || hatTerminFinanz || hatAuslastung} en={en} />
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ Fall-Kopf (kompakt)
 
 function kurzGrund(text) {
   if (!text) return "";
-  // Lange interne "(geprüft: ...)"-Listen aus der Kopfzeile raushalten (bleiben im Tooltip).
   return ohneCodes(text).replace(/\s*\(geprüft:[^)]*\)\.?/gi, "").replace(/^dringend,\s*weil:\s*/i, "").trim();
 }
 
@@ -175,6 +431,8 @@ function VorgangKopf({ v, oeffneAbt }) {
   const t = useT();
   const d = v.dringlichkeit || {};
   const grundKurz = kurzGrund(d.grund);
+  const zeigeDring = d.gast === "hoch" || d.reparatur === "dringend" || d.reparatur === "hoch";
+
   return (
     <header className="vk">
       <div className="vk-oben">
@@ -194,53 +452,18 @@ function VorgangKopf({ v, oeffneAbt }) {
         </div>
         <Stufe stufe={v.stufe} status={v.status} />
       </div>
-      <div className="vk-dring">
-        {d.gast && <span className={`chip ${d.gast === "hoch" ? "hoch" : ""}`}>{t("dringlichkeit.gast")}: {t.w("dringlichkeit", d.gast)}</span>}
-        {d.reparatur && <span className={`chip ${d.reparatur === "dringend" ? "dringend" : d.reparatur === "hoch" ? "hoch" : ""}`}>{t("dringlichkeit.reparatur")}: {t.w("dringlichkeit", d.reparatur)}</span>}
-        {grundKurz && <span className="vk-grund abschneiden" title={ohneCodes(d.grund)}>{grundKurz}</span>}
-      </div>
-    </header>
-  );
-}
-
-const INTERNE_FAKTEN = new Set(["lage_schluessel", "lage", "frist_abgelaufen", "erledigt", "weg"]);
-
-/** Kompakte 1-Zeilen-Leiste der wichtigsten aus Telefonat/Chat extrahierten Fakten. */
-function ErkannteFakten({ v }) {
-  const t = useT();
-  const en = t.sprache === "en";
-  const fakten = useMemo(() => {
-    const map = new Map();
-    for (const e of v.tagebuch || []) {
-      if (!e.fakt || INTERNE_FAKTEN.has(e.fakt)) continue;
-      const key = `${e.fakt}|${e.bezug || ""}`;
-      map.set(key, e);
-    }
-    return [...map.values()].slice(-5);
-  }, [v.tagebuch]);
-  if (!fakten.length) return null;
-  return (
-    <div className="erkannt" aria-label={en ? "Extracted facts" : "Erkannte Fakten"}>
-      <span className="erkannt-label mono">{en ? "EXTRACTED" : "ERKANNT"}</span>
-      <div className="erkannt-chips">
-        {fakten.map((e, i) => {
-          const positiv = (e.fakt === "defekt" && e.wert === "nein")
-            || (e.fakt === "gebaeude_behoben" && e.wert === "ja")
-            || (e.fakt === "gast_bestaetigt" && e.wert === "ja")
-            || (e.fakt === "bezugsfertig" && e.wert === "ja");
-          const warn = e.fakt === "gefahr" && e.wert === "ja";
-          return (
-            <span
-              key={`${e.fakt}-${e.bezug}-${i}`}
-              className={`chip mono erkannt-chip ${positiv ? "system" : warn ? "dringend" : ""}`}
-              title={`${e.absender || e.rolle || ""} · ${uhrzeit(e.zeit)}${e.bezug ? ` · ${e.bezug}` : ""}`}
-            >
-              {ohneCodes(faktText(e.fakt, e.wert))}
+      {(zeigeDring || (grundKurz && v.fallart !== "gebaeude")) && (
+        <div className="vk-dring">
+          {d.gast === "hoch" && <span className="chip hoch">{t("dringlichkeit.gast")}: {t.w("dringlichkeit", d.gast)}</span>}
+          {(d.reparatur === "dringend" || d.reparatur === "hoch") && (
+            <span className={`chip ${d.reparatur === "dringend" ? "dringend" : "hoch"}`}>
+              {t("dringlichkeit.reparatur")}: {t.w("dringlichkeit", d.reparatur)}
             </span>
-          );
-        })}
-      </div>
-    </div>
+          )}
+          {grundKurz && <span className="vk-grund abschneiden" title={ohneCodes(d.grund)}>{grundKurz}</span>}
+        </div>
+      )}
+    </header>
   );
 }
 
@@ -257,7 +480,331 @@ function Stufe({ stufe = 0, status }) {
   );
 }
 
-// ------------------------------------------------------------------------------------------------ Weg und Kosten
+// ------------------------------------------------------------------------------------------------ Widget 1: Haus-Cluster
+
+function HausClusterWidget({ lage, aktiverVid, onSpringeZu, en }) {
+  const ton = lage.status === "gruen" ? "gruen" : lage.status === "orange" ? "orange" : "rot";
+  const etikett = ton === "gruen"
+    ? (en ? "Building resolved" : "Haus-Lage grün")
+    : ton === "orange"
+      ? (en ? "Cluster alert" : "Cluster-Warnung")
+      : lage.gebaeude_vid
+        ? (en ? `Building ticket V${lage.gebaeude_vid}` : `Gebäude-Ticket V${lage.gebaeude_vid}`)
+        : (en ? "Building watch" : "Haus-Überwachung");
+
+  return (
+    <section className={`widget wg-haus ton-${ton}`}>
+      <div className="wg-kopf">
+        <div className="wg-titel-zeile">
+          <span className={`wg-dot dot-${ton}`} />
+          <span className="wg-label mono">{en ? "BUILDING STATUS" : "HAUS-CLUSTER"}</span>
+          <span className={`wg-pill pill-${ton}`}>{etikett}</span>
+          {lage.stadt && <span className="leise klein">· {lage.stadt}</span>}
+        </div>
+        {lage.gebaeude_vid && lage.gebaeude_vid !== aktiverVid && (
+          <button className="knopf klein" onClick={() => onSpringeZu(lage.gebaeude_vid)}>
+            V{lage.gebaeude_vid} {en ? "Building ticket" : "Gebäude-Ticket"} ↗
+          </button>
+        )}
+      </div>
+
+      <div className="wg-leitsatz">{ohneCodes(lage.hinweis)}</div>
+
+      <div className="haus-grid">
+        {(lage.wohnungen || []).map((w) => {
+          const klickbar = Boolean(w.vid && w.vid !== aktiverVid);
+          return (
+            <button
+              key={w.id}
+              type="button"
+              disabled={!klickbar}
+              onClick={() => klickbar && onSpringeZu(w.vid)}
+              className={`haus-unit st-${w.status} ${w.aktiv ? "fokus" : ""} ${klickbar ? "klickbar" : ""}`}
+            >
+              <div className="haus-unit-oben">
+                <span className="haus-kuerzel mono">{w.kuerzel}</span>
+                <span className="haus-unit-name abschneiden">{ohneCodes(w.name)}</span>
+                <span className={`wg-dot dot-unit-${w.status}`} />
+              </div>
+              {w.gast && <div className="haus-unit-gast leise klein abschneiden">{ohneCodes(w.gast)}</div>}
+              <div className="haus-unit-stand klein">{ohneCodes(w.status_text)}</div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ Widget 2: Lager-Treffer (0 € Kauf)
+
+function LagerTrefferWidget({ lager, oeffneAbt, en }) {
+  return (
+    <section className="widget wg-lager">
+      <div className="wg-kopf">
+        <div className="wg-titel-zeile">
+          <span className="wg-dot dot-lime" />
+          <span className="wg-label mono">{en ? "REGIONAL WAREHOUSE HIT" : "LAGER-TREFFER"}</span>
+          <span className="wg-pill pill-lime">{en ? "Stock withdrawal · 0 € purchase" : "Entnahme statt Kauf · 0 €"}</span>
+        </div>
+        {oeffneAbt && (
+          <button className="knopf klein" onClick={() => oeffneAbt("lager")}>
+            {en ? "Warehouse" : "Lager"} ↗
+          </button>
+        )}
+      </div>
+
+      <div className="lager-kpi-reihe">
+        <div className="lager-kpi">
+          <small>{en ? "Region" : "Lager der Region"}</small>
+          <div className="lager-kpi-wert">{lager.region || "Wien"}</div>
+        </div>
+        <div className="lager-kpi">
+          <small>{en ? "Item & stock" : "Artikel & Bestand"}</small>
+          <div className="lager-kpi-wert mono">
+            {ohneCodes(lager.teil)} <span className="lager-delta">{lager.delta}</span>
+            <span className="leise klein"> ({en ? "left" : "Rest"}: {lager.bestand_neu})</span>
+          </div>
+        </div>
+        <div className="lager-kpi">
+          <small>{en ? "Purchase cost" : "Kaufbetrag"}</small>
+          <div className="lager-kpi-wert mono">{euro(lager.kauf_betrag_eur ?? 0)}</div>
+        </div>
+      </div>
+
+      {lager.auftrag_ergebnis && (
+        <div className="lager-aktion">
+          <span className="chip system">{lager.vor_ort ? (en ? "On site" : "Vor Ort") : (en ? "Delivery" : "Lieferung")}</span>
+          <span className="wachsen">{ohneCodes(lager.auftrag_ergebnis)}</span>
+          <span className="mono leise klein">{lager.auftrag_status}</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ Widget 3: Termin, Finance & Saga-Rückbau
+
+function TerminFinanzWidget({ v, auftrag, termin, buchungen, hatRueckbau, en }) {
+  const paare = useMemo(() => buchungenPaaren(buchungen), [buchungen]);
+  const netto = Number(v.finanzen?.zugesagt_eur || 0) + Number(v.finanzen?.gebucht_eur || 0);
+  const istNull = hatRueckbau && Math.abs(netto) < 0.01;
+
+  return (
+    <section className={`widget wg-finanz ${istNull ? "ist-rueckbau" : ""}`}>
+      <div className="wg-kopf">
+        <div className="wg-titel-zeile">
+          <span className={`wg-dot ${istNull ? "dot-dunkel" : "dot-amber"}`} />
+          <span className="wg-label mono">
+            {istNull
+              ? (en ? "ROLLBACK & REVERSAL" : "RÜCKBAU & GEGENBUCHUNG")
+              : (en ? "APPOINTMENT & FINANCE" : "TERMIN & FINANCE")}
+          </span>
+          {istNull ? (
+            <span className="wg-pill pill-dunkel">{en ? "Guest resolved · 0 € net" : "Gast meldet behoben · 0 € Saldo"}</span>
+          ) : (
+            <span className="wg-pill pill-amber">{en ? "Reserved" : "Vorgemerkt"} · {euro(netto)}</span>
+          )}
+        </div>
+      </div>
+
+      {(auftrag || termin) && (
+        <div className="tf-zeilen">
+          {auftrag && (
+            <div className={`tf-zeile ${auftrag.status === "zurueckgezogen" ? "gestrichen" : ""}`}>
+              <span className="tf-typ mono">{en ? "TECHNICIAN" : "HANDWERKER"}</span>
+              <span className="tf-text wachsen">
+                {ohneCodes(auftrag.an || auftrag.ergebnis)}
+                {auftrag.status === "zurueckgezogen" && (
+                  <span className="tf-grund"> · {en ? "Cancelled" : "Absage gesendet"}</span>
+                )}
+              </span>
+              <span className="mono klein leise">{auftrag.status}</span>
+            </div>
+          )}
+          {termin && (
+            <div className={`tf-zeile ${termin.status === "zurueckgezogen" ? "gestrichen" : ""}`}>
+              <span className="tf-typ mono">{en ? "CALENDAR" : "KALENDERTERMIN"}</span>
+              <span className="tf-text wachsen">
+                {ohneCodes(termin.ergebnis)}
+                {termin.status === "zurueckgezogen" && (
+                  <span className="tf-grund"> · {en ? "Slot removed" : "Termin gestrichen"}</span>
+                )}
+              </span>
+              <span className="mono klein leise">{termin.status}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {paare.length > 0 && (
+        <div className="tf-buchungen">
+          {paare.map((p, idx) => (
+            <div key={p.original.id || idx} className="tf-buchung-paar">
+              <div className="tf-b-zeile">
+                <span className="mono leise klein">{p.original.id}</span>
+                <span className="wachsen">{ohneCodes(p.original.grund || p.original.art)}</span>
+                <span className="mono">{euro(p.original.betrag_eur)}</span>
+              </div>
+              {p.gegen.map((g, gi) => (
+                <div key={g.id || gi} className="tf-b-zeile gegen">
+                  <span className="mono leise klein">{g.id}</span>
+                  <span className="wachsen">{ohneCodes(g.grund || (en ? "Counter-booking" : "Gegenbuchung"))}</span>
+                  <span className="mono">{euro(g.betrag_eur)}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+          <div className="tf-saldo">
+            <span className="leise klein">
+              {istNull
+                ? (en ? "Nothing deleted · original and reversal side by side" : "Nichts gelöscht · Original und Gegenbuchung bleiben sichtbar")
+                : (en ? "Current commitment" : "Aktuelle Vormerkung")}
+            </span>
+            <span className={`mono fett ${istNull ? "saldo-null" : ""}`}>
+              {en ? "Net" : "Saldo"}: {euro(netto)}
+            </span>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ Widget 4: Proaktive Nachfrage
+
+function ProaktivWidget({ nachrichten, en }) {
+  return (
+    <section className="widget wg-proaktiv">
+      <div className="wg-kopf">
+        <div className="wg-titel-zeile">
+          <span className="wg-dot dot-lime" />
+          <span className="wg-label mono">{en ? "PROACTIVE OUTREACH" : "PROAKTIVE NACHRICHT"}</span>
+          <span className="wg-pill pill-lime">{en ? "Triggered by open building ticket" : "Automatisch · Gebäude-Ticket offen"}</span>
+        </div>
+      </div>
+      <div className="proaktiv-liste">
+        {nachrichten.map((n) => (
+          <div key={n.id} className="proaktiv-karte">
+            <div className="proaktiv-meta klein leise">
+              {n.zeit && <span className="mono">{uhrzeit(n.zeit)}</span>}
+              {n.an_gast && <span>· {en ? "To" : "An"} <strong>{ohneCodes(n.an_gast)}</strong></span>}
+              {n.wohnung && <span>({ohneCodes(n.wohnung)})</span>}
+              <span className="proaktiv-status mono">{en ? "Sent" : "Gesendet"}</span>
+            </div>
+            <blockquote className="proaktiv-zitat">„{ohneCodes(n.text)}“</blockquote>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ Widget 5: Stadt-Auslastung & Umzug
+
+function AuslastungWidget({ auslastung, stand, en }) {
+  const gewaehlt = auslastung.find((x) => x.gewaehlt);
+  const ausgeschlossen = auslastung.filter((x) => !x.gewaehlt);
+  const stadt = gewaehlt?.stadt || auslastung[0]?.stadt || "";
+
+  const schritte = stand ? [
+    { name: "Hold", aktiv: Boolean(stand.hold), fertig: stand.hold === "erledigt" || stand.umgezogen },
+    { name: en ? "Offer" : "Angebot", aktiv: Boolean(stand.angebot), fertig: stand.angebot === "erledigt" && Boolean(stand.reinigung || stand.umgezogen) },
+    { name: en ? "Cleaning" : "Reinigung", aktiv: Boolean(stand.reinigung), fertig: stand.reinigung === "erledigt" },
+    { name: en ? "Booked & codes" : "Buchung & Codes", aktiv: Boolean(stand.umbuchung || stand.codes), fertig: Boolean(stand.umgezogen) },
+  ] : [];
+
+  return (
+    <section className={`widget wg-auslastung ${stand?.umgezogen ? "ist-fertig" : ""}`}>
+      <div className="wg-kopf">
+        <div className="wg-titel-zeile">
+          <span className={`wg-dot ${stand?.umgezogen ? "dot-gruen" : "dot-lime"}`} />
+          <span className="wg-label mono">{en ? "CITY OCCUPANCY & RELOCATION" : "STADT-AUSLASTUNG & UMZUG"}</span>
+          {stadt && <span className="wg-pill pill-neutral">{stadt}</span>}
+          {stand?.umgezogen && (
+            <span className="wg-pill pill-gruen">{en ? "Hold → Booking · Codes active" : "Hold → Buchung · Codes aktiv"}</span>
+          )}
+        </div>
+      </div>
+
+      {gewaehlt && (
+        <div className={`ausl-held ${stand?.umgezogen ? "gruen" : ""}`}>
+          <div className="ausl-held-oben">
+            <div>
+              <div className="ausl-held-name">{ohneCodes(gewaehlt.name)}</div>
+              <div className="klein leise">
+                {ohneCodes(gewaehlt.grund)} · {gewaehlt.plaetze} {en ? "guests" : "Plätze"} · {gewaehlt.betten} {en ? "bed(s)" : "Bett(en)"}
+              </div>
+            </div>
+            <span className={`wg-pill ${stand?.umgezogen ? "pill-gruen" : "pill-lime"}`}>
+              {stand?.umgezogen ? (en ? "Relocated" : "Umgebucht") : (en ? "Chosen · Hold" : "Gewählt · Hold")}
+            </span>
+          </div>
+          {schritte.length > 0 && (
+            <div className="ausl-stepper">
+              {schritte.map((st, idx) => (
+                <div key={st.name} className={`ausl-step ${st.fertig ? "fertig" : st.aktiv ? "aktiv" : ""}`}>
+                  <span className="ausl-step-nr mono">{st.fertig ? "✓" : idx + 1}</span>
+                  <span>{st.name}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {ausgeschlossen.length > 0 && (
+        <div className="ausl-liste">
+          <div className="ausl-liste-kopf klein leise mono">
+            {en ? `Excluded units in ${stadt || "city"} (each with reason)` : `Ausgeschlossene Wohnungen in ${stadt || "der Stadt"} (je mit Begründung)`}
+          </div>
+          {ausgeschlossen.map((u) => (
+            <div key={u.wohnung_id} className="ausl-zeile">
+              <span className="ausl-name">{ohneCodes(u.name)}</span>
+              <span className="ausl-grund klein leise">{ohneCodes(u.grund)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ Widget 6: Bücher-Abgleich (Schritt 7 · 10:45)
+
+function BuecherCheckWidget({ kontext, gehe, onSpringeZu, en }) {
+  const { tv, fenster } = kontext;
+  return (
+    <section className="widget wg-buecher">
+      <div className="wg-kopf">
+        <div className="wg-titel-zeile">
+          <span className="wg-dot dot-gruen" />
+          <span className="wg-label mono">{en ? "BOOKS RECONCILED" : "BÜCHER STIMMEN"}</span>
+          <span className="wg-pill pill-gruen">10:45 · {en ? "Zero discrepancy" : "Lager & Finance sauber"}</span>
+        </div>
+        {gehe && (
+          <button className="knopf klein" onClick={() => gehe("buecher")}>
+            {en ? "Open Books" : "Bücher öffnen"} ↗
+          </button>
+        )}
+      </div>
+      <div className="buecher-check-grid">
+        <button type="button" className="bc-karte" onClick={() => tv && onSpringeZu(tv.id)}>
+          <div className="bc-etikett mono">{en ? "WAREHOUSE" : "LAGER WIEN"}</div>
+          <div className="bc-wert mono">Fernseher · −1</div>
+          <div className="klein leise">{en ? "Withdrawn from regional stock · 0 € purchase" : "Entnahme statt Kauf · 0,00 € Kaufbetrag"}</div>
+        </button>
+        <button type="button" className="bc-karte" onClick={() => fenster && onSpringeZu(fenster.id)}>
+          <div className="bc-etikett mono">{en ? "FINANCE LEDGER" : "FINANZBUCH"}</div>
+          <div className="bc-wert mono">0,00 €</div>
+          <div className="klein leise">{en ? "Window +180 € & reversal −180 € side by side" : "Fenster +180 € & Gegenbuchung −180 € = 0 €"}</div>
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ Widget 7: Weg und Kosten (nur bei echter Pfadwahl)
 
 function WegKosten({ v }) {
   const { s } = useArbio();
@@ -268,10 +815,15 @@ function WegKosten({ v }) {
   if (!w.aktuell && !karte.length) return null;
   const sortiert = [...karte].sort((a, b) => (b.gewaehlt ? 1 : 0) - (a.gewaehlt ? 1 : 0));
   return (
-    <section className="weg">
-      <h2 className="titel">{t("weg")}</h2>
+    <section className="widget wg-weg">
+      <div className="wg-kopf">
+        <div className="wg-titel-zeile">
+          <span className="wg-dot dot-dunkel" />
+          <span className="wg-label mono">{t("weg")}</span>
+        </div>
+      </div>
       <div className="weg-reihe">
-        {(sortiert.length ? sortiert : [{ weg: w.aktuell, gewaehlt: true }]).map((k) => (
+        {sortiert.map((k) => (
           <div key={k.weg} className={`weg-karte ${k.gewaehlt || k.weg === w.aktuell ? "gewaehlt" : ""} ${blitz && (k.gewaehlt || k.weg === w.aktuell) ? "blitz" : ""}`}>
             <div className="zeile">
               <span className="weg-name">{t.w("weg", k.weg)}</span>
@@ -279,7 +831,6 @@ function WegKosten({ v }) {
             </div>
             {k.betrag_eur != null && <div className="weg-betrag mono">{euro(k.betrag_eur)}</div>}
             {k.posten && <div className="weg-posten abschneiden" title={ohneCodes(k.posten)}>{ohneCodes(k.posten)}</div>}
-            {k.entscheider && <div className="weg-wer">{t("weg.entscheidet")}: {t.w("abteilung", k.entscheider)}</div>}
           </div>
         ))}
       </div>
@@ -291,12 +842,11 @@ function WegKosten({ v }) {
           {w.grund && <span className="leise">, {t("weg.weil")} {ohneCodes(w.grund)}</span>}
         </div>
       )}
-      {!w.vorher && w.grund && <div className="weg-wechsel ruhig"><span className="leise">{ohneCodes(w.grund)}</span></div>}
     </section>
   );
 }
 
-// ------------------------------------------------------------------------------------------------ Ticket-Baum
+// ------------------------------------------------------------------------------------------------ Widget 8: Aktive Tickets (kompakt & aufklappbar)
 
 function filterAktiv(liste) {
   return (liste || [])
@@ -304,60 +854,77 @@ function filterAktiv(liste) {
     .filter((x) => !ENDGUELTIG.has(x.status) || x.kinder.length > 0);
 }
 
-function Baum({ v, oeffneAbt }) {
+function AktiveTickets({ v, oeffneAbt, hatSpezialWidget, en }) {
   const { s, a } = useArbio();
   const t = useT();
-  const [nurOffen, setNurOffen] = useState(false);
   const reihen = useRef({});
   if (!reihen.current[v.id]) reihen.current[v.id] = new Map();
+
   const tickets = useMemo(() => stabilSortieren(v.tickets || [], reihen.current[v.id]), [v.tickets, v.id]);
-  const sichtbar = useMemo(() => (nurOffen ? filterAktiv(tickets) : tickets), [tickets, nurOffen]);
+  const alleFlach = useMemo(() => alleTickets(tickets), [tickets]);
+  const aktiveFlach = useMemo(() => alleFlach.filter((x) => !ENDGUELTIG.has(x.ticket.status)), [alleFlach]);
+
+  // Wenn ein Spezial-Widget (Haus/Lager/Rückbau/Auslastung) schon die Hauptstory zeigt,
+  // bleiben rein abgeschlossene Tickets dezent eingeklappt bis man sie aufklappt.
+  const [alleZeigen, setAlleZeigen] = useState(false);
+  const [offen, setOffen] = useState(!hatSpezialWidget || aktiveFlach.length > 0);
+
+  useEffect(() => {
+    setOffen(!hatSpezialWidget || aktiveFlach.length > 0);
+    setAlleZeigen(false);
+  }, [v.id, hatSpezialWidget, aktiveFlach.length]);
+
+  const sichtbar = useMemo(
+    () => (alleZeigen || !aktiveFlach.length ? tickets : filterAktiv(tickets)),
+    [tickets, alleZeigen, aktiveFlach.length],
+  );
   const gruppen = nachAbteilung(sichtbar);
   const aenderungen = s.aenderungen[v.id] || {};
-  const zaehl = { neu: 0, zurueck: 0, geaendert: 0 };
-  for (const x of Object.values(aenderungen)) zaehl[x.art] = (zaehl[x.art] || 0) + 1;
-  const en = t.sprache === "en";
-  const teile = [
-    zaehl.neu && `${zaehl.neu} ${en ? "new" : "neu"}`,
-    zaehl.zurueck && `${zaehl.zurueck} ${en ? "withdrawn" : "zurückgezogen"}`,
-    zaehl.geaendert && `${zaehl.geaendert} ${en ? "changed" : "geändert"}`,
-  ].filter(Boolean);
-  const hatFertige = useMemo(() => alleTickets(tickets).some((x) => ENDGUELTIG.has(x.ticket.status)), [tickets]);
+
+  if (!alleFlach.length) return null;
 
   return (
-    <section className="baum">
-      <div className="baum-kopf">
-        <h2 className="titel" style={{ margin: 0 }}>
-          {t("baum")}
-          {teile.length > 0 && <span key={teile.join()} className="baum-gerade">{en ? "Just now" : "Gerade"}: {teile.join(" · ")}</span>}
-        </h2>
-        {hatFertige && (
+    <section className="widget wg-tickets">
+      <div className="wg-kopf">
+        <button type="button" className="wg-toggle" onClick={() => setOffen((x) => !x)}>
+          <span className="wg-label mono">{en ? "TRIGGERED TICKETS" : "AUSGELÖSTE TICKETS"}</span>
+          <span className="mono klein leise">
+            {aktiveFlach.length > 0
+              ? `${aktiveFlach.length} ${en ? "active" : "aktiv"} · ${alleFlach.length} ${en ? "total" : "gesamt"}`
+              : `${alleFlach.length} ${en ? "completed / withdrawn" : "abgeschlossen / zurück"}`}
+          </span>
+          <span className="leise klein">{offen ? "▴" : "▾"}</span>
+        </button>
+        {offen && aktiveFlach.length > 0 && aktiveFlach.length < alleFlach.length && (
           <div className="mini-tabs">
-            <button className={!nurOffen ? "an" : ""} onClick={() => setNurOffen(false)}>{en ? "All" : "Alle"}</button>
-            <button className={nurOffen ? "an" : ""} onClick={() => setNurOffen(true)}>{en ? "Active" : "Aktiv"}</button>
+            <button className={!alleZeigen ? "an" : ""} onClick={() => setAlleZeigen(false)}>{en ? "Active" : "Aktiv"}</button>
+            <button className={alleZeigen ? "an" : ""} onClick={() => setAlleZeigen(true)}>{en ? "All" : "Alle"}</button>
           </div>
         )}
       </div>
-      <div className="baum-liste scroll">
-        {!gruppen.length && <div className="leer">{t("baum.leer")}</div>}
-        {gruppen.map((g) => (
-          <div key={g.abteilung} className="abt">
-            <div className="abt-kopf">
-              {oeffneAbt ? (
-                <button className="abt-link" onClick={() => oeffneAbt(abteilungZuRolle(g.abteilung))}
-                  title={en ? "Open department view" : "Abteilungs-Perspektive öffnen"}>
+
+      {offen && (
+        <div className="baum-liste">
+          {gruppen.map((g) => (
+            <div key={g.abteilung} className="abt">
+              <div className="abt-kopf">
+                {oeffneAbt ? (
+                  <button className="abt-link" onClick={() => oeffneAbt(abteilungZuRolle(g.abteilung))}>
+                    <span className="abt-name">{t.w("abteilung", g.abteilung)}</span>
+                    <span className="abt-pfeil">↗</span>
+                  </button>
+                ) : (
                   <span className="abt-name">{t.w("abteilung", g.abteilung)}</span>
-                  <span className="abt-pfeil">↗</span>
-                </button>
-              ) : (
-                <span className="abt-name">{t.w("abteilung", g.abteilung)}</span>
-              )}
-              {g.offen > 0 && <span className="abt-offen mono">{g.offen} {t("baum.offen")}</span>}
+                )}
+                {g.offen > 0 && <span className="abt-offen mono">{g.offen} {t("baum.offen")}</span>}
+              </div>
+              {g.tickets.map((x) => (
+                <TicketZeile key={x.id} x={x} tiefe={0} aenderungen={aenderungen} elternAbt={g.abteilung} vid={v.id} a={a} />
+              ))}
             </div>
-            {g.tickets.map((x) => <TicketZeile key={x.id} x={x} tiefe={0} aenderungen={aenderungen} elternAbt={g.abteilung} vid={v.id} a={a} />)}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -370,12 +937,6 @@ function TicketZeile({ x, tiefe, aenderungen, elternAbt, vid, a }) {
   const fertig = x.status === "erledigt";
   const kannErledigt = x.status === "offen" || x.status === "ausgefuehrt";
   const klasse = ["tk", `st-${x.status}`, aend ? `t-${aend}` : "", zurueck ? "ist-zurueck" : "", fertig ? "ist-fertig" : ""].join(" ");
-  const zeile = useRef(null);
-  useEffect(() => {
-    if ((aend === "neu" || aend === "zurueck") && zeile.current?.scrollIntoView) {
-      zeile.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
-  }, [aend]);
   const erledigen = async () => {
     setLaeuft(true);
     await a.ticket("erledigt", x.id, { absender: x.abteilung || "Leitstand" }, vid);
@@ -383,7 +944,7 @@ function TicketZeile({ x, tiefe, aenderungen, elternAbt, vid, a }) {
   };
   return (
     <div className="tk-gruppe" style={{ "--tiefe": tiefe }}>
-      <div className={klasse} ref={zeile}>
+      <div className={klasse}>
         <StatusPunkt status={x.status} />
         <div className="tk-haupt wachsen">
           <div className="tk-zeile1">
@@ -393,11 +954,9 @@ function TicketZeile({ x, tiefe, aenderungen, elternAbt, vid, a }) {
           </div>
           <div className="tk-zeile2">
             {x.an && x.an !== x.abteilung && <span>{ohneCodes(x.an)}</span>}
-            {x.arbeitsstand && <span className="leise">{ohneCodes(x.arbeitsstand)}</span>}
             {(zurueck || x.status === "blockiert" || x.status === "wartet_freigabe") && x.grund && (
               <span className={zurueck ? "tk-grund" : "leise"}>{zurueck ? `${t.w("status", x.status)}, ${t("ticket.grund")} ` : ""}{ohneCodes(x.grund)}</span>
             )}
-            {x.rueckbau && x.rueckbau !== "keiner" && <span className={`chip ${["fertig", "erledigt"].includes(x.rueckbau) ? "" : x.rueckbau === "gescheitert" ? "dringend" : "hoch"}`}>{t("ticket.rueckbau")}: {t.w("rueckbau", x.rueckbau)}</span>}
           </div>
         </div>
         <div className="tk-rechts">
@@ -426,63 +985,24 @@ function StatusPunkt({ status }) {
   return <span className={`sp sp-${status}`} aria-hidden>{zeichen}</span>;
 }
 
-// ------------------------------------------------------------------------------------------------ Freigaben (kompakt & filterbar)
+// ------------------------------------------------------------------------------------------------ Freigaben (nur aktiver Fall!)
 
-function Freigaben() {
-  const { s, a } = useArbio();
+function Freigaben({ liste }) {
+  const { a } = useArbio();
   const t = useT();
-  const en = t.sprache === "en";
-  // Ruhiger Standard: zeigt nur die Freigabe des aktuellen Vorgangs (nicht alle 5 gestapelt).
-  const [alleZeigen, setAlleZeigen] = useState(false);
-  const alle = Object.values(s.vorgaenge).flatMap(freigabenAus)
-    .sort((x, y) => (x.vorgang_id === s.auswahl ? -1 : 0) - (y.vorgang_id === s.auswahl ? -1 : 0));
-  const zumAktuellen = alle.filter((f) => f.vorgang_id === s.auswahl);
-
-  if (!alle.length) {
-    return (
-      <section className="freigaben-ruhig">
-        <span className="punkt lime" />
-        <span className="klein">{t("freigaben.leer")}</span>
-      </section>
-    );
-  }
-  if (!alleZeigen && !zumAktuellen.length) {
-    return (
-      <section className="freigaben-ruhig freigaben-hinweis">
-        <span className="punkt rot" />
-        <span className="klein wachsen">
-          {en ? `${alle.length} approval(s) in other cases` : `${alle.length} offene Freigaben in anderen Fällen`}
-        </span>
-        <button className="knopf klein" onClick={() => setAlleZeigen(true)}>
-          {en ? "Show all" : "Zeigen"}
-        </button>
-      </section>
-    );
-  }
-  const liste = alleZeigen ? alle : zumAktuellen;
   return (
     <section className="freigaben karte hat">
       <div className="fg-kopf-zeile">
-        <h2 className="titel" style={{ margin: 0 }}>{t("freigaben")}<span className="zahl-dunkel">{alle.length}</span></h2>
-        {alle.length > zumAktuellen.length && (
-          <div className="mini-tabs">
-            {zumAktuellen.length > 0 && (
-              <button className={!alleZeigen ? "an" : ""} onClick={() => setAlleZeigen(false)}>V{s.auswahl}</button>
-            )}
-            <button className={alleZeigen ? "an" : ""} onClick={() => setAlleZeigen(true)}>
-              {en ? `All (${alle.length})` : `Alle (${alle.length})`}
-            </button>
-          </div>
-        )}
+        <h2 className="titel" style={{ margin: 0 }}>{t("freigaben")}<span className="zahl-dunkel">{liste.length}</span></h2>
       </div>
       <div className="fg-liste scroll">
-        {liste.map((f) => <FreigabeKarte key={f.ticket_id} f={f} a={a} t={t} aktuell={f.vorgang_id === s.auswahl} />)}
+        {liste.map((f) => <FreigabeKarte key={f.ticket_id} f={f} a={a} t={t} />)}
       </div>
     </section>
   );
 }
 
-function FreigabeKarte({ f, a, t, aktuell }) {
+function FreigabeKarte({ f, a, t }) {
   const [laeuft, setLaeuft] = useState(null);
   const [grundOffen, setGrundOffen] = useState(false);
   const [grund, setGrund] = useState("");
@@ -502,17 +1022,17 @@ function FreigabeKarte({ f, a, t, aktuell }) {
     setGrundOffen(false);
   };
   return (
-    <div className={`fg ${aktuell ? "" : "fremd"}`}>
+    <div className="fg">
       <div className="fg-oben">
         <div className="fg-betrag mono">{f.betrag_eur != null ? euro(f.betrag_eur) : "—"}</div>
-        <button className="fg-vorgang leise klein" onClick={() => a.waehlen(f.vorgang_id)}>V{f.vorgang_id} {ohneCodes(f.vorgang_titel)}</button>
+        <span className="leise klein mono">V{f.vorgang_id}</span>
       </div>
       <div className="fg-wofuer">{ohneCodes(f.wofuer)}</div>
       {f.grund && <div className="fg-grund leise">{ohneCodes(f.grund)}</div>}
-      <div className="fg-bei leise klein">{t("freigaben.bei")} {t.w("abteilung", wer)}{f.seit ? ` ${t("freigaben.seit")} ` : ""}{f.seit && <span className="mono">{uhrzeit(f.seit)}</span>}</div>
+      <div className="fg-bei leise klein">{t("freigaben.bei")} {t.w("abteilung", wer)}</div>
       {ohneBetrag && !gesperrt && (
         <div className="zeile fg-betrag-feld">
-          <input className="feld mono wachsen" inputMode="decimal" placeholder={t.sprache === "en" ? "Amount € (required to approve)" : "Betrag € (zum Freigeben nötig)"}
+          <input className="feld mono wachsen" inputMode="decimal" placeholder={t.sprache === "en" ? "Amount €" : "Betrag €"}
             value={betrag} onChange={(e) => setBetrag(e.target.value)} onKeyDown={(e) => e.key === "Enter" && betragOk && los("freigeben")} />
         </div>
       )}
@@ -520,10 +1040,8 @@ function FreigabeKarte({ f, a, t, aktuell }) {
         <input className="feld fg-feld" autoFocus placeholder={t("freigaben.grund_ablehnen")} value={grund}
           onChange={(e) => setGrund(e.target.value)} onKeyDown={(e) => e.key === "Enter" && los("ablehnen")} />
       )}
-      {f.buchung_ohne_betrag && <div className="fg-warnung">{t.sprache === "en" ? "Price missing in the backend: approving would create a booking without an amount. Reject or clarify the price first." : "Preis fehlt im Backend: Freigeben würde eine Buchung ohne Betrag anlegen. Bitte ablehnen oder den Preis erst klären."}</div>}
       <div className="fg-knoepfe">
-        <button className="knopf dunkel" disabled={!!laeuft || !betragOk} onClick={() => los("freigeben")}
-          title={betragOk ? "" : (t.sprache === "en" ? "Enter an amount first" : "Erst einen Betrag eintragen")}>
+        <button className="knopf dunkel" disabled={!!laeuft || !betragOk} onClick={() => los("freigeben")}>
           {laeuft === "freigeben" ? <span className="lade hell" /> : t("freigaben.freigeben")}
         </button>
         <button className="knopf" disabled={!!laeuft} onClick={() => (grundOffen ? los("ablehnen") : setGrundOffen(true))}>
@@ -534,17 +1052,18 @@ function FreigabeKarte({ f, a, t, aktuell }) {
   );
 }
 
-// ------------------------------------------------------------------------------------------------ Rechts: Protokoll & Fakten-Tabs
+// ------------------------------------------------------------------------------------------------ Rechts: Protokoll-Drawer (nur auf Klick)
 
+const INTERNE_FAKTEN = new Set(["lage_schluessel", "lage", "frist_abgelaufen", "erledigt", "weg"]);
 const WICHTIGE_ARTEN = new Set([
   "FAKT", "WEG", "NEU", "ZURÜCK", "ZURUECK", "GEGENZUG", "FREIGABE",
-  "BUCHUNG", "LAGER", "GELÖST", "ABSCHLUSS", "WIDERSPR", "BLOCKER", "LAGE",
+  "BUCHUNG", "LAGER", "GELÖST", "ABSCHLUSS", "WIDERSPR", "BLOCKER", "LAGE", "VERKNÜPFT", "NACHRICHT",
 ]);
 
-function RechtsInspektor({ v }) {
+function RechtsInspektor({ v, schliessen }) {
   const t = useT();
   const en = t.sprache === "en";
-  const [tab, setTab] = useState("protokoll"); // "protokoll" | "fakten"
+  const [tab, setTab] = useState("protokoll");
   const [nurWichtig, setNurWichtig] = useState(true);
 
   const zeilenAlle = useMemo(() => (v.protokoll || []).map((z, i) => zeileLesen(z, i + 1)), [v.protokoll]);
@@ -558,12 +1077,7 @@ function RechtsInspektor({ v }) {
   const tagebuch = (v.tagebuch || []).filter((e) => !INTERNE_FAKTEN.has(e.fakt));
 
   const box = useRef(null);
-  const anzahl = useRef(zeilen.length);
-  const vid = useRef(v.id);
-  const neuAb = vid.current === v.id ? anzahl.current : zeilen.length;
   useEffect(() => {
-    anzahl.current = zeilen.length;
-    vid.current = v.id;
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [zeilen.length, v.id, tab]);
 
@@ -575,26 +1089,29 @@ function RechtsInspektor({ v }) {
             {t("protokoll")} <span className="mono leise">{zeilen.length}</span>
           </button>
           <button className={tab === "fakten" ? "an" : ""} onClick={() => setTab("fakten")}>
-            {en ? "Facts & chain" : "Fakten & Kette"}
+            {en ? "Facts" : "Fakten"}
           </button>
         </div>
-        {tab === "protokoll" && zeilenAlle.length > zeilen.length && (
-          <button className="insp-filter klein" onClick={() => setNurWichtig(false)}>
-            {en ? `All (${zeilenAlle.length})` : `Alle (${zeilenAlle.length})`}
-          </button>
-        )}
-        {tab === "protokoll" && !nurWichtig && (
-          <button className="insp-filter klein" onClick={() => setNurWichtig(true)}>
-            {en ? "Key only" : "Kompakt"}
-          </button>
-        )}
+        <div className="zeile" style={{ gap: 4 }}>
+          {tab === "protokoll" && zeilenAlle.length > zeilen.length && (
+            <button className="insp-filter klein" onClick={() => setNurWichtig(false)}>
+              {en ? `All (${zeilenAlle.length})` : `Alle (${zeilenAlle.length})`}
+            </button>
+          )}
+          {tab === "protokoll" && !nurWichtig && (
+            <button className="insp-filter klein" onClick={() => setNurWichtig(true)}>
+              {en ? "Key" : "Kompakt"}
+            </button>
+          )}
+          <button className="insp-filter klein" onClick={schliessen} aria-label="Schließen">×</button>
+        </div>
       </div>
 
       {tab === "protokoll" ? (
         <div className="prot-liste scroll" ref={box}>
           {!zeilen.length && <div className="leer">{t("protokoll.leer")}</div>}
           {zeilen.map((z, i) => (
-            <div key={`${v.id}-${i}`} className={`prot ton-${zeilenTon(z.art)} ${i >= neuAb ? "frisch" : ""}`}>
+            <div key={`${v.id}-${i}`} className={`prot ton-${zeilenTon(z.art)}`}>
               <span className="mono prot-zeit">{z.zeit}</span>
               <span className="mono prot-art">{z.art}</span>
               <span className="prot-text" title={ohneCodes(z.text)}>{ohneCodes(z.text).replace(/\{"[^]*\}/g, "{…}")}</span>
@@ -613,15 +1130,9 @@ function RechtsInspektor({ v }) {
               </div>
             </div>
           )}
-          {fakten.length > 0 && (
-            <div className="insp-block">
-              <div className="titel">{t("fakten")}</div>
-              <ul className="fakten">{fakten.map((f, i) => <li key={i}>{ohneCodes(f)}</li>)}</ul>
-            </div>
-          )}
           {tagebuch.length > 0 && (
             <div className="insp-block">
-              <div className="titel">{en ? "Extracted timeline" : "Tagebuch / Fakten-Verlauf"}</div>
+              <div className="titel">{en ? "Extracted facts" : "Erkannte Fakten"}</div>
               <div className="tb-liste">
                 {tagebuch.map((e, i) => (
                   <div key={e.nr ?? i} className="tb-zeile">
@@ -633,8 +1144,11 @@ function RechtsInspektor({ v }) {
               </div>
             </div>
           )}
-          {!hatKette && !fakten.length && !tagebuch.length && (
-            <div className="leer">{en ? "No facts recorded yet." : "Noch keine Fakten erfasst."}</div>
+          {fakten.length > 0 && (
+            <div className="insp-block">
+              <div className="titel">{t("fakten")}</div>
+              <ul className="fakten">{fakten.map((f, i) => <li key={i}>{ohneCodes(f)}</li>)}</ul>
+            </div>
           )}
         </div>
       )}
@@ -642,7 +1156,7 @@ function RechtsInspektor({ v }) {
   );
 }
 
-// ------------------------------------------------------------------------------------------------ Gespräch (Voice + Folge-Chat durchgehend)
+// ------------------------------------------------------------------------------------------------ Gespräch (Voice + Chat durchgehend)
 
 const TOOL_TEXT = {
   de: {
@@ -672,22 +1186,22 @@ function toolText(text, sprache) {
   return TOOL_TEXT[sprache]?.[name] || TOOL_TEXT.de[name] || name.replace(/_/g, " ");
 }
 
-function Gespraech({ v }) {
+function Gespraech({ v, warteAufChat, onNeuerChat, onChatAktiv }) {
   const { s, a } = useArbio();
   const t = useT();
   const en = t.sprache === "en";
   const box = useRef(null);
 
-  const phone = useWebPhone({ onUpdate: () => a.neuLaden() });
+  const phone = useWebPhone({ onUpdate: () => { onChatAktiv?.(); a.neuLaden(); } });
   const [phoneInfo, setPhoneInfo] = useState(null);
   const [gastId, setGastId] = useState("");
   const [qrOffen, setQrOffen] = useState(false);
   const [chatCallId, setChatCallId] = useState(null);
   const [chatLaeuft, setChatLaeuft] = useState(false);
-  // Startet standardmäßig mit einem komplett leeren Chat (für neuen Kunden/Fall), ohne alte S01-Nachrichten einzublenden.
   const [leererChat, setLeererChat] = useState(true);
 
   const liveServer = s.modus === "echt" || s.modus === "beispiel";
+  const demoAktiv = Boolean(s.szenario?.name && s.szenario.schritt > 0 && !warteAufChat);
 
   useEffect(() => {
     if (!liveServer) return;
@@ -701,6 +1215,14 @@ function Gespraech({ v }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveServer]);
 
+  // Wenn ein Demo-Szenario läuft und ein Gast-Fall fokussiert ist, Dropdown sanft mitführen.
+  useEffect(() => {
+    if (demoAktiv && v?.gast?.reservierung_id && phoneInfo?.guests?.some((g) => g.id === v.gast.reservierung_id)) {
+      setGastId(v.gast.reservierung_id);
+      setLeererChat(false);
+    }
+  }, [demoAktiv, v?.gast?.reservierung_id, phoneInfo]);
+
   useEffect(() => {
     if (s.anrufReihe.length === 0) setChatCallId(null);
   }, [s.anrufReihe.length]);
@@ -708,12 +1230,7 @@ function Gespraech({ v }) {
   const gaeste = phoneInfo?.guests || [];
   const gewaehlterGast = gaeste.find((g) => g.id === gastId) || gaeste[0] || null;
   const istNeuModus = !gewaehlterGast || gewaehlterGast.scenario === "NEU" || String(gewaehlterGast.id || "").startsWith("unknown-");
-  const gastVorgaenge = useMemo(() => {
-    if (!gewaehlterGast || String(gewaehlterGast.id || "").startsWith("unknown-")) return [];
-    return s.liste.filter((x) => x.gast?.reservierung_id === gewaehlterGast.id && x.fallart !== "hinweis");
-  }, [s.liste, gewaehlterGast]);
 
-  // Alle Gespräche desselben Gastes (z. B. erst Telefonat, später Folge-Chat „oh geht doch!“) durchgehend anzeigen!
   const { zeilen, aktivAnruf, kopfWer } = useMemo(() => {
     const gewaehlteRid = gewaehlterGast && !String(gewaehlterGast.id || "").startsWith("unknown-") ? gewaehlterGast.id : null;
     const passendeIds = s.anrufReihe.filter((id) => {
@@ -724,7 +1241,9 @@ function Gespraech({ v }) {
       return false;
     });
     if (!passendeIds.length) {
-      // Im Leeren-Chat-Modus oder wenn ein anderer Gast gewählt ist: NIEMALS fremde Vorgangs-Nachrichten einblenden!
+      if (demoAktiv && v) {
+        return { zeilen: eingaenge(v, s.protokoll), aktivAnruf: null, kopfWer: v.gast?.name || v.wohnung?.name || null };
+      }
       const passtZuV = Boolean(v && gewaehlteRid && v.gast?.reservierung_id === gewaehlteRid);
       if (leererChat || istNeuModus || !passtZuV) {
         return { zeilen: [], aktivAnruf: null, kopfWer: gewaehlterGast?.name || null };
@@ -747,7 +1266,7 @@ function Gespraech({ v }) {
       aktivAnruf: letzter,
       kopfWer: letzter?.call?.guest_name || gewaehlterGast?.name || null,
     };
-  }, [s.anrufReihe, s.anrufe, s.protokoll, v, phone.callId, chatCallId, gewaehlterGast, leererChat, istNeuModus, t]);
+  }, [s.anrufReihe, s.anrufe, s.protokoll, v, phone.callId, chatCallId, gewaehlterGast, leererChat, istNeuModus, demoAktiv, t]);
 
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
@@ -757,6 +1276,7 @@ function Gespraech({ v }) {
     if (chatCallId) await chatBeenden(chatCallId);
     setChatCallId(null);
     setLeererChat(true);
+    onNeuerChat?.();
   };
 
   const telefonAktiv = phone.status !== "idle";
@@ -795,9 +1315,11 @@ function Gespraech({ v }) {
                 const g = gaeste.find((x) => x.id === id);
                 const neu = !g || g.scenario === "NEU" || String(id).startsWith("unknown-");
                 setLeererChat(neu);
-                if (!neu) {
+                if (neu) {
+                  onNeuerChat?.();
+                } else {
                   const passend = s.liste.find((x) => x.gast?.reservierung_id === id && x.fallart !== "hinweis");
-                  if (passend) a.waehlen(passend.id);
+                  if (passend) { onChatAktiv?.(); a.waehlen(passend.id); }
                 }
               }}
               aria-label={en ? "Select guest" : "Gast wählen"}
@@ -806,7 +1328,7 @@ function Gespraech({ v }) {
                 <optgroup label={en ? "New empty chat" : "Neuer leerer Chat"}>
                   {neuGaeste.map((g) => (
                     <option key={g.id} value={g.id}>
-                      {g.scenario === "NEU" ? `✦ Neuer Kunde · leerer Chat (${g.name})` : `✦ Neuer Gast · ${g.name} (${g.detail})`}
+                      {g.scenario === "NEU" ? `Neu · ${g.name} (${g.detail})` : `Neu · ${g.name} (${g.detail})`}
                     </option>
                   ))}
                 </optgroup>
@@ -822,39 +1344,22 @@ function Gespraech({ v }) {
               )}
             </select>
           )}
-          {!istNeuModus && gastVorgaenge.length > 0 && (
-            <div className="gs-gast-faelle">
-              {gastVorgaenge.slice(0, 3).map((x) => (
-                <button
-                  key={x.id}
-                  className={`gs-fall-pill ${s.auswahl === x.id ? "an" : ""}`}
-                  onClick={() => { setLeererChat(false); a.waehlen(x.id); }}
-                  title={`V${x.id} ${ohneCodes(x.titel)}`}
-                >
-                  <span className="mono">V{x.id}</span> {ohneCodes(x.titel)}
-                </button>
-              ))}
-            </div>
-          )}
+
           {!telefonAktiv ? (
             <div className="gs-dock-zeile">
               <button
                 className="knopf klein dunkel gs-call-btn"
                 onClick={() => phone.anrufen(gewaehlterGast, { elevenLabsBereit: Boolean(phoneInfo?.ready) })}
                 title={phoneInfo?.ready
-                  ? (en ? "Call Clara via neural voice (Gradium)" : "Clara direkt per Mikrofon anrufen (Gradium)")
-                  : (en ? "Call Clara via browser voice" : "Clara direkt per Browser-Mikrofon anrufen")}
+                  ? (en ? "Call Clara via neural voice (Gradium)" : "Clara per Mikrofon anrufen (Gradium)")
+                  : (en ? "Call Clara via browser voice" : "Clara per Browser-Mikrofon anrufen")}
               >
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden>
                   <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" />
                 </svg>
                 {en ? "Call Clara" : "Anrufen"}
               </button>
-              <button
-                className={`knopf klein ${qrOffen ? "dunkel" : ""}`}
-                onClick={() => setQrOffen((x) => !x)}
-                title={en ? "Phone QR code" : "QR-Code fürs Handy"}
-              >
+              <button className={`knopf klein ${qrOffen ? "dunkel" : ""}`} onClick={() => setQrOffen((x) => !x)}>
                 QR
               </button>
             </div>
@@ -874,6 +1379,7 @@ function Gespraech({ v }) {
               </button>
             </div>
           )}
+
           {phone.error && <div className="fehlerkasten klein" style={{ padding: "6px 8px" }}>{phone.error}</div>}
           {qrOffen && (
             <div className="gs-qr">
@@ -898,7 +1404,7 @@ function Gespraech({ v }) {
         {!zeilen.length && !chatLaeuft && (
           <div className="leer">
             {liveServer
-              ? (en ? "Start with Call Clara above — or write a chat message below." : "Oben direkt mit Clara telefonieren — oder unten per Chat schreiben (z. B. „oh geht doch!“).")
+              ? (en ? "Write as the guest below or call Clara above." : "Unten als Gast schreiben oder oben direkt mit Clara telefonieren.")
               : t("gespraech.leer")}
           </div>
         )}
@@ -920,6 +1426,7 @@ function Gespraech({ v }) {
         setChatCallId={setChatCallId}
         laeuft={chatLaeuft}
         setLaeuft={setChatLaeuft}
+        onChatAktiv={() => { setLeererChat(false); onChatAktiv?.(); }}
       />
     </section>
   );
@@ -972,12 +1479,6 @@ function eingaenge(v, global = []) {
       if (txt) aus.push({ rolle: "agent", text: txt, zeit: ticket.gesendet_um || "", seq: `m-${ticket.id}` });
     }
   }
-  const schonDa = new Set(aus.map((x) => `${uhrzeit(x.zeit)}`));
-  (v.tagebuch || []).forEach((e) => {
-    if (e.rolle === "gast" || ["system", "pipeline", "uhr"].includes(String(e.rolle).toLowerCase())
-      || /^(pipeline|uhr)$/i.test(e.absender || "") || schonDa.has(uhrzeit(e.zeit))) return;
-    aus.push({ rolle: "system", text: `${e.absender}: ${faktText(e.fakt, e.wert)}`, zeit: e.zeit, seq: `t${e.nr}` });
-  });
   return aus.sort((x, y) => String(uhrzeit(x.zeit)).localeCompare(String(uhrzeit(y.zeit))));
 }
 
@@ -1001,7 +1502,7 @@ function faktText(fakt, wert) {
   return `${fakt.replace(/_/g, " ")} = ${w.replace(/_/g, " ")}`;
 }
 
-function GastSchreiben({ v, a, t, liveServer, gewaehlterGast, chatCallId, setChatCallId, laeuft, setLaeuft }) {
+function GastSchreiben({ v, a, t, liveServer, gewaehlterGast, chatCallId, setChatCallId, laeuft, setLaeuft, onChatAktiv }) {
   const [text, setText] = useState("");
   const senden = async () => {
     const x = text.trim();
@@ -1017,6 +1518,7 @@ function GastSchreiben({ v, a, t, liveServer, gewaehlterGast, chatCallId, setCha
           text: x,
         });
         if (res?.call_id) setChatCallId(res.call_id);
+        onChatAktiv?.();
         await a.neuLaden();
       } else {
         const r = await a.signal({

@@ -23,3 +23,4 @@ class Kontext:
     # Postfach = Mails mit Wohnungsbezug aus Stufe 0 (für das Faktenblatt, Spec §17.3)
     ki: object | None = None
     postfach: list = field(default_factory=list)
+    lager: object | None = None

@@ -242,13 +242,317 @@ def _res_der_wohnung(welt: Any, wohnung_id: str | None, tag: Any) -> str | None:
     return None
 
 
+OBJEKT_TITEL = {
+    "geraet:TV": "Fernseher defekt",
+    "geraet:Window": "Fenster defekt",
+}
+
+
 def _titel(v: Any, fallback: str | None = None) -> str:
+    if v.fallart == "gebaeude":
+        basis = TITEL.get(v.symptom or "", (v.symptom or "Gebäude").replace("_", " ").capitalize())
+        return f"Haus-Störung: {basis}"
+    if getattr(v, "objekt", None) in OBJEKT_TITEL:
+        return OBJEKT_TITEL[v.objekt]
     return (
         (TITEL.get(v.symptom or "") if v.symptom not in UNSPEZIFISCH else None)
         or (FALLART_TITEL.get(v.fallart) if not v.symptom else None)
         or fallback
         or TITEL.get(v.symptom or "", (v.symptom or v.fallart).replace("_", " ").capitalize())
     )
+
+
+def _haus_lage(v: Any, p: Any) -> dict[str, Any] | None:
+    """Strukturierte Haus-Cluster-Ansicht (nur wenn Haus-Symptom, Cluster-Link oder Gebäude-Ticket vorliegt)."""
+    from pipeline import zuordnen  # noqa: PLC0415
+
+    welt = p.welt
+    haus_id = v.haus_id or (
+        welt.wohnung(v.wohnung_ids[0]).haus if v.wohnung_ids and v.wohnung_ids[0] in welt.wohnungen else ""
+    )
+    if not haus_id:
+        return None
+    wids = sorted(welt.im_haus(haus_id), key=lambda wid: welt.wohnung(wid).name)
+    if len(wids) < 2:
+        return None
+
+    # Gebäude-Vorgang oder Cluster-Vorgänge in diesem Haus finden
+    gebaeude_v = v if v.fallart == "gebaeude" else (p.vorgaenge.get(v.ursache) if v.ursache else None)
+    if gebaeude_v is not None and gebaeude_v.fallart != "gebaeude":
+        gebaeude_v = None
+    ist_haus_symptom = v.symptom in zuordnen.HAUS_SYMPTOME
+    if gebaeude_v is None and not ist_haus_symptom and not v.verknuepft:
+        return None
+    if gebaeude_v is None and not ist_haus_symptom:
+        # Nur wenn verknüpfter Vorgang im selben Haus ein Haus-Symptom hat
+        if not any(
+            (o := p.vorgaenge.get(oid)) is not None and o.haus_id == haus_id and o.symptom in zuordnen.HAUS_SYMPTOME
+            for oid in v.verknuepft
+        ):
+            return None
+
+    symptom = (gebaeude_v.symptom if gebaeude_v else None) or v.symptom
+    kinder = [
+        o for o in p.vorgaenge.values()
+        if o.fallart == "defekt" and o.haus_id == haus_id and o.symptom == symptom
+        and (gebaeude_v is None or o.ursache == gebaeude_v.id or o.id in (v.verknuepft or []) or o.id == v.id)
+    ]
+    kind_nach_wid: dict[str, Any] = {}
+    for o in kinder:
+        if o.wohnung_ids:
+            kind_nach_wid[o.wohnung_ids[0]] = o
+
+    jetzt = p.uhr.jetzt()
+    tag = (gebaeude_v.eroeffnet_um if gebaeude_v else v.eroeffnet_um).date()
+    buchstaben = ("A", "B", "C", "D", "E", "F")
+    wohnungen: list[dict[str, Any]] = []
+    gemeldet_zahl = 0
+    umgezogen_zahl = 0
+    for idx, wid in enumerate(wids):
+        w = welt.wohnung(wid)
+        k = kind_nach_wid.get(wid)
+        res = p.kalender.anwesend(wid, jetzt) or p.kalender.reservierung_am(wid, tag)
+        gast_name = res.gast_name if res else None
+        if k is not None:
+            # Prüfen ob Gast umgezogen oder behoben ist
+            umzug_t = k.tickets.get(f"zentrale_planung/umbuchung#{k.runde}")
+            umgezogen = (
+                (umzug_t is not None and umzug_t.status == "erledigt")
+                or any(f == "umgezogen" and val == "ja" for (f, _), val in k.stand.items())
+            )
+            if umgezogen:
+                nach_id = umzug_t.soll.detail("nach") if umzug_t else (k.dringlichkeit.ausweich_id if k.dringlichkeit else None)
+                nach_name = welt.wohnung(nach_id).name if nach_id and nach_id in welt.wohnungen else None
+                status = "umgezogen"
+                status_text = f"Umgezogen nach {nach_name}" if nach_name else "Umgezogen"
+                umgezogen_zahl += 1
+            elif k.status == "erledigt" or (gebaeude_v and gebaeude_v.status == "erledigt"):
+                status = "gruen"
+                status_text = "Behoben"
+            else:
+                status = "rot"
+                status_text = f"{_titel(k)} (V{k.id})"
+                gemeldet_zahl += 1
+        elif gebaeude_v is not None and gebaeude_v.status == "erledigt":
+            status = "gruen"
+            status_text = "OK"
+        elif gebaeude_v is not None and res is not None:
+            status = "betroffen"
+            status_text = "Betroffen, noch keine Meldung"
+        else:
+            status = "frei"
+            status_text = "Noch keine Meldung" if res is not None else "Leer"
+        wohnungen.append({
+            "id": wid,
+            "kuerzel": buchstaben[idx] if idx < len(buchstaben) else str(idx + 1),
+            "name": w.name,
+            "gast": gast_name,
+            "status": status,
+            "status_text": status_text,
+            "vid": k.id if k else None,
+            "aktiv": wid in (v.wohnung_ids or []),
+        })
+
+    stadt = welt.wohnung(wids[0]).stadt
+    if (gebaeude_v is not None and gebaeude_v.status == "erledigt") or (
+        gebaeude_v is not None and umgezogen_zahl > 0 and not any(x["status"] == "betroffen" for x in wohnungen)
+    ):
+        haus_status = "gruen"
+        hinweis = "Alle betroffenen Gäste versorgt · Haus-Lage grün"
+    elif gebaeude_v is not None:
+        haus_status = "rot"
+        hinweis = f"Gebäude-Ticket V{gebaeude_v.id} aktiv · 1 Auftrag fürs Haus ({len(kinder)} Wohnungen)"
+    elif gemeldet_zahl >= 2:
+        haus_status = "orange"
+        hinweis = f"Mögliches Cluster-Problem · {gemeldet_zahl} Meldungen im Haus"
+    else:
+        haus_status = "rot"
+        hinweis = "Einzelmeldung im Haus · Cluster-Überwachung aktiv"
+
+    return {
+        "haus_id": haus_id,
+        "stadt": stadt,
+        "symptom": symptom,
+        "status": haus_status,
+        "hinweis": hinweis,
+        "gebaeude_vid": gebaeude_v.id if gebaeude_v else None,
+        "kinder_vids": [o.id for o in kinder],
+        "wohnungen": wohnungen,
+    }
+
+
+def _auslastung_und_umzug(v: Any, p: Any, res_id: str | None) -> tuple[list[dict[str, Any]] | None, dict[str, Any] | None]:
+    """Stadt-Auslastung mit Begründung je Wohnung + Umzugsfortschritt (Hold -> Reinigung -> Umbuchung -> Codes)."""
+    welt = p.welt
+    d = v.dringlichkeit
+    r = v.runde
+    hold_t = v.tickets.get(f"zentrale_planung/hold#{r}")
+    angebot_t = next((t for k, t in v.tickets.items() if k.startswith("gaestekommunikation/angebot/") and k.endswith(f"#{r}")), None)
+    reinigung_t = v.tickets.get(f"reinigung/bezugscheck#{r}")
+    umbuchung_t = v.tickets.get(f"zentrale_planung/umbuchung#{r}")
+    codes_t = v.tickets.get(f"zentrale_planung/codes#{r}")
+    hat_umzug = any(x is not None for x in (hold_t, angebot_t, reinigung_t, umbuchung_t, codes_t)) or (
+        v.weg is not None and v.weg.name == "umzug"
+    )
+    geprueft = list(d.geprueft) if d and d.geprueft else []
+    ausweich_id = (
+        (d.ausweich_id if d else None)
+        or (umbuchung_t.soll.detail("nach") if umbuchung_t else None)
+        or (hold_t.soll.detail("wohnung") if hold_t else None)
+    )
+    zeige_auslastung = hat_umzug or v.wert("umzug_pruefen") == "ja" or (ausweich_id is not None and v.ursache is None)
+    if not zeige_auslastung or (not geprueft and not hat_umzug):
+        return None, None
+    umgezogen = (
+        (umbuchung_t is not None and umbuchung_t.status == "erledigt")
+        or (res_id is not None and v.wert("umgezogen", res_id) == "ja")
+    )
+
+    eintraege: list[dict[str, Any]] = []
+    gesehen_wids: set[str] = set()
+    if geprueft:
+        for wid, grund in geprueft:
+            if wid not in welt.wohnungen:
+                continue
+            gesehen_wids.add(wid)
+            w = welt.wohnung(wid)
+            gewaehlt = wid == ausweich_id
+            frei = gewaehlt or str(grund).startswith("frei")
+            st = "umgebucht" if (gewaehlt and umgezogen) else "hold" if (gewaehlt and hold_t) else "frei" if frei else "ausgeschlossen"
+            eintraege.append({
+                "wohnung_id": wid, "name": w.name, "stadt": w.stadt, "haus": w.haus,
+                "plaetze": w.plaetze, "betten": w.betten, "frei": frei, "gewaehlt": gewaehlt,
+                "status": st, "grund": grund,
+            })
+    # Alle übrigen Wohnungen derselben Stadt ebenfalls mit konkreter Begründung aufführen (volle Stadt-Auslastung).
+    if v.wohnung_ids and v.wohnung_ids[0] in welt.wohnungen:
+        eigene = welt.wohnung(v.wohnung_ids[0])
+        gesehen_wids.add(eigene.id)
+        res_obj = None
+        if res_id:
+            try:
+                res_obj = p.kalender.reservierung(res_id)
+            except KeyError:
+                res_obj = None
+        jetzt = p.uhr.jetzt()
+        for wid in welt.in_stadt(eigene.stadt):
+            if wid in gesehen_wids or wid not in welt.wohnungen:
+                continue
+            gesehen_wids.add(wid)
+            w = welt.wohnung(wid)
+            gewaehlt = wid == ausweich_id
+            if gewaehlt:
+                grund = "Umgebucht & bezugsfertig" if umgezogen else "Frei · Hold gesetzt"
+                st = "umgebucht" if umgezogen else "hold"
+            elif w.haus == eigene.haus:
+                grund = f"Haus-Vorgang V{v.ursache}" if v.ursache else "Gleiches betroffenes Haus"
+                st = "ausgeschlossen"
+            else:
+                beleg = (
+                    p.kalender.belegung(wid, jetzt.date(), res_obj.abreise, ausser_vorgang=v.id)
+                    if res_obj else None
+                )
+                if beleg is None:
+                    da = p.kalender.anwesend(wid, jetzt)
+                    beleg = f"belegt bis {da.abreise:%d.%m.}" if da else None
+                grund = beleg or "Belegt im Zeitraum"
+                st = "ausgeschlossen"
+            eintraege.append({
+                "wohnung_id": wid, "name": w.name, "stadt": w.stadt, "haus": w.haus,
+                "plaetze": w.plaetze, "betten": w.betten, "frei": gewaehlt, "gewaehlt": gewaehlt,
+                "status": st, "grund": grund,
+            })
+    eintraege.sort(key=lambda x: (0 if x["gewaehlt"] else 1, x["name"]))
+
+    umzug_stand = None
+    if hat_umzug or ausweich_id:
+        ausweich_name = welt.wohnung(ausweich_id).name if ausweich_id and ausweich_id in welt.wohnungen else None
+        umzug_stand = {
+            "ausweich_id": ausweich_id,
+            "ausweich_name": ausweich_name,
+            "hold": hold_t.status if hold_t else None,
+            "angebot": angebot_t.status if angebot_t else None,
+            "reinigung": reinigung_t.status if reinigung_t else None,
+            "umbuchung": umbuchung_t.status if umbuchung_t else None,
+            "codes": codes_t.status if codes_t else None,
+            "umgezogen": umgezogen,
+        }
+    return (eintraege or None), umzug_stand
+
+
+def _lager_widget(v: Any, p: Any) -> dict[str, Any] | None:
+    """Lager-Treffer-Widget (nur wenn auf diesem Vorgang eine Lagerentnahme/Ersatzlieferung stattfand)."""
+    prefix = f"V{v.id}/"
+    bew = [
+        {"id": b.get("id"), "zeit": _iso(b.get("zeit")), "art": b.get("art"),
+         "teil": b.get("teil"), "menge": b.get("menge"), "ticket": b.get("ticket_id")}
+        for b in p.lager.bewegungen() if str(b.get("ticket_id") or "").startswith(prefix)
+    ]
+    ersatz_t = next((t for k, t in v.tickets.items() if k.startswith("objektbetreuung/ersatz/")), None)
+    entnahme_t = next((t for k, t in v.tickets.items() if k.startswith("lager/entnahme/")), None)
+    if not bew and ersatz_t is None and entnahme_t is None:
+        return None
+    teil = (
+        (bew[-1]["teil"] if bew else None)
+        or (entnahme_t.soll.detail("teil") if entnahme_t else None)
+        or (ersatz_t.soll.detail("teil") if ersatz_t else None)
+        or v.wert("teil_noetig")
+        or ""
+    )
+    stadt = (
+        (ersatz_t.soll.detail("lager_region") if ersatz_t else "")
+        or (entnahme_t.soll.detail("region") if entnahme_t else "")
+        or (p.welt.wohnung(v.wohnung_ids[0]).stadt if v.wohnung_ids and v.wohnung_ids[0] in p.welt.wohnungen else "")
+    )
+    kauf_eur = sum(
+        b.betrag for b in p.finanzbuch.alle()
+        if b.vorgang_id == v.id and b.art in ("ausgabe", "verrechnung")
+    )
+    return {
+        "region": stadt,
+        "teil": teil,
+        "bestand_neu": p.lager.bestand(teil) if teil else 0,
+        "delta": -sum(b["menge"] for b in bew if b["art"] == "entnahme") + sum(b["menge"] for b in bew if b["art"] == "rueckbuchung"),
+        "kauf_betrag_eur": round(kauf_eur, 2),
+        "vor_ort": bool(ersatz_t and ersatz_t.soll.vor_ort),
+        "auftrag_ergebnis": ersatz_t.soll.ergebnis if ersatz_t else None,
+        "auftrag_status": ersatz_t.status if ersatz_t else None,
+        "bewegungen": bew,
+    }
+
+
+def _proaktiv_nachrichten(v: Any, p: Any, gesendet: dict[str, Any], res_id: str | None) -> list[dict[str, Any]] | None:
+    """Proaktive Nachrichten dieses Vorgangs (oder seines Eltern-Gebäude-Vorgangs an diesen Gast)."""
+    quellen = [v]
+    if v.ursache and v.ursache in p.vorgaenge:
+        quellen.append(p.vorgaenge[v.ursache])
+    out: list[dict[str, Any]] = []
+    gesehen: set[str] = set()
+    for qv in quellen:
+        for key, t in qv.tickets.items():
+            if "/proaktiv_" not in key or t.id in gesehen:
+                continue
+            ziel_res = t.soll.detail("res")
+            if qv.id != v.id and res_id and ziel_res != res_id:
+                continue
+            gesehen.add(t.id)
+            gast_name, wohn_name = None, None
+            if ziel_res:
+                try:
+                    r = p.welt.reservierung(ziel_res)
+                    gast_name = r.gast_name
+                    wohn_name = p.welt.wohnung(r.wohnung_id).name
+                except KeyError:
+                    pass
+            out.append({
+                "id": t.id,
+                "zeit": _iso(gesendet.get(t.id) or t.ausgefuehrt_um),
+                "an_gast": gast_name,
+                "wohnung": wohn_name,
+                "text": _sauber(t.soll.detail("text") or t.soll.ergebnis),
+                "status": t.status,
+            })
+    return out or None
 
 
 def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = None) -> dict[str, Any]:
@@ -289,6 +593,10 @@ def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = 
     tickets = _baum(v, zeilen, gesendet)
     abgelehnt = {id(b) for _, b in v.widersprueche}
     fb = p.finanzbuch
+    haus_lage = _haus_lage(v, p)
+    auslastung, umzug_stand = _auslastung_und_umzug(v, p, res_id)
+    lager_widget = _lager_widget(v, p)
+    proaktiv = _proaktiv_nachrichten(v, p, gesendet, res_id)
     return {
         "id": v.id,
         "titel": _titel(v, titel),
@@ -314,8 +622,14 @@ def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = 
                       "wirkung": "widerspruch" if id(e) in abgelehnt else "uebernommen"}
                      for e in v.tagebuch if e.fakt not in ("lage", "lage_schluessel")],
         "protokoll": [p.protokoll.als_text(z) for z in zeilen],
-        # zusätzlich
+        # zusätzlich (Widgets klappen nur auf, wenn diese Felder belegt sind)
         "eroeffnet_um": _iso(v.eroeffnet_um), "umfang": v.umfang, "ursache": v.ursache,
+        "verknuepft": list(v.verknuepft or []),
+        "haus_lage": haus_lage,
+        "auslastung": auslastung,
+        "umzug_stand": umzug_stand,
+        "lager_widget": lager_widget,
+        "proaktiv_nachrichten": proaktiv,
     }
 
 
@@ -799,14 +1113,19 @@ class Echt:
 
         with self.lock:
             ordner = Path(sz_mod.__file__).resolve().parent.parent / "szenarien"
-            # auch Unterordner (Paket-Szenarien von Session 1: "paket/s05"); Name = Pfad ohne .json
-            verfuegbar = sorted(f.relative_to(ordner).with_suffix("").as_posix() for f in ordner.rglob("*.json"))
+            # auch Unterordner (Paket-Szenarien von Session 1: "paket/s05"); Hauptdemo zuerst
+            verfuegbar = sorted(
+                (f.relative_to(ordner).with_suffix("").as_posix() for f in ordner.rglob("*.json")),
+                key=lambda x: (0 if x == "ein_haus_drei_wohnungen" else 1 if x == "dusche" else 2, x),
+            )
             sz = self._sz
             if sz is None:
-                return {"name": None, "schritt": 0, "gesamt": 0, "naechster": None, "verfuegbar": verfuegbar}
+                return {"name": None, "schritt": 0, "gesamt": 0, "aktuell": None, "naechster": None, "verfuegbar": verfuegbar}
             schritte = sz.get("schritte") or []
+            aktuell = schritte[self._sz_i - 1] if 0 < self._sz_i <= len(schritte) else None
             naechster = schritte[self._sz_i] if self._sz_i < len(schritte) else None
             return {"name": sz.get("name"), "schritt": self._sz_i, "gesamt": len(schritte),
+                    "aktuell": self._schritt_text(aktuell),
                     "naechster": self._schritt_text(naechster), "verfuegbar": verfuegbar}
 
     def szenario(self, body: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -858,6 +1177,7 @@ class Echt:
                     self.p.vorspulen(ziel)
                 bedingung = getattr(sz_mod, "_bedingung", None)
                 erfuellt, grund = bedingung(schritt, self.p) if bedingung is not None else (True, "")
+                n_exec = len(self.p.protokoll.zeilen)
                 if not erfuellt:
                     schluessel = getattr(sz_mod, "schritt_schluessel", lambda s, n: f"Schritt {n}")(schritt, nr)
                     self.p.protokoll.schreiben("SZENARIO", f"{schluessel} übersprungen: {grund}")
@@ -868,11 +1188,30 @@ class Echt:
                     sz_mod._ausfuehren(schritt, self.p)
                 self._sz_i += 1
                 zeilen = self.p.protokoll.zeilen[n0:]
+                exec_zeilen = self.p.protokoll.zeilen[n_exec:]
                 ereignisse += self._nach(zeilen)
+            else:
+                exec_zeilen = []
             jetzt = _iso(self.p.uhr.jetzt())
             ereignisse.append({"art": "uhr", "vorgang_id": None, "jetzt": jetzt})
             status = self.szenario_status()
-            return {"ok": True, **status, "jetzt": jetzt, "zeilen": self._zeilen_json(zeilen)}, ereignisse
+            fokus_vid = None
+            quelle_zeilen = exec_zeilen or zeilen
+            if quelle_zeilen:
+                def _ist_kern(vid: int | None) -> bool:
+                    vo = self.p.vorgaenge.get(vid) if vid is not None else None
+                    return vo is not None and vo.fallart not in ("wissenskonflikt", "hinweis")
+
+                zuord = [z.vorgang_id for z in quelle_zeilen if z.art == "ZUORDNEN" and _ist_kern(z.vorgang_id)]
+                fakten = [z.vorgang_id for z in quelle_zeilen if z.art == "FAKT" and _ist_kern(z.vorgang_id)]
+                alle = [z.vorgang_id for z in quelle_zeilen if _ist_kern(z.vorgang_id)]
+                if zuord:
+                    fokus_vid = zuord[-1]
+                elif fakten:
+                    fokus_vid = fakten[0]
+                elif alle:
+                    fokus_vid = alle[0]
+            return {"ok": True, **status, "jetzt": jetzt, "fokus_vorgang_id": fokus_vid, "zeilen": self._zeilen_json(zeilen)}, ereignisse
 
 
 # ---------------------------------------------------------------------------------------------------- Tool-Ergebnis

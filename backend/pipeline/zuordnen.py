@@ -138,7 +138,7 @@ def _haus_regel4(vs: Verstaendnis, vorgaenge: dict[int, Vorgang], welt,
     if h is None:
         h = _haus_anlegen(neu, vs.symptom, wohnungen, haus)
     for o in _wohnungs_vorgaenge(vorgaenge, welt, haus, vs.symptom):
-        if o.ursache is None and _haengt_an_haustechnik(welt, o, vs.symptom):
+        if o.ursache is None and (_haengt_an_haustechnik(welt, o, vs.symptom) or bool(o.verknuepft)):
             o.ursache = h.id
     grund = "Haus-Vorgang (Gebäudetechnik gemeldet)" if ist_neu else f"Haus-Vorgang V{h.id}"
     return [(h, grund, ist_neu)]

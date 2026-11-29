@@ -21,7 +21,7 @@ from pipeline.reinigungsplan import Reinigungsplan, _zeit
 from pipeline.wissen import Wissen
 from pipeline.zugangscodes import Zugangscodes
 
-POSTEINGANG = ("auftrag", "frage", "lageranfrage", "rueckgabe", "hotel",
+POSTEINGANG = ("auftrag", "termin", "frage", "lageranfrage", "rueckgabe", "hotel",
                "erstattung", "entschaedigung", "teilkauf")
 GAST = ("nachricht", "angebot")
 ZUSTAENDE = ("gekauft", "vor_ort", "verbaut")

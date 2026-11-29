@@ -338,7 +338,7 @@ export function ArbioProvider({ children }) {
     /** Szenario von vorn laden (ohne Schritt). Offline: zurücksetzen. */
     szenarioLaden: (name) => ausfuehren(async (q) => {
       const info = stateRef.current.szenario;
-      const wahl = name || info?.name || (info?.verfuegbar?.includes("dusche") ? "dusche" : info?.verfuegbar?.[0]) || "dusche";
+      const wahl = name || info?.name || (info?.verfuegbar?.includes("ein_haus_drei_wohnungen") ? "ein_haus_drei_wohnungen" : info?.verfuegbar?.includes("dusche") ? "dusche" : info?.verfuegbar?.[0]) || "ein_haus_drei_wohnungen";
       const r = q.szenarioLaden ? await q.szenarioLaden(wahl) : await q.zuruecksetzen();
       d({ t: "reset", jetzt: r?.jetzt });
       await allesLaden();
@@ -349,12 +349,17 @@ export function ArbioProvider({ children }) {
       if (!q.schritt) return null;
       const info = stateRef.current.szenario;
       const frisch = neu || !info?.name;
-      const wahl = name || info?.name || (info?.verfuegbar?.includes("dusche") ? "dusche" : info?.verfuegbar?.[0]) || "dusche";
+      const wahl = name || info?.name || (info?.verfuegbar?.includes("ein_haus_drei_wohnungen") ? "ein_haus_drei_wohnungen" : info?.verfuegbar?.includes("dusche") ? "dusche" : info?.verfuegbar?.[0]) || "ein_haus_drei_wohnungen";
       if (frisch && q.art === "offline") await q.zuruecksetzen();
       const r = await q.schritt(wahl, frisch && q.art !== "offline");
       if (frisch) {
         d({ t: "reset", jetzt: r?.jetzt });
         await allesLaden();
+      } else {
+        await allesLaden();
+      }
+      if (r?.fokus_vorgang_id != null) {
+        d({ t: "waehlen", id: r.fokus_vorgang_id, folgen: true });
       }
       return r;
     }),

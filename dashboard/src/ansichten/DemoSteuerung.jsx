@@ -8,6 +8,7 @@ import "./demo.css";
 /** "paket/s05" -> "Paket S05", "dusche" -> "Dusche in drei Akten" */
 function szenarioName(n, en) {
   if (!n) return "";
+  if (n === "ein_haus_drei_wohnungen") return en ? "One House, Three Flats (Demo)" : "Ein Haus, drei Wohnungen (Demo)";
   if (n === "dusche") return en ? "Shower in three acts" : "Dusche in drei Akten";
   const m = String(n).match(/^paket\/s(\d+)$/i);
   if (m) return `${en ? "Pack" : "Paket"} S${m[1]}`;
@@ -70,7 +71,7 @@ export default function DemoSteuerung({ schliessen }) {
   const [feldAngefasst, setFeldAngefasst] = useState(false);
   const [sicher, setSicher] = useState(false);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
-  const [wahl, setWahl] = useState("dusche");
+  const [wahl, setWahl] = useState("ein_haus_drei_wohnungen");
   const sicherTimer = useRef(null);
 
   // Feld folgt der Uhr, solange niemand darin tippt.

@@ -163,6 +163,10 @@ def waehlen(v: Vorgang, d: Dringlichkeit, k) -> Weg:
 
     # 1. Wessen Problem ist es?
     if v.ursache is not None:
+        if (v.wert("umzug_pruefen") == "ja" and d.umzug_anbieten and d.ausweich_id
+                and v.wert("umzug_zustimmung", d.ausweich_id) != "nein"):
+            name = k.welt.wohnung(d.ausweich_id).name
+            return _weg("umzug", f"Haus-Vorgang V{v.ursache} offen, gleichwertige Wohnung frei: {name}", v, d, k)
         return _weg("extern", f"Ursache liegt bei: Haus-Vorgang V{v.ursache}", v, d, k)
     extern = v.wert("ursache_extern")
     if extern:

@@ -77,6 +77,10 @@ VORLAGEN: dict[str, dict[str, str]] = {
         "de": "Kurze Frage zu {wohnung}: Ist das Problem noch da?",
         "en": "A quick question about {wohnung}: is the issue still there?",
     },
+    "proaktiv_heizung": {
+        "de": "Kurze Nachfrage zu {wohnung}: Im Haus gibt es eine Heizungsstörung. Funktioniert Ihre Heizung aktuell?",
+        "en": "Quick check regarding {wohnung}: there is a heating issue in the building. Is your heating working?",
+    },
 }
 
 

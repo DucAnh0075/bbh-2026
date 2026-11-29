@@ -16,6 +16,7 @@ QUELLE = "HOW_WE_WORK §7, §10; Spec §6.1"
 FAKTEN: set[str] = (set(BEZUG_STANDARD) - {"gebaeude_behoben", "umfang_bestaetigt"}) | {
     # V9, für Nachweise (R10 neu) und gestufte Lösung (R40)
     "gutschrift_beleg", "symptom_beendet", "funktion_ok", "nachweis", "gast_bestaetigt",
+    "termin_gebucht", "umzug_pruefen",
 }
 
 # Rollen, die eine Rückfrage bei Widerspruch bekommen (R14)
@@ -27,7 +28,7 @@ FRAGEN = ("objektbetreuung/zutritt#", "objektbetreuung/eigentuemer_anruf#")
 # Defekte, die die Objektbetreuung selbst vor Ort behebt, ohne Handwerker (Spec §17.10:
 # Rauchmelder ersetzen, Nachweis Foto).
 VOR_ORT = frozenset({"rauchmelder"})
-AUFTRAEGE = ("handwerker/auftrag#", "reinigung/behebung#", "objektbetreuung/behebung#")
+AUFTRAEGE = ("handwerker/auftrag#", "reinigung/behebung#", "objektbetreuung/behebung#", "objektbetreuung/ersatz/")
 
 
 # ---------- Hilfen ----------
@@ -182,6 +183,17 @@ def soll(v, k) -> list[SollTicket]:
                 aktion="umbuchung", ergebnis=f"Buchung nach {k.welt.wohnung(A).name} umbuchen",
                 eltern=f"reinigung/bezugscheck#{r}", startet="nach_erledigung", endgueltig=True,
                 details=(("res", res.id), ("nach", A))))
+            if v.wert("umzug_pruefen") == "ja":
+                out.append(SollTicket(
+                    schluessel=f"zentrale_planung/codes#{r}", abteilung="zentrale_planung",
+                    aktion="code_umziehen",
+                    ergebnis=f"Zugangscodes für {k.welt.wohnung(A).name} aktivieren",
+                    eltern=f"zentrale_planung/umbuchung#{r}", startet="nach_erledigung", endgueltig=True,
+                    details=(("res", res.id), ("nach", A))))
+        if v.ursache is not None:
+            if not angebot_offen and ja == "ja":
+                out.append(_info(v, k, res, "umzug_geplant", _info_frist(v), {"ausweich": A}))
+            return out
 
     # 3. Sperren vor dem Auftrag.
     sperre: SollTicket | None = None
@@ -229,7 +241,36 @@ def soll(v, k) -> list[SollTicket]:
     entnehmen = bool(T) and lager == "ja" and verbaut != "ja"
     zurueck = entnehmen and gekauft == "ja"
 
-    if wer(v.symptom) == "reinigung":
+    # Regionales Lager für direkten Geräte-Ersatz vor Ort (z. B. Fernseher): Entnahme statt Handwerker/Kauf (0 €).
+    ersatz_entnahme_key = f"lager/entnahme/{T}#{r}" if T else ""
+    lager_obj = getattr(k, "lager", None)
+    direkt_lager = (
+        bool(T)
+        and v.symptom == "geraet_defekt"
+        and lager != "nein"
+        and (
+            (lager_obj is not None and lager_obj.bestand(T) > 0)
+            or ersatz_entnahme_key in v.tickets
+            or lager == "ja"
+        )
+    )
+
+    if direkt_lager and T:
+        auftrag_key = f"objektbetreuung/ersatz/{T}#{r}"
+        termin_frist = frist
+        out.append(SollTicket(
+            schluessel=auftrag_key, abteilung="objektbetreuung", aktion="auftrag",
+            ergebnis=f"Ersatz bringen: {T} aus Lager ({stadt}) nach {k.welt.wohnung(w).name} liefern",
+            frist=frist,
+            details=(("symptom", v.symptom or ""), ("teil", T), ("lager_region", stadt)),
+            nachweis="defekt", vor_ort=True))
+        out.append(SollTicket(
+            schluessel=ersatz_entnahme_key, abteilung="lager", aktion="lagerentnahme",
+            ergebnis=f"{T} aus Lager ({stadt}) entnehmen (Bestand -1, kein Kauf · 0 €)",
+            eltern=auftrag_key, endgueltig=True,
+            details=(("teil", T), ("region", stadt))))
+        T = None
+    elif wer(v.symptom) == "reinigung":
         reinigung = k.welt.reinigung(stadt)
         auftrag_key = f"reinigung/behebung#{r}"
         termin_frist = frist
@@ -285,6 +326,12 @@ def soll(v, k) -> list[SollTicket]:
                 schluessel=f"finanzen/obligo#{r}", abteilung="finanzen", aktion="buchung",
                 ergebnis="Obligo für den Auftrag buchen", eltern=auftrag_key, betrag_eur=betrag,
                 endgueltig=True, details=(("buchungsart", "obligo"),)))
+            if v.wert("termin_gebucht") == "ja":
+                out.append(SollTicket(
+                    schluessel=f"handwerker/termin#{r}", abteilung="handwerker", aktion="termin",
+                    ergebnis=f"Kalendertermin {betrieb['name']} ({k.welt.wohnung(w).name}, bis {frist:%d.%m. %H:%M})",
+                    eltern=auftrag_key, frist=frist,
+                    details=(("an", betrieb["name"]), ("kalender", "handwerker"))))
 
     # 5. Teil.
     if T:
@@ -390,7 +437,9 @@ def erledigt(v, k) -> set[str]:
 
     eintrag = v.geltend.get(("defekt", obj))
     if eintrag is not None and eintrag.wert == "nein" and eintrag.rolle in BEHEBT:
-        fertig |= {f"{a}{r}" for a in AUFTRAEGE}
+        fertig |= {f"{a}{r}" for a in AUFTRAEGE if a.endswith("#")}
+        fertig |= {k for k in v.tickets if k.startswith(AUFTRAEGE) and k.endswith(f"#{r}")}
+        fertig.add(f"handwerker/termin#{r}")
 
     for (fakt, bezug), wert in v.stand.items():
         if bezug and ((fakt == "antwort" and wert) or (fakt == "erledigt" and wert == "ja")):

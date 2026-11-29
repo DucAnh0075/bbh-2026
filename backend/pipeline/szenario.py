@@ -18,6 +18,7 @@ Der Läufer schreibt keine Dateien. Wer Läufe auf dem Paket speichert, schreibt
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 from datetime import date
@@ -25,6 +26,7 @@ from typing import Callable
 
 from pipeline import eingang, geheim, kern, praedikat
 from pipeline.einstellungen import REPO
+from pipeline.modell import Wohnung
 from pipeline.protokoll import Zeile
 
 SZENARIEN = REPO / "szenarien"
@@ -38,6 +40,23 @@ def laden(name: str) -> dict:
 def pipeline_fuer(sz: dict, welt_name: str, ki=None) -> kern.Pipeline:
     geheim.vergessen()   # Szenario-Start: bekannte Werte eines früheren Laufs gelten nicht
     p = kern.bauen(welt_name, eingang._zeit(sz["start"]), ki=ki, stufe2=sz.get("stufe2", True))
+    for w in sz.get("zusatz_wohnungen") or []:
+        wid = w["id"]
+        if wid in p.welt.wohnungen:
+            continue
+        p.welt.wohnungen[wid] = Wohnung(
+            id=wid, name=w["name"], haus=w.get("haus", ""), anlage=w.get("anlage", ""),
+            stadt=w.get("stadt", "Wien"), plaetze=int(w.get("plaetze", 2)),
+            betten=int(w.get("betten", 1)), haustiere_max=int(w.get("haustiere_max", 1)),
+            babys_max=int(w.get("babys_max", 1)), stockwerk=w.get("stockwerk"),
+            heizung=w.get("heizung"), warmwasser=w.get("warmwasser"),
+            ausstattung=tuple(w.get("ausstattung") or ()), land=w.get("land", "AT"),
+        )
+        p.welt._wohnung_roh[wid] = {
+            "resourceId": wid,
+            "profile": {"name": w["name"]},
+            "pricing": {"nightlyRate": float(w.get("nachtpreis", 160.0)), "cleaningFee": float(w.get("reinigungspreis", 65.0))},
+        }
     p.pruefpunkte = {}
     return p
 
@@ -147,9 +166,23 @@ def klick_ticket(wert, p) -> str:
 
 
 def vorgang_von(wert, p) -> int | None:
-    """`vorgang` eines Schritts: Zahl, `"V?/<schlüssel>"` oder `{"vorgang_mit": "<schlüssel>"}`."""
+    """`vorgang` eines Schritts: Zahl, `"V?/<schlüssel>"`, `{"vorgang_mit": "<schlüssel>"}`
+    oder `{"symptom": "<symptom>", "wohnung": "Sxx"?}`."""
     if isinstance(wert, dict):
-        return vorgang_mit(p, wert["vorgang_mit"], wert.get("wohnung"))
+        if "vorgang_mit" in wert:
+            return vorgang_mit(p, wert["vorgang_mit"], wert.get("wohnung"))
+        wid = (p.welt.aufloesen(praedikat.einsetzen(wert["wohnung"], p.welt), "wohnung")
+               if wert.get("wohnung") else None)
+        treffer = sorted((v for v in p.vorgaenge.values()
+                          if (not wert.get("fallart") or v.fallart == wert["fallart"])
+                          and (not wert.get("symptom") or v.symptom == wert["symptom"])
+                          and (not wert.get("objekt") or v.objekt == wert["objekt"])
+                          and (wid is None or wid in v.wohnung_ids)),
+                         key=lambda v: v.id)
+        if not treffer:
+            raise ValueError(f"Kein Vorgang passend zu {wert}")
+        offen = [v for v in treffer if v.status != "erledigt"]
+        return (offen or treffer)[-1].id
     if isinstance(wert, str) and wert.startswith("V?/"):
         return vorgang_mit(p, wert[3:])
     return wert
@@ -254,12 +287,15 @@ def _ausfuehren(schritt: dict, p) -> None:
         return
     if "text" in schritt and "als" in schritt:
         rolle = schritt["als"]
-        _einliefern(p, eingang.nachricht(zeit, rolle, schritt.get("absender") or rolle.capitalize(),
-                                       schritt["text"], welt, wohnung=schritt.get("wohnung"),
-                                       reservierung=schritt.get("reservierung"),
-                                       vorgang=vorgang_von(schritt.get("vorgang"), p),
-                                       verstanden=schritt.get("verstanden"),
-                                       quelle=schritt.get("quelle", "chat")))
+        sig = eingang.nachricht(zeit, rolle, schritt.get("absender") or rolle.capitalize(),
+                                schritt["text"], welt, wohnung=schritt.get("wohnung"),
+                                reservierung=schritt.get("reservierung"),
+                                vorgang=vorgang_von(schritt.get("vorgang"), p),
+                                verstanden=schritt.get("verstanden"),
+                                quelle=schritt.get("quelle", "chat"))
+        if schritt.get("objekt"):
+            sig = dataclasses.replace(sig, objekt=schritt["objekt"])
+        _einliefern(p, sig)
         return
     raise ValueError(f"Unbekannte Schritt-Form: {sorted(schritt)}")
 

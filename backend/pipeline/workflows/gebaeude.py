@@ -14,7 +14,7 @@ from pipeline.workflows import gast_info
 
 QUELLE = "Spec §6 Haus-Störung, §3.3 Regeln 4–7"
 # `dauer_bis` ist die erwartete Dauer, die die Hausverwaltung nennt (V2); sie geht in die Gast-Info.
-FAKTEN: set[str] = {"gebaeude_behoben", "umfang_bestaetigt", "defekt", "dauer_bis"}
+FAKTEN: set[str] = {"gebaeude_behoben", "umfang_bestaetigt", "proaktiv_geprueft", "defekt", "dauer_bis"}
 
 HAUSVERWALTUNG = "objektbetreuung/hausverwaltung#"
 NACHHAKEN = "objektbetreuung/nachhaken#"
@@ -92,6 +92,10 @@ def soll(v, k) -> list[SollTicket]:
             stand = None if behoben else {"dauer": dauer}
             werte = {} if behoben else {"dauer": dauer}
             out.append(gast_info.ticket(v, res, code, frist, stand, welt=k.welt, **werte))
+    elif not behoben and v.wert("proaktiv_geprueft") == "ja":
+        frist = (v.seit.get(("proaktiv_geprueft", "")) or v.eroeffnet_um) + timedelta(minutes=15)
+        for res in _gaeste_im_haus(v, k):
+            out.append(gast_info.ticket(v, res, "proaktiv_heizung", frist, welt=k.welt))
     return out
 
 

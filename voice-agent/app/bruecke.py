@@ -388,6 +388,17 @@ OBJEKT = {
     "kein_zugang": "zugang:apartment_door",
     "zugang_fehlgeschlagen": "zugang:apartment_door",
 }
+
+
+def _geraet_hinweis(text: str, kind: str = "") -> tuple[str | None, list[list[str]]]:
+    """Erkennt spezifische Geräte (Fernseher / replace_item -> Lager-Ersatz; Fenster -> Handwerker + Termin)."""
+    if re.search(r"fernseher", text, re.I) or (kind == "replace_item" and re.search(r"\btv\b|television", text, re.I)):
+        return "geraet:TV", [["teil_noetig", "Fernseher"]]
+    if re.search(r"\btv\b|television", text, re.I):
+        return "geraet:TV", []
+    if re.search(r"fenster|window", text, re.I):
+        return "geraet:Window", [["termin_gebucht", "ja"]]
+    return None, []
 TRADE_SYMPTOM = {"plumbing": "wasserschaden", "electric": "kein_strom", "heating": "keine_heizung",
                  "locksmith": "kein_zugang"}
 
@@ -454,6 +465,11 @@ def auftrag(ctx: Any, kind: str, title: str, priority: str, details: str = "",
         verstanden["symptom"] = "unsauber"
     if OBJEKT.get(verstanden["symptom"]):
         verstanden["_objekt"] = OBJEKT[verstanden["symptom"]]
+    elif fallart == "defekt" and verstanden["symptom"] == "geraet_defekt":
+        g_obj, g_meld = _geraet_hinweis(f"{title} {details}", kind)
+        if g_obj:
+            verstanden["_objekt"] = g_obj
+            verstanden["meldungen"] += g_meld
     return _melden(ctx, verstanden, text)
 
 
@@ -512,6 +528,11 @@ def benachrichtigung(ctx: Any, role: str, message: str, trade: str | None = None
         verstanden: dict[str, Any] = {"fallart": "defekt", "symptom": symptom, "meldungen": [["defekt", "ja"]]}
         if OBJEKT.get(symptom):
             verstanden["_objekt"] = OBJEKT[symptom]
+        elif symptom == "geraet_defekt":
+            g_obj, g_meld = _geraet_hinweis(message)
+            if g_obj:
+                verstanden["_objekt"] = g_obj
+                verstanden["meldungen"] += g_meld
         return _melden(ctx, verstanden, message)
     return None
 
@@ -554,8 +575,11 @@ def abschluss(ctx: Any, fix_confirmed: bool, guest_confirmed: bool, summary: str
                 if getattr(p_vorgaenge.get(vid), "fallart", None) in ("defekt", "gebaeude")
             ]
             if kandidaten:
+                ziel_obj, _ = _geraet_hinweis(summary) if summary else (None, [])
                 ziel_symptom = symptom_aus(summary, "") if summary else ""
-                passend = [vid for vid in kandidaten if ziel_symptom and getattr(p_vorgaenge.get(vid), "symptom", None) == ziel_symptom]
+                passend = [vid for vid in kandidaten if ziel_obj and getattr(p_vorgaenge.get(vid), "objekt", None) == ziel_obj]
+                if not passend:
+                    passend = [vid for vid in kandidaten if ziel_symptom and getattr(p_vorgaenge.get(vid), "symptom", None) == ziel_symptom]
                 if passend:
                     vids.extend(passend)
                 else:

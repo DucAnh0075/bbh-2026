@@ -124,9 +124,9 @@ export function protokollLesen(daten) {
 /** Art einer Protokollzeile -> Ton für die Darstellung. */
 export function zeilenTon(art) {
   const a = String(art || "").toUpperCase();
-  if (a.startsWith("ZURÜCK") || a.startsWith("ZURUECK") || a === "STORNO") return "zurueck";
-  if (a === "NEU" || a === "WEG" || a === "GEÄNDERT" || a === "GEAENDERT" || a === "PRIO" || a === "LAGE") return "system";
-  if (a === "FREIGABE") return "freigabe";
+  if (a.startsWith("ZURÜCK") || a.startsWith("ZURUECK") || a === "STORNO" || a === "GEGENZUG") return "zurueck";
+  if (a === "NEU" || a === "WEG" || a === "GEÄNDERT" || a === "GEAENDERT" || a === "PRIO" || a === "LAGE" || a === "LAGER") return "system";
+  if (a === "FREIGABE" || a === "CLUSTER") return "freigabe";
   if (a === "EINGANG" || a === "FAKT") return "eingang";
   if (a === "IGNORIERT") return "leise";
   return "";

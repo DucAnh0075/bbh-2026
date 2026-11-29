@@ -31,6 +31,7 @@ from pipeline import (
     waechter,
     wegwahl,
     workflows,
+    zuordnen,
     zustaendig,
 )
 from pipeline.archiv import Archiv
@@ -194,7 +195,8 @@ class Pipeline:
                        jetzt=self.uhr.jetzt(), vorgaenge=self.vorgaenge,
                        reinigungsplan=self.reinigungsplan, zugangscodes=self.zugangscodes,
                        wissen=self.wissen, automatik=self.automatik, tresor=self.tresor,
-                       archiv=self.archiv, ki=self.ki, postfach=self.postfach)
+                       archiv=self.archiv, ki=self.ki, postfach=self.postfach,
+                       lager=self.lager)
 
     def _schloesser_zuordnen(self) -> None:
         """Schloss → Wohnung aus den Check-in-Schritten (die Geräte selbst kennen keine Wohnung)."""
@@ -423,6 +425,14 @@ class Pipeline:
                                          self._vorgang_anlegen(signal), objekt=problem.objekt)
             for v, grund, ist_neu in treffer:
                 self._schreiben("ZUORDNEN", f"V{v.id}: {grund}", v.id)
+                if (v.verknuepft and v.ursache is None and v.fallart == "defekt"
+                        and v.symptom in zuordnen.HAUS_SYMPTOME and v.haus_id):
+                    anz = len(v.verknuepft) + 1
+                    self._schreiben(
+                        "VERKNÜPFT",
+                        f"Mögliches Cluster-Problem im Haus: {anz} Meldungen ({v.symptom})",
+                        v.id,
+                    )
                 if signal.rolle == "gast" and signal.text:
                     v.nachrichten.append(zahlenschutz(signal.text))
                 v.merkmale |= set(vs.merkmale)

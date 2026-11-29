@@ -1,0 +1,168 @@
+{
+  "name": "ein_haus_drei_wohnungen",
+  "beschreibung": "Demo-Case „Ein Haus, drei Wohnungen“: Cluster-Erkennung im Haus, Gebäude-Ticket, regionaler Lager-Treffer (Fernseher, 0 € Kauf), Handwerker-Termin + Rückbau auf 0 € (Fenster), proaktive Nachfrage an Wohnung A, Stadt-Auslastung mit Begründung & Umzug (Hold → Buchung → Codes).",
+  "start": "2026-11-28T08:00",
+  "stufe2": false,
+  "zusatz_wohnungen": [
+    {
+      "id": "demo-wien-donaukanal",
+      "name": "Donaukanal Suite",
+      "haus": "demo-haus-donaukanal",
+      "anlage": "demo-anlage-wien",
+      "stadt": "Wien",
+      "land": "AT",
+      "plaetze": 2,
+      "betten": 1,
+      "heizung": "District heating",
+      "nachtpreis": 165.0,
+      "reinigungspreis": 65.0
+    }
+  ],
+  "schritte": [
+    {
+      "zeit": "2026-11-28T08:10",
+      "titel": "08:10 · Gast B (Text): „Heizung kalt“ — Wohnung B wird rot",
+      "als": "gast",
+      "absender": "Gast B",
+      "reservierung": "S06",
+      "quelle": "chat",
+      "text": "Heizung kalt.",
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "keine_heizung",
+        "meldungen": [["defekt", "ja"]]
+      }
+    },
+    {
+      "zeit": "2026-11-28T08:40",
+      "titel": "08:40 · Gast C (Text): „Bei uns auch kalt“ — Haus orange (Cluster, 2 Meldungen)",
+      "als": "gast",
+      "absender": "Gast C",
+      "reservierung": "S10",
+      "quelle": "chat",
+      "text": "Bei uns auch kalt.",
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "keine_heizung",
+        "meldungen": [["defekt", "ja"]]
+      }
+    },
+    {
+      "zeit": "2026-11-28T08:45",
+      "titel": "08:45 · Pipeline: Gebäude-Ticket — B & C als Kinder, Wohnung A betroffen (noch keine Meldung)",
+      "als": "system",
+      "absender": "Pipeline",
+      "wohnung": "S06",
+      "quelle": "system",
+      "text": "Cluster im Haus bestätigt: ein gemeinsames Gebäude-Ticket statt zwei Einzelaufträgen.",
+      "verstanden": {
+        "fallart": "gebaeude",
+        "symptom": "keine_heizung",
+        "meldungen": []
+      }
+    },
+    {
+      "zeit": "2026-11-28T10:00",
+      "titel": "10:00 · Gast A (Text): „Fernseher geht nicht“ — Lager-Treffer Wien (-1 Bestand, 0 € Kauf)",
+      "als": "gast",
+      "absender": "Gast A",
+      "reservierung": "S07",
+      "quelle": "chat",
+      "objekt": "geraet:TV",
+      "text": "Fernseher geht nicht.",
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "geraet_defekt",
+        "meldungen": [["defekt", "ja"], ["teil_noetig", "Fernseher"]]
+      }
+    },
+    {
+      "zeit": "2026-11-28T10:05",
+      "titel": "10:05 · Gast A (Anruf): „Das Fenster geht nicht auf“ — Handwerker, Termin & Gebühr vorgemerkt",
+      "als": "gast",
+      "absender": "Gast A",
+      "reservierung": "S07",
+      "quelle": "voice",
+      "objekt": "geraet:Window",
+      "text": "Das Fenster geht nicht auf.",
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "geraet_defekt",
+        "meldungen": [["defekt", "ja"], ["termin_gebucht", "ja"]]
+      }
+    },
+    {
+      "zeit": "2026-11-28T10:40",
+      "titel": "10:40 · Gast A (Text): „Fenster geht wieder“ — Rückbau: Absage, Termin gestrichen, 0 € Gegenbuchung",
+      "als": "gast",
+      "absender": "Gast A",
+      "reservierung": "S07",
+      "quelle": "chat",
+      "vorgang": {"objekt": "geraet:Window", "wohnung": "S07"},
+      "text": "Fenster geht wieder.",
+      "verstanden": {
+        "meldungen": [["defekt", "nein"]]
+      }
+    },
+    {
+      "zeit": "2026-11-28T10:45",
+      "titel": "10:45 · Bücher-Check: Lagerentnahme Fernseher (-1) · Gegenbuchung Fenster (= 0 €)",
+      "uhr": true
+    },
+    {
+      "zeit": "2026-11-28T11:00",
+      "titel": "11:00 · Pipeline (proaktiv): Nachricht an Gast A — „Is your heating working?“",
+      "vorgang": {"fallart": "gebaeude", "symptom": "keine_heizung"},
+      "fakt": "proaktiv_geprueft",
+      "wert": "ja",
+      "rolle": "system",
+      "absender": "Pipeline"
+    },
+    {
+      "zeit": "2026-11-28T11:04",
+      "titel": "11:04 · Gast A (Text): „Now that you ask, it's getting cold.“ — Wohnung A wird rot (Kind von Gebäude-Ticket)",
+      "als": "gast",
+      "absender": "Gast A",
+      "reservierung": "S07",
+      "quelle": "chat",
+      "text": "Now that you ask, it's getting cold.",
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "keine_heizung",
+        "meldungen": [["defekt", "ja"]]
+      }
+    },
+    {
+      "zeit": "2026-11-28T11:06",
+      "titel": "11:06 · Pipeline: Auslastung Wien geprüft — jede Wohnung begründet, Hold & Umzugsangebot an Gast A",
+      "vorgang": {"fallart": "defekt", "symptom": "keine_heizung", "wohnung": "S07"},
+      "fakt": "umzug_pruefen",
+      "wert": "ja",
+      "rolle": "system",
+      "absender": "Pipeline"
+    },
+    {
+      "zeit": "2026-11-28T11:10",
+      "titel": "11:10 · Gast A (Text): „Yes, we'll move.“ — Reinigung & Bezugscheck gestartet",
+      "als": "gast",
+      "absender": "Gast A",
+      "reservierung": "S07",
+      "quelle": "chat",
+      "vorgang": {"fallart": "defekt", "symptom": "keine_heizung", "wohnung": "S07"},
+      "text": "Yes, we'll move.",
+      "verstanden": {
+        "meldungen": [["umzug_zustimmung", "ja"]]
+      }
+    },
+    {
+      "zeit": "2026-11-28T11:12",
+      "titel": "11:12 · Reinigung bestätigt Bezugscheck — Hold wird Buchung, Codes aktiv, Haus X grün",
+      "vorgang": {"fallart": "defekt", "symptom": "keine_heizung", "wohnung": "S07"},
+      "fakt": "bezugsfertig",
+      "wert": "ja",
+      "bezug": "demo-wien-donaukanal",
+      "rolle": "reinigung",
+      "absender": "Reinigung Wien"
+    }
+  ]
+}
