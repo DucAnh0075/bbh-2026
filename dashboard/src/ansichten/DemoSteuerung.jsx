@@ -200,7 +200,7 @@ export default function DemoSteuerung({ schliessen }) {
           <div className="leise klein">{t.sprache === "en"
             ? "Reset with look-back: the pipeline reads the past and finds today's problems before any guest writes."
             : "Zurücksetzen mit Vorlauf: Die Pipeline liest die Vergangenheit und findet die Probleme des Tages, bevor ein Gast schreibt."}</div>
-          <button className="knopf klein demo-vonvorn" disabled={beschaeftigt}
+          <button className="knopf klein demo-vorlauf" disabled={beschaeftigt}
             onClick={() => laufen(async () => { await a.zuruecksetzen(true); window.location.hash = "waechter"; })}>
             {t.sprache === "en" ? "Run look-back, show watchers" : "Vorlauf starten, Wächter zeigen"}
           </button>
