@@ -73,3 +73,33 @@ def test_anliegen_nicht_an_fremde_anreise(monkeypatch):
                  {"anliegen": [{"art": "umzug"}]}, reservierung=R1)
     ziel = [z for z in zeilen if z.art == "ZUORDNEN" and "Anliegen umzug" in z.text]
     assert ziel and ziel[0].vorgang_id == 1
+
+
+# ---------- 4: frist_genannt zieht die nächste Gastnachricht vor ----------
+
+def _angebot(p):
+    return next(tk for k, tk in p.vorgaenge[1].tickets.items()
+                if k.startswith("gaestekommunikation/angebot/"))
+
+
+def test_frist_genannt_zieht_naechste_gastnachricht_vor():
+    p = neu()
+    sag(p, "2026-12-03T09:00", "gast", "Dusche kaputt, bitte bis 09:40 Bescheid.",
+        {**DUSCHE, "frist_genannt": "2026-12-03T09:40"}, reservierung=R1)
+    assert _angebot(p).soll.frist == t("2026-12-03T09:10")     # statt 09:30
+
+
+def test_frist_genannt_spaeter_als_normal_bleibt():
+    p = neu()
+    sag(p, "2026-12-03T09:00", "gast", "Dusche kaputt, bitte bis 12 Uhr.",
+        {**DUSCHE, "frist_genannt": "2026-12-03T12:00"}, reservierung=R1)
+    assert _angebot(p).soll.frist == t("2026-12-03T09:30")
+
+
+def test_frist_genannt_aendert_vorhandene_gastnachricht_nicht():
+    p = neu()
+    sag(p, "2026-12-03T09:00", "gast", "Dusche kaputt", DUSCHE, reservierung=R1)
+    sag(p, "2026-12-03T09:05", "gast", "Bitte bis 09:40 Bescheid.",
+        {"meldungen": [], "frist_genannt": "2026-12-03T09:40"}, reservierung=R1, vorgang=1)
+    assert p.vorgaenge[1].wert("frist_genannt") == "2026-12-03T09:40"
+    assert _angebot(p).soll.frist == t("2026-12-03T09:30")

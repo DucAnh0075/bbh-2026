@@ -36,7 +36,7 @@ from pipeline import (
 from pipeline.archiv import Archiv
 from pipeline import einstellungen as einstellungen_modul
 from pipeline.aussenwelt import Aussenwelt
-from pipeline.einstellungen import MINIWELT, REPO
+from pipeline.einstellungen import MINIWELT, REPO, TZ
 from pipeline.finanzbuch import Finanzbuch
 from pipeline.kalender import HoldKonflikt, Kalender
 from pipeline.ki import KI, KeineKI, KIFehler
@@ -1205,6 +1205,7 @@ class Pipeline:
                 self._schreiben("WIDERSPR", zahlenschutz(text), v.id)
         soll = list(w.soll(v, k)) + self._kern_soll(v)
         soll += self._sonderweg(v, k, soll)
+        soll = self._frist_genannt(v, soll)
         erledigt = set(w.erledigt(v, k)) | self._kern_erledigt(v)
         self._letztes_soll[v.id] = {s.schluessel for s in soll}
         self._letztes_erledigt[v.id] = erledigt
@@ -1214,6 +1215,31 @@ class Pipeline:
         liest = getattr(w, "liest", None)          # K3/T32: zusätzliche gelesene Ressourcen
         if liest is not None:
             v.abhaengig |= set(liest(v, k))
+
+    def _frist_genannt(self, v: Vorgang, soll: list[SollTicket]) -> list[SollTicket]:
+        """K4 (T44): nennt der Gast eine Frist, ist die nächste Gastnachricht spätestens
+        30 Min. davor fällig (nur wenn früher als ihre normale Frist). Gilt für Nachrichten,
+        die nach der Nennung neu entstehen, solange die Frist noch nicht vorbei ist; eine
+        einmal vorgezogene Frist bleibt stehen."""
+        roh = (v.wert("frist_genannt") or "").strip()
+        try:
+            genannt = datetime.fromisoformat(roh)
+        except ValueError:
+            return soll
+        if len(roh) <= 10:                        # nur ein Tag: 12:00 (wie hausregel)
+            genannt = genannt.replace(hour=12, minute=0)
+        genannt = (genannt.replace(tzinfo=TZ) if genannt.tzinfo is None
+                   else genannt.astimezone(TZ))
+        grenze = genannt - timedelta(minutes=30)
+        jetzt = self.uhr.jetzt()
+        neu = []
+        for s in soll:
+            if s.abteilung == "gaestekommunikation" and s.frist is not None and grenze < s.frist:
+                t = v.tickets.get(s.schluessel)
+                if (t is None and jetzt < genannt) or (t is not None and t.soll.frist == grenze):
+                    s = replace(s, frist=grenze)
+            neu.append(s)
+        return neu
 
     def _sonderweg(self, v: Vorgang, k: Kontext, soll: list[SollTicket]) -> list[SollTicket]:
         """Task 20: `sonderweg.ergaenzen` ergänzt das Soll; Meldungen mit Rolle `gemini`,
