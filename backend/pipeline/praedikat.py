@@ -47,6 +47,7 @@ _ERLAUBT = re.compile("|".join([
     r"\b\d{1,2}\.\d{1,2}\.\d{2,4}(?!\d)",
     r"\b\d{1,2}:\d{2}(?::\d{2})?(?!\d)",
     r"\b\d+[.,]\d{2}\s?(?:€|EUR)",
+    r"\b\d{4}(?:\.\d{4}){1,3}\b(?!\.?\d)",             # Objekt-Hierarchie (Stadt.Anlage.Haus), kein Code
 ]))
 _CODE = re.compile(r"(?<![0-9A-Za-z])\d{4,}#?(?![0-9A-Za-z])")   # `_`/`-` davor zählt nicht als Kennung
 
