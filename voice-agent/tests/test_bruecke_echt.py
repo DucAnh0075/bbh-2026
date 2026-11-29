@@ -225,3 +225,15 @@ def test_zuruecksetzen_mit_vorlauf_bringt_waechter(echt_an):
         assert isinstance(f["wohnung"], dict) and "name" in f["wohnung"]
     assert c.post("/api/pipeline/zuruecksetzen").status_code == 200  # ohne Body: ohne Vorlauf
     assert c.get("/api/pipeline/vorgaenge").json() == []
+
+
+def test_buchungen_haben_id(echt_an):
+    """Wunsch Session 3: jede Buchung mit `id`, Gegenbuchungen zeigen per `bezug` darauf."""
+    ctx = _anruf(HOFFMANN_PHONE)
+    _job(ctx, "repair", "TV does not work", "no picture")
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    echt_an.melden(ctx, {"fallart": "defekt", "meldungen": [["defekt", "nein"]], "_vorgang": vid}, "TV works again")
+    buchungen = echt_an.finanzen()["buchungen"]
+    assert buchungen and all(b["id"] for b in buchungen)
+    ids = {b["id"] for b in buchungen}
+    assert all(b["bezug"] in ids for b in buchungen if b["bezug"])

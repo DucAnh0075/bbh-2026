@@ -253,8 +253,9 @@ def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = 
                              "bei": t.get("freigabe_bei"), "seit": None, "grund": t["grund"]}
                             for t in bj.alle_tickets(tickets) if t["status"] == "wartet_freigabe"],
         "finanzen": {"zugesagt_eur": fb.zugesagt(v.id), "gebucht_eur": fb.gebucht(v.id),
-                     "buchungen": [{"zeit": _iso(b.zeit), "art": b.art, "betrag_eur": b.betrag, "ticket": b.ticket_id,
-                                    "bezug": b.bezug} for b in fb.alle() if b.vorgang_id == v.id]},
+                     "buchungen": [{"id": b.id, "zeit": _iso(b.zeit), "art": b.art, "betrag_eur": b.betrag,
+                                    "ticket": b.ticket_id, "bezug": b.bezug, "grund": b.grund}
+                                   for b in fb.alle() if b.vorgang_id == v.id]},
         "tagebuch": [{"nr": e.nr, "zeit": _iso(e.gemeldet_um), "rolle": e.rolle, "absender": e.absender,
                       "fakt": e.fakt, "wert": _sauber(e.wert), "bezug": e.bezug,
                       "wirkung": "widerspruch" if id(e) in abgelehnt else "uebernommen"}
