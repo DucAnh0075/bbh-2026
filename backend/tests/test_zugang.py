@@ -179,3 +179,16 @@ def test_nachfrage_vor_versand_zaehlt_nicht():
     bestaetigen(p, tuer(p))
     geraet(p, "2026-11-28T23:46", "code_ohne_schloss")
     assert len(ersatz_nachrichten(p)) == 1
+
+
+def test_kein_neuer_code_wenn_gast_drin():
+    """Review K6: Ist der Gast drin, löst ein „Danke“ keine weitere Code-Nachricht aus."""
+    p = neu()
+    geraet(p, "2026-11-28T10:00", "akku", prozent=9)
+    bestaetigen(p, tuer(p))
+    geraet(p, "2026-11-28T23:46", "code_ohne_schloss")
+    assert len(ersatz_nachrichten(p)) == 1
+    p.vorspulen(t("2026-11-28T23:55"))
+    p.fakt(tuer(p).id, "gast_drin", "ja", bezug=R8, rolle="gast")
+    _nachfrage(p, "2026-11-28T23:58", "Danke, wir sind drin!")
+    assert len(ersatz_nachrichten(p)) == 1

@@ -214,6 +214,8 @@ def _erneut(v, res, w, ersatz: str) -> list[SollTicket]:
     for n in range(1, _nachfragen(v) - basis + 1):
         key = f"{ersatz}.n{n}"
         alt = v.tickets.get(key)
+        if alt is None and _gast_drin(v, res.id):
+            break                                # Gast ist drin: kein neuer Code-Versand (z. B. auf „Danke“)
         text = (alt.soll.detail("text") if alt is not None
                 else _text(vorlage, res.sprache, code=f"{{geheim:ersatz:{w}}}"))
         out.append(SollTicket(
