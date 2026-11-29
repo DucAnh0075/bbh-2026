@@ -103,3 +103,23 @@ def test_frist_genannt_aendert_vorhandene_gastnachricht_nicht():
         {"meldungen": [], "frist_genannt": "2026-12-03T09:40"}, reservierung=R1, vorgang=1)
     assert p.vorgaenge[1].wert("frist_genannt") == "2026-12-03T09:40"
     assert _angebot(p).soll.frist == t("2026-12-03T09:30")
+
+
+# ---------- 5: W9 liest auch den Fakt ankunft_eta ----------
+
+def test_nachtankunft_liest_fakt_ankunft_eta():
+    def ankunft(p):          # Mi 02.12.: R15 kommt laut Buchung um 01:00, kein Nachtdienst
+        [tk] = [tk for v in p.vorgaenge.values() for k, tk in v.tickets.items()
+                if k.startswith("lead_gaesteservice/nachtdienst/2026-12-02")]
+        return tk.soll.detail("ankunft")
+
+    from pipeline.vorlauf import vorlauf
+    p = bauen("mini", t("2026-11-28T10:00"), stufe2=False)
+    vorlauf(p, text=False)
+    p.vorspulen(t("2026-11-28T10:05"))
+    assert R1 not in ankunft(p)                      # R1 hat keine ETA in der Buchung
+    p.einliefern(eingang.nachricht(
+        t("2026-11-28T10:05"), "gast", "Gast", "Wir kommen erst um 1 Uhr nachts.", p.welt,
+        reservierung=R1, verstanden={"ankunft_eta": "01:00", "fallart": "zugang"}))
+    p.vorspulen(t("2026-11-28T10:10"))
+    assert f"{R1} 03.12. 01:00" in ankunft(p)
