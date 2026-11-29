@@ -217,7 +217,7 @@ export default function Rollen({ gehe, aktiveRolle, waehlePerspektive }) {
       </div>
       <div className="rl-flaeche">
         {rolle === "leitstand" ? <Leitstand gehe={gehe} zaehler={zaehler} setRolle={setRolle} />
-          : rolle === "gast" ? <GastHandy />
+          : rolle === "gast" ? <GastHandy gehe={gehe} waehlePerspektive={waehleRolle} />
           : <Abteilung key={rolle} rolle={rolle} gehe={gehe} />}
       </div>
     </div>

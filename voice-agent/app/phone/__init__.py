@@ -41,8 +41,15 @@ IN_RATE = 16000   # what the page sends; same as the browser pipeline's input ra
 OUT_RATE = 24000  # what the page plays; same as the browser pipeline's output rate
 
 SCENARIO_HINTS = {
+    "NEU": "Neuer Fall · im Haus, noch kein Defekt",
     "S06": "Rauchmelder piept, Late Check-out",
     "S02": "Spät angekommen, kommt nicht in die Wohnung",
+    "S01": "Heizung / Therme F.28, Kind im Haus",
+    "S03": "Schimmel, Kind mit Asthma",
+    "S04": "Kalte Dusche / Zentralheizung Vorderhaus",
+    "S05": "Garage & Waschmaschine",
+    "S07": "Eine Woche verlängern (Firmenrechnung)",
+    "S09": "Internet ausgefallen vor wichtigem Call",
 }
 
 
