@@ -53,9 +53,15 @@ function VorgangLeer() {
 function VorgangReiter() {
   const { s, a } = useArbio();
   const t = useT();
+  const leiste = useRef(null);
+  // Der gewählte Reiter bleibt sichtbar, auch bei vielen Vorgängen.
+  useEffect(() => {
+    const an = leiste.current?.querySelector(".reiter-knopf.an");
+    if (an?.scrollIntoView) an.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [s.auswahl, s.liste.length]);
   if (!s.liste.length) return null;
   return (
-    <div className="reiter scroll" role="tablist">
+    <div className="reiter scroll" role="tablist" ref={leiste}>
       {s.liste.map((x) => {
         const geaendert = s.aenderungen[x.id] && Object.keys(s.aenderungen[x.id]).length > 0;
         const freigaben = Array.isArray(x.freigaben_offen) ? x.freigaben_offen.length : Number(x.freigaben_offen || 0);
@@ -240,7 +246,7 @@ function TicketZeile({ x, tiefe, aenderungen, elternAbt }) {
             {(zurueck || x.status === "blockiert" || x.status === "wartet_freigabe") && x.grund && (
               <span className={zurueck ? "tk-grund" : "leise"}>{zurueck ? `${t.w("status", x.status)}, ${t("ticket.grund")} ` : ""}{ohneCodes(x.grund)}</span>
             )}
-            {x.rueckbau && <span className={`chip ${x.rueckbau === "fertig" ? "" : x.rueckbau === "gescheitert" ? "dringend" : "hoch"}`}>{t("ticket.rueckbau")}: {t.w("rueckbau", x.rueckbau)}</span>}
+            {x.rueckbau && x.rueckbau !== "keiner" && <span className={`chip ${["fertig", "erledigt"].includes(x.rueckbau) ? "" : x.rueckbau === "gescheitert" ? "dringend" : "hoch"}`}>{t("ticket.rueckbau")}: {t.w("rueckbau", x.rueckbau)}</span>}
           </div>
         </div>
         <div className="tk-rechts">
@@ -501,9 +507,24 @@ function eingaenge(v, global = []) {
   (v.tagebuch || []).forEach((e) => {
     if (e.rolle === "gast" || ["system", "pipeline", "uhr"].includes(String(e.rolle).toLowerCase())
       || /^(pipeline|uhr)$/i.test(e.absender || "") || schonDa.has(uhrzeit(e.zeit))) return;
-    aus.push({ rolle: "system", text: `${e.absender}: ${e.fakt} = ${e.wert}`, zeit: e.zeit, seq: `t${e.nr}` });
+    aus.push({ rolle: "system", text: `${e.absender}: ${faktText(e.fakt, e.wert)}`, zeit: e.zeit, seq: `t${e.nr}` });
   });
   return aus.sort((x, y) => String(uhrzeit(x.zeit)).localeCompare(String(uhrzeit(y.zeit))));
+}
+
+/** Fakt lesbar: Werte, die als JSON kommen (z. B. eine Zusage), werden zu „zusage: spaet checkout 12:30“. */
+function faktText(fakt, wert) {
+  const w = String(wert ?? "");
+  if (w.startsWith("{")) {
+    try {
+      const o = JSON.parse(w);
+      const teile = [o.art, o.wert, o.faellig && `bis ${o.faellig}`].filter(Boolean).map((x) => String(x).replace(/_/g, " "));
+      return `${fakt}: ${teile.join(" ") || "…"}`;
+    } catch {
+      return `${fakt}`;
+    }
+  }
+  return `${fakt} = ${w}`;
 }
 
 function GastSchreiben({ v, a, t }) {
