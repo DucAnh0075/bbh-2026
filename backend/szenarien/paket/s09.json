@@ -50,8 +50,7 @@
       {"fakt": {"fakt": "gast_selbsthilfe", "wohnung": "S09"}}}},
     {"paket": {"situation": "S09", "nummer": 4},
      "verstanden": {"fallart": "defekt", "symptom": "kein_internet", "sprache": "en", "meldungen": [["defekt", "nein"]]}},
-    {"offen": "„wieder da“ (Absender Gast aus aus_paket) widerspricht defekt=ja des namentlichen Absenders aus dem Verlauf, Wert bleibt ja, Vorgang bleibt offen — eingang/tagebuch",
-     "pruefe": {"id": "S09#4", "ausdruck": {"vorgang": {"fallart": "defekt", "wohnung": "S09", "weg": "extern", "status": ["erledigt"]}}}},
+    {"pruefe": {"id": "S09#4", "ausdruck": {"vorgang": {"fallart": "defekt", "wohnung": "S09", "weg": "extern", "status": ["erledigt"]}}}},
     {"paket": {"situation": "S09", "nummer": 5},
      "verstanden": {"anliegen": [{"art": "entschaedigung"}], "sprache": "en"}},
     {"pruefe": {"id": "S09#5", "ausdruck":

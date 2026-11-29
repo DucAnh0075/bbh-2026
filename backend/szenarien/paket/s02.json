@@ -91,8 +91,7 @@
      "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door",
                                   "meldungen": [["defekt", "ja"]]}],
                     "merkmale": ["aerger"], "sprache": "en"}},
-    {"offen": "Dringlichkeit bewertet Zugangs-Vorgänge nicht (PRIO „kein Defekt-Vorgang“), Gast `hoch` fehlt (dringlichkeit, workflows/zugang)",
-     "pruefe": {"id": "S02#6", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S02#6", "ausdruck": {"alle": [
       {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang"}},
       {"kein": {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang", "anzahl_min": 2}}},
       {"protokoll": {"art": "PRIO", "enthaelt": "Gast hoch"}}

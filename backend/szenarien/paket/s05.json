@@ -31,10 +31,10 @@
       {"ticket": {"schluessel_beginnt": "reinigung/zusatzkraft/", "wohnung": "S05", "status": ["offen", "ausgefuehrt", "erledigt"]}}}},
     {"paket": {"situation": "S05", "nummer": 3},
      "verstanden": {"fallart": "zusage", "meldungen": [["reinigung_ende", "2026-11-28T13:20", "S05"]]}},
-    {"offen": "Plan-Ereignis reinigung_fertig fehlt im Szenario-Läufer (szenario: kein Schritt für eingang.plan), Wächter reinigung sieht den Auftrag nie fertig",
-     "pruefe": {"id": "S05#3", "ausdruck": {"vorgang": {"fallart": "nicht_sauber", "wohnung": "S05"}}}},
-    {"offen": "wie S05#3: ohne Plan-Ereignis kein fertig_melden, kein Verdacht, keine Nachkontrolle (szenario, waechter/reinigung)",
-     "pruefe": {"id": "S05#D3", "ausdruck": {"alle": [
+    {"zeit": "2026-11-28T13:20", "titel": "Plan-Ereignis: Reinigung der Wohnung S05 fertig gemeldet",
+     "plan": {"ereignis": "reinigung_fertig", "wohnung": "S05"}},
+    {"pruefe": {"id": "S05#3", "ausdruck": {"vorgang": {"fallart": "nicht_sauber", "wohnung": "S05"}}}},
+    {"pruefe": {"id": "S05#D3", "ausdruck": {"alle": [
       {"vorgang": {"fallart": "nicht_sauber", "wohnung": "S05"}},
       {"ticket": {"schluessel_beginnt": "reinigung/nachkontrolle", "wohnung": "S05", "vor": "2026-11-28T15:00"}}]}}},
     {"paket": {"situation": "S05", "nummer": 4},

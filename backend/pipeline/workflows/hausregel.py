@@ -26,6 +26,7 @@ from pipeline.modell import Meldung, SollTicket
 
 QUELLE = "Spec §28, A8, A10"
 FAKTEN: set[str] = {"beschwerde_nr", "frist_genannt", "storno_zustimmung", "schaden",
+                    "personen_anwesend", "eigentuemer_anfrage",
                     "frist_abgelaufen", "erledigt", "antwort", "ergebnis"}
 
 VERSTOSS_SYMPTOME = frozenset({"laerm", "haustier_verstoss", "schaden_gast"})
@@ -371,6 +372,23 @@ def _verstoss(v, k) -> list[SollTicket]:
             ergebnis=f"Eigentümer über die Beschwerde Nr. {nr} informieren (nur über die "
                      "Objektbetreuung, keine direkte Nachricht)", frist=st_frist,
             details=(("wohnung", w), ("beschwerde_nr", nr)), nachweis="erledigt"))
+        anfrage_roh = v.wert("eigentuemer_anfrage")
+        if anfrage_roh:
+            try:
+                anf_zeit = datetime.fromisoformat(anfrage_roh)
+                anf_zeit = anf_zeit.replace(tzinfo=TZ) if anf_zeit.tzinfo is None else anf_zeit.astimezone(TZ)
+            except ValueError:
+                anf_zeit = zeit
+            ant_frist = max(anf_zeit, datetime.combine(anf_zeit.date(), time(18, 0), tzinfo=TZ))
+            out.append(SollTicket(
+                schluessel=f"objektbetreuung/eigentuemer_antwort#{r}", abteilung="objektbetreuung",
+                aktion="auftrag",
+                ergebnis=f"Anfrage des Eigentümers zur Beschwerde Nr. {nr} mit Faktenpaket "
+                         "beantworten (nur über die Objektbetreuung)", frist=ant_frist,
+                details=(("wohnung", w), ("beschwerde_nr", nr),
+                         ("fakten", "\n".join(_fakten(v))),
+                         ("eigene_auskuenfte", "\n".join(_eigene_auskuenfte(v, k)))),
+                nachweis="erledigt"))
 
     # 3. Schaden danach.
     schaden = _schaden(v)
@@ -445,15 +463,22 @@ def meldet(v, schluessel: str, text: str) -> list[Meldung]:
 
 
 def folgen(v, k) -> list[tuple[int, Meldung]]:
-    """Fakt `beschwerde_nr` aus dem Archiv, wenn es mehr weiß als die Mail."""
+    """Fakt `beschwerde_nr` aus dem Archiv und `personen_anwesend` aus der Buchung (Quelle buchung)."""
     if art(v) != "verstoss" or v.symptom not in VERSTOSS_SYMPTOME:
         return []
+    out: list[tuple[int, Meldung]] = []
     nr = beschwerde_nr(v, k)
     bekannt = [n for (f, _), w in v.stand.items() if f == "beschwerde_nr"
                if (n := _zahl(w)) is not None]
-    if bekannt and max(bekannt) >= nr:
-        return []
-    return [(v.id, Meldung("beschwerde_nr", str(nr), "archiv"))]
+    if not (bekannt and max(bekannt) >= nr):
+        out.append((v.id, Meldung("beschwerde_nr", str(nr), "archiv")))
+    if (any(f == "personen_anwesend" for f, _ in v.stand)
+            and v.wert("personen_anwesend", "buchung") is None):
+        res = _res(v, k, _beschwerde_zeit(v))
+        if res is not None:
+            out.append((v.id, Meldung("personen_anwesend",
+                                      str(res.erwachsene + res.kinder), "buchung")))
+    return out
 
 
 def abgeschlossen(v, k) -> bool:

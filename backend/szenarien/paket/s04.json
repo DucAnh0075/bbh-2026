@@ -29,8 +29,7 @@
       {"protokoll": {"art": "WEG", "enthaelt": "Haus-Vorgang"}},
       {"kein": {"ticket": {"schluessel_beginnt": "handwerker/auftrag", "wohnung": "S04"}}}
     ]}}},
-    {"offen": "Störungs-Sperre greift nicht: Wissenseintrag des Hauses trägt Tag `technical`, THEMA_SYMPTOME erwartet `hot_water`/`heating` (workflows/wissenskonflikt.stoerungen)",
-     "pruefe": {"id": "S04#D2", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S04#D2", "ausdruck": {"alle": [
       {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S04"}},
       {"ticket": {"schluessel_beginnt": "objektbetreuung/wissen_sperren/", "wohnung": "S04", "status": ["erledigt"]}}
     ]}}},
