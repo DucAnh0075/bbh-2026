@@ -143,7 +143,7 @@ export default function DemoSteuerung({ schliessen }) {
       </div>
 
       <div className="demo-abschnitt">
-        <small className="demo-etikett">{t("demo.szenario")}</small>
+        <small className="demo-etikett">{info?.name && !["dusche", "Dusche in drei Akten"].includes(info.name) ? `${t.sprache === "en" ? "Scenario" : "Szenario"}: ${info.name}` : t("demo.szenario")}</small>
         {info && !info.name && info.verfuegbar?.length ? (
           <>
             <div className="leise klein">{t.sprache === "en" ? "Load a scenario of the real pipeline:" : "Szenario der echten Pipeline laden:"}</div>
@@ -171,6 +171,16 @@ export default function DemoSteuerung({ schliessen }) {
               {t("demo.weiter")}
             </button>
             <div className="leise klein demo-tasten">{t.sprache === "en" ? "Keys: → next step · D demo panel · 1–4 screens" : "Tasten: → nächster Schritt · D Demo-Fenster · 1–4 Bildschirme"}</div>
+            {info.verfuegbar?.length > 1 && (
+              <div className="zeile" style={{ marginTop: 8 }}>
+                <select className="feld wachsen" value={wahl} onChange={(e) => setWahl(e.target.value)} aria-label="Szenario">
+                  {info.verfuegbar.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <button className="knopf klein" disabled={beschaeftigt} onClick={() => laufen(() => a.szenarioLaden(wahl))}>
+                  {t.sprache === "en" ? "Load" : "Laden"}
+                </button>
+              </div>
+            )}
             {schritt > 0 && (
               <button className="knopf klein demo-vonvorn" disabled={beschaeftigt} onClick={() => laufen(() => a.szenarioLaden(info.name))}>
                 {t.sprache === "en" ? "Restart scenario" : "Szenario von vorn"}
