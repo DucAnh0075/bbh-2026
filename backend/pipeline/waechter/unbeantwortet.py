@@ -29,7 +29,7 @@ def basis(res: str) -> str:
 def _in_schicht(p, zeit: datetime, team: dict | None) -> bool:
     verfuegbar = ((team or {}).get("attributes") or {}).get("availability")
     if team is not None and zeitfenster(verfuegbar):
-        return p.welt.erreichbar(team, zeit)
+        return p.welt.erreichbar(team, zeit, ohne="on call")   # K5: Rufbereitschaft ist keine Schicht
     return SCHICHT[0] <= zeit.time() < SCHICHT[1]
 
 

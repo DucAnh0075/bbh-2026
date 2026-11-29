@@ -55,3 +55,15 @@ def test_akku_meldung_ohne_schloss_behaelt_batterie_ticket():
                                        "meldungen": [["akku_prozent", "5"]]}]}))
     assert v.tickets[key].status != "zurueckgezogen"
     assert not any(k.startswith("objektbetreuung/batterien/#") for k in v.tickets)
+
+
+def test_rufbereitschaft_ist_keine_schicht(monkeypatch):
+    """W3: Ein Fenster „nur Rufbereitschaft“ ist keine Schicht; nachts gilt 07:15."""
+    from pipeline.waechter import unbeantwortet
+    p = bauen("mini", t(START), stufe2=False)
+    team = {"name": "gk", "attributes": {"availability":
+            "Shifts 07:00 to 23:00 every day. 23:00 to 07:00 only one person on call by phone."}}
+    monkeypatch.setattr(p.welt, "team", lambda abteilung, stadt: team)
+    assert unbeantwortet.frist(p, t("2026-11-28T03:12"), "x") == t("2026-11-28T07:15")
+    assert unbeantwortet.frist(p, t("2026-11-28T10:00"), "x") == t("2026-11-28T10:15")
+    assert p.welt.erreichbar(team, t("2026-11-28T03:12"))          # Rufbereitschaft bleibt erreichbar
