@@ -234,6 +234,33 @@ def test_teil_verbaut_keine_rueckabwicklung(k):
     assert f"handwerker/teilkauf/{TEIL}#1" in defekt.erledigt(v, k)
 
 
+def test_teil_ohne_katalogpreis_bucht_erst_nach_freigabe_mit_betrag():
+    from pipeline import eingang
+    from pipeline.kern import bauen
+
+    teil = "Zündelektrode"
+    p = bauen("mini", t("2026-12-03T08:55"), stufe2=False)
+    p.einliefern(eingang.nachricht(
+        t("2026-12-03T09:00"), "gast", "Gast", "Dusche kaputt", p.welt, reservierung=R1,
+        verstanden={"fallart": "defekt", "symptom": "dusche_defekt",
+                    "meldungen": [["defekt", "ja"]]}))
+    v = p.vorgaenge[1]
+    p.fakt(v.id, "teil_noetig", teil, rolle="handwerker", absender="Handwerker")
+    p.fakt(v.id, "teil_im_lager", "nein", bezug=teil, rolle="lager", absender="Lager")
+    kauf_key = f"handwerker/teilkauf/{teil}#1"
+    ausgabe_key = f"finanzen/ausgabe/{teil}#1"
+    assert v.tickets[kauf_key].status == "wartet_freigabe"
+    assert v.tickets[kauf_key].soll.betrag_eur is None and v.tickets[kauf_key].soll.betrag_offen
+    # Keine Kind-Buchung ohne Betrag (verhindert Finanzbuch-Absturz mit betrag=None).
+    assert ausgabe_key not in v.tickets
+    p.freigeben(v.tickets[kauf_key].id, "Lead", betrag=145.0)
+    assert v.tickets[kauf_key].status == "ausgefuehrt"
+    assert v.tickets[kauf_key].soll.betrag_eur == 145.0
+    assert v.tickets[ausgabe_key].status == "erledigt"
+    assert v.tickets[ausgabe_key].soll.betrag_eur == 145.0
+    assert p.finanzbuch.gebucht(v.id) == 145.0
+
+
 # ---------- Eigentümer ----------
 
 def test_eigentuemer_anruf(k):

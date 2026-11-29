@@ -208,6 +208,8 @@ def test_gutschrift_braucht_bezug():
         fb.buchen(1, "x", "gutschrift", 95, ZEIT, "positiv", bezug=a.id)
     with pytest.raises(ValueError):
         fb.buchen(1, "x", "quatsch", 1, ZEIT, "unbekannte Art")
+    with pytest.raises(ValueError):
+        fb.buchen(1, "x", "ausgabe", None, ZEIT, "ohne Betrag")
 
 
 # --- Lager --------------------------------------------------------------

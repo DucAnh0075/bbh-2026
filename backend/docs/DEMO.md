@@ -33,7 +33,7 @@ Sonderstück, wenn Zeit und Netz da sind (statt 0:00–0:25): **am Handy über `
 
 In der Demo-Steuerung stehen auch die Paket-Szenarien **Paket S01 bis S14** und **Ein Samstag** (`paket/tag`, alle Situationen an einem Tag, 292 Schritte, am Ende rund 70 Vorgänge). Auswahl → Laden, dann →. Alle 16 Szenarien laufen über die Schnittstelle bis zum letzten Schritt ohne Fehler (geprüft 05:20). Für Rückfragen der Jury eignet sich zum Beispiel S05: Ein Ja im Chat verschiebt die Reinigung und fordert eine zweite Kraft an.
 
-Achtung im Samstag: Die Freigabe „Zündelektrode kaufen“ (V22) ist in der Oberfläche gesperrt, weil das Backend beim Freigeben abstürzt (OFFEN.md). Die anderen Freigaben dort funktionieren.
+Alle offenen Freigaben im Samstag funktionieren (bei „Zündelektrode kaufen“ V22 wird vor dem Freigeben der Betrag eingetragen).
 
 ## Plan B
 

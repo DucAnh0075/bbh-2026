@@ -402,6 +402,7 @@ class Echt:
         self.anrufe: dict[str, list[int]] = {}    # call_id -> Vorgänge
         self._n = 0
         self._sz: dict[str, Any] | None = None    # laufendes Demo-Szenario
+        self._sz_name: str | None = None          # angefragter Name (z. B. "paket/s05" neben "s05")
         self._sz_i = 0
 
     # ------------------------------------------------------------------ Uhr
@@ -727,7 +728,9 @@ class Echt:
         with self.lock:
             zeilen: list[Any] = []
             ereignisse: list[dict[str, Any]] = []
-            if self._sz is None or self._sz.get("name") != name or body.get("neu"):
+            geladen = (self._sz is not None and not body.get("neu")
+                       and name in (self._sz.get("name"), self._sz_name))
+            if not geladen:
                 try:
                     sz = sz_mod.laden(name)
                 except (OSError, KeyError, ValueError) as e:
@@ -742,7 +745,7 @@ class Echt:
                     self.p.pruefpunkte = {}
                 self._neu_anfangen()
                 cases.reset(transcripts=False)
-                self._sz, self._sz_i = sz, 0
+                self._sz, self._sz_name, self._sz_i = sz, name, 0
                 ereignisse.append({"art": "vorgang", "vorgang_id": None})
             if body.get("schritt"):
                 schritte = self._sz.get("schritte") or []

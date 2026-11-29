@@ -24,7 +24,9 @@ def run(coro):
 
 
 @pytest.fixture(autouse=True)
-def fresh_state(tmp_path):
+def fresh_state(tmp_path, monkeypatch):
+    # Isoliere Tests gegen PIPELINE=an in einer lokalen .env; Brücken-Tests schalten gezielt auf "an".
+    monkeypatch.setenv("PIPELINE", "aus")
     state.reset()
     from app.cases import store as cases
     if hasattr(cases, "set_runtime_dir"):  # keep cases out of the real runtime/ folder

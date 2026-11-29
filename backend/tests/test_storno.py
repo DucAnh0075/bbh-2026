@@ -38,8 +38,14 @@ def buchung_m2(p):
                 if r.wohnung_id == M2 and r.anreise == date(2026, 12, 4))
 
 
-def voll():
+def voll(bezahlt: bool = True):
     p = neu()
+    if bezahlt:
+        # Miniwelt R1 ist awaiting_charge (für test_verlaengerung / test_storno_awaiting_charge);
+        # die Erstattungs-Kette prüft eine bereits bezahlte Buchung (Spec §27).
+        r1 = p.kalender.reservierung(R1)
+        r1.zahlstatus = "paid"
+        r1.bezahlt = 480
     buchung_m2(p)
     sag(p, "2026-12-03T09:00", "gast", "Die Dusche ist kaputt.", DUSCHE)
     sag(p, "2026-12-03T09:30", "handwerker", "Teil kommt erst später",
@@ -177,3 +183,14 @@ def test_weg_wechsel_selbsthilfe():
     weg = [z.text for z in zeilen(p, "WEG", 1)]
     assert len(weg) == 2
     assert weg[0].startswith("– → umzug") and weg[1].startswith("umzug → entschaedigen")
+
+
+def test_storno_awaiting_charge_stoppt_abbuchung():
+    """Spec §27: bei awaiting_charge (Standard von R1 in der Miniwelt) Abbuchung stoppen statt erstatten."""
+    p = voll(bezahlt=False)
+    annahme(p)
+    v = p.vorgaenge[1]
+    assert f"finanzen/abbuchung_stoppen/{R1}#1" in v.tickets
+    assert status(p, f"finanzen/abbuchung_stoppen/{R1}#1") == "erledigt"
+    assert f"gaesteservice/erstattung/{R1}#1" not in v.tickets
+    assert any(k.startswith(f"gaestekommunikation/info/{R1}/abbuchung_gestoppt#1") for k in v.tickets)

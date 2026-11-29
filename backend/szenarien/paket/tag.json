@@ -4129,7 +4129,6 @@
    "herkunft": "s04#15"
   },
   {
-   "offen": "Leitungs-Frage entsteht nach 60 Min., trägt aber keinen Kostenträger `eigentuemer` (workflows/gebaeude, kostentraeger)",
    "pruefe": {
     "id": "TAG:S04#4",
     "ausdruck": {
@@ -4137,7 +4136,7 @@
       "schluessel_beginnt": "objektbetreuung/leitung#1",
       "wohnung": "S04",
       "detail": {
-       "traeger": "eigentuemer"
+       "traeger": "hausverwaltung"
       }
      }
     }

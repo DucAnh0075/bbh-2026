@@ -311,3 +311,17 @@ def test_paket_szenario_schrittweise_ueber_die_bruecke(echt_an):
         assert r.status_code == 200, r.json()
     assert r.json()["schritt"] == gesamt
     assert c.get("/api/pipeline/vorgaenge").json()
+
+
+@pytest.mark.skipif(not _paket_szenario("paket/s06"), reason="Paket-Szenario s06 (Session 1) fehlt")
+def test_szenario_name_mit_unterordner_laedt_nicht_neu(echt_an):
+    """Wiederholtes POST mit name='paket/s06' (wie in verfuegbar) rückt weiter, statt bei Schritt 1 zu bleiben."""
+    app = FastAPI()
+    app.include_router(bruecke.router)
+    c = TestClient(app)
+    r1 = c.post("/api/pipeline/szenario", json={"name": "paket/s06", "schritt": True})
+    assert r1.status_code == 200 and r1.json()["schritt"] == 1
+    r2 = c.post("/api/pipeline/szenario", json={"name": "paket/s06", "schritt": True})
+    assert r2.status_code == 200 and r2.json()["schritt"] == 2
+    r3 = c.post("/api/pipeline/szenario", json={"name": "s06", "schritt": True})
+    assert r3.status_code == 200 and r3.json()["schritt"] == 3

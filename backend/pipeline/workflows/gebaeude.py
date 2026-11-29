@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
+from pipeline import kostentraeger
 from pipeline.modell import Meldung, SollTicket
 from pipeline.workflows import gast_info
 
@@ -77,10 +78,11 @@ def soll(v, k) -> list[SollTicket]:
                 ergebnis="Hausverwaltung erneut kontaktieren, Plan und Dauer erfragen, hier eintragen",
                 frist=v.eroeffnet_um + timedelta(minutes=60), nachweis="antwort"))
         if _frist_abgelaufen(v, nachhaken):
+            traeger = kostentraeger.traeger(v, k, "Notdienst")
             out.append(SollTicket(
                 schluessel=f"{LEITUNG}{r}", abteilung="objektbetreuung", aktion="frage",
                 ergebnis="Kein Plan nach 60 Minuten: über Geld oder Umzug entscheiden",
-                nachweis="antwort"))
+                nachweis="antwort", details=(("traeger", traeger),)))
 
     if bestaetigt:
         dauer = v.wert("dauer_bis") or "noch offen"

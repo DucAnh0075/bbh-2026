@@ -35,6 +35,8 @@ class Finanzbuch:
                zeit: datetime, grund: str, bezug: str | None = None) -> Buchung:
         if art not in ARTEN:
             raise ValueError(f"unbekannte Buchungsart {art!r}")
+        if betrag is None:
+            raise ValueError("Buchung braucht einen Betrag")
         if art == "gutschrift":
             if bezug not in self._buchungen:
                 raise ValueError("Gutschrift braucht Bezug auf eine vorhandene Buchung")
@@ -59,11 +61,13 @@ class Finanzbuch:
 
     def zugesagt(self, vorgang_id: int) -> float:
         return sum(b.betrag for b in self._buchungen.values()
-                   if b.vorgang_id == vorgang_id and self._spalte(b) == "zugesagt")
+                   if b.vorgang_id == vorgang_id and self._spalte(b) == "zugesagt"
+                   and b.betrag is not None)
 
     def gebucht(self, vorgang_id: int) -> float:
         return sum(b.betrag for b in self._buchungen.values()
-                   if b.vorgang_id == vorgang_id and self._spalte(b) == "gebucht")
+                   if b.vorgang_id == vorgang_id and self._spalte(b) == "gebucht"
+                   and b.betrag is not None)
 
     def ohne_original(self) -> list[Buchung]:
         """Gegenbuchungen (Storno, Gutschrift), deren Original fehlt. Soll leer sein."""

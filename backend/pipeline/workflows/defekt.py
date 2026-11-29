@@ -289,7 +289,9 @@ def soll(v, k) -> list[SollTicket]:
     # 5. Teil.
     if T:
         p = k.preise.get(T)
-        preis = float(p) if p is not None else None
+        kauf = f"handwerker/teilkauf/{T}#{r}"
+        entschieden = _zahl(v.wert("betrag_entschieden", kauf))
+        preis = entschieden if entschieden is not None else (float(p) if p is not None else None)
         offen = preis is None
         if lager is None:
             dauer = timedelta(minutes=20) if d.reparatur == "dringend" else timedelta(hours=2)
@@ -298,7 +300,6 @@ def soll(v, k) -> list[SollTicket]:
                 schluessel=anfrage, abteilung="lager", aktion="lageranfrage",
                 ergebnis=f"Melden, ob {T} im Lager ist", frist=seit_teil + dauer,
                 details=(("teil", T),), nachweis="teil_im_lager"))
-        kauf = f"handwerker/teilkauf/{T}#{r}"
         if kaufen:
             kauf_details: tuple[tuple[str, str], ...] = (("teil", T),)
             if zurueck:
@@ -307,32 +308,34 @@ def soll(v, k) -> list[SollTicket]:
                 schluessel=kauf, abteilung="handwerker", aktion="teilkauf",
                 ergebnis=f"{T} kaufen", eltern=auftrag_key, betrag_eur=preis, betrag_offen=offen,
                 frist=_kauf_frist(v, k), teuer=True, details=kauf_details, nachweis="teil_verbaut"))
-            out.append(SollTicket(
-                schluessel=f"finanzen/ausgabe/{T}#{r}", abteilung="finanzen", aktion="buchung",
-                ergebnis=f"Ausgabe für {T} buchen", eltern=kauf, betrag_eur=preis,
-                betrag_offen=offen, endgueltig=True, details=(("buchungsart", "ausgabe"),)))
+            if preis is not None:
+                out.append(SollTicket(
+                    schluessel=f"finanzen/ausgabe/{T}#{r}", abteilung="finanzen", aktion="buchung",
+                    ergebnis=f"Ausgabe für {T} buchen", eltern=kauf, betrag_eur=preis,
+                    endgueltig=True, details=(("buchungsart", "ausgabe"),)))
         if entnehmen:
             entnahme = f"lager/entnahme/{T}#{r}"
             out.append(SollTicket(
                 schluessel=entnahme, abteilung="lager", aktion="lagerentnahme",
                 ergebnis=f"{T} aus dem Lager an den Handwerker geben", eltern=auftrag_key,
                 endgueltig=True, details=(("teil", T),)))
-            out.append(SollTicket(
-                schluessel=f"finanzen/verrechnung/{T}#{r}", abteilung="finanzen", aktion="buchung",
-                ergebnis=f"Lagerteil {T} verrechnen", eltern=entnahme, betrag_eur=preis,
-                betrag_offen=offen, endgueltig=True, details=(("buchungsart", "verrechnung"),)))
+            if preis is not None:
+                out.append(SollTicket(
+                    schluessel=f"finanzen/verrechnung/{T}#{r}", abteilung="finanzen", aktion="buchung",
+                    ergebnis=f"Lagerteil {T} verrechnen", eltern=entnahme, betrag_eur=preis,
+                    endgueltig=True, details=(("buchungsart", "verrechnung"),)))
         if zurueck and kaufen:
             rueckgabe = f"handwerker/rueckgabe/{T}#{r}"
             out.append(SollTicket(
                 schluessel=rueckgabe, abteilung="handwerker", aktion="rueckgabe",
                 ergebnis=f"{T} an den Lieferanten zurückgeben, Beleg der Gutschrift melden",
                 eltern=kauf, details=(("teil", T),), nachweis="gutschrift_beleg"))
-            out.append(SollTicket(
-                schluessel=f"finanzen/gutschrift/{T}#{r}", abteilung="finanzen", aktion="buchung",
-                ergebnis=f"Gutschrift für {T} buchen", eltern=rueckgabe, startet="nach_erledigung",
-                betrag_eur=-preis if preis is not None else None, betrag_offen=offen,
-                endgueltig=True,
-                details=(("buchungsart", "gutschrift"), ("bezug_ticket", f"finanzen/ausgabe/{T}#{r}"))))
+            if preis is not None and preis > 0:
+                out.append(SollTicket(
+                    schluessel=f"finanzen/gutschrift/{T}#{r}", abteilung="finanzen", aktion="buchung",
+                    ergebnis=f"Gutschrift für {T} buchen", eltern=rueckgabe, startet="nach_erledigung",
+                    betrag_eur=-preis, endgueltig=True,
+                    details=(("buchungsart", "gutschrift"), ("bezug_ticket", f"finanzen/ausgabe/{T}#{r}"))))
 
     # 6. Gast-Information.
     if res is not None and not angebot_offen and weg not in ("storno", "entschaedigen"):

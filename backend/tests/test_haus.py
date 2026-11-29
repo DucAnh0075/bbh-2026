@@ -123,6 +123,7 @@ def test_eskalation_60_min():
     assert "objektbetreuung/nachhaken#1" in v3.tickets
     assert "objektbetreuung/leitung#1" in v3.tickets
     assert v3.tickets["objektbetreuung/leitung#1"].soll.aktion == "frage"
+    assert v3.tickets["objektbetreuung/leitung#1"].soll.detail("traeger") == "hausverwaltung"
 
 
 def test_trennen():

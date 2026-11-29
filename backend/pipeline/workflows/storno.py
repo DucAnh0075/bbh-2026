@@ -6,10 +6,11 @@ deshalb aus dem Beleg des Verkürzen-Tickets gelesen und nirgends zwischengespei
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 from pipeline.modell import Meldung, SollTicket
-from pipeline.workflows import gast_info
+from pipeline.workflows import gast_info, zahlung
 
 QUELLE = "Spec §4.2, §4.3, §6.3"
 ANGEBOT_FRIST = timedelta(minutes=30)
@@ -68,7 +69,7 @@ def _kette_nach_zustimmung(v, k, res) -> list[SollTicket]:
     nachtpreis = res.nachtpreis
     anreise = k.kalender.naechste_anreise(w, neu)
     bis = anreise if anreise is not None else neu + timedelta(days=SPERRE_STANDARD_TAGE)
-    return [
+    out = [
         SollTicket(
             schluessel=verkuerzen, abteilung="zentrale_planung", aktion="verkuerzen",
             ergebnis=f"Buchung auf den {neu:%d.%m.} verkürzen", endgueltig=True,
@@ -79,17 +80,23 @@ def _kette_nach_zustimmung(v, k, res) -> list[SollTicket]:
             details=(("an", reinigung["name"] if reinigung else ""), ("datum", neu.isoformat())),
             nachweis="erledigt"),
         SollTicket(
-            schluessel=f"gaesteservice/erstattung/{res.id}#{r}", abteilung="gaesteservice",
-            aktion="erstattung", ergebnis=f"Restnächte erstatten: {rest}", eltern=verkuerzen,
-            betrag_eur=rest * float(nachtpreis) if nachtpreis else None,
-            betrag_offen=not nachtpreis, nachweis="erledigt"),
-        SollTicket(
             schluessel=f"zentrale_planung/sperre#{r}", abteilung="zentrale_planung",
             aktion="sperre", ergebnis="Wohnung sperren, bis die Reparatur erledigt ist",
             eltern=verkuerzen,
             details=(("wohnung", w), ("von", neu.isoformat()), ("bis", bis.isoformat()))),
-        gast_info.ticket(v, res, "storno_bestaetigt", zeit + INFO_FRIST, welt=k.welt),
     ]
+    if res.zahlstatus == "awaiting_charge":
+        # Spec §27: noch nichts eingezogen -> Abbuchung stoppen statt erstatten.
+        for s in zahlung.storno_tickets(v, k, res, r, zeit):
+            out.append(replace(s, eltern=verkuerzen) if s.aktion == "abbuchung_stoppen" else s)
+    else:
+        out.append(SollTicket(
+            schluessel=f"gaesteservice/erstattung/{res.id}#{r}", abteilung="gaesteservice",
+            aktion="erstattung", ergebnis=f"Restnächte erstatten: {rest}", eltern=verkuerzen,
+            betrag_eur=rest * float(nachtpreis) if nachtpreis else None,
+            betrag_offen=not nachtpreis, nachweis="erledigt"))
+        out.append(gast_info.ticket(v, res, "storno_bestaetigt", zeit + INFO_FRIST, welt=k.welt))
+    return out
 
 
 def tickets(v, k) -> list[SollTicket]:
@@ -121,7 +128,7 @@ def tickets(v, k) -> list[SollTicket]:
         if z != "ja":
             return []
         return [s for s in _kette_nach_zustimmung(v, k, res)
-                if s.aktion in ("verkuerzen", "erstattung")]
+                if s.aktion in ("verkuerzen", "erstattung", "abbuchung_stoppen")]
 
     out = [SollTicket(
         schluessel=f"objektbetreuung/ueberbrueckung#{r}", abteilung="objektbetreuung",

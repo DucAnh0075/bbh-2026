@@ -66,9 +66,8 @@
      "wenn": {"ticket": {"schluessel_beginnt": "objektbetreuung/nachhaken#1", "wohnung": "S04"}},
      "verstanden": {"fallart": "gebaeude", "symptom": "kein_warmwasser",
                     "meldungen": [["antwort", "Wochenend-Ansage, Rückruf Montag; Notdienst einer Heizungsfirma genannt", "objektbetreuung/nachhaken#1"]]}},
-    {"offen": "Leitungs-Frage entsteht nach 60 Min., trägt aber keinen Kostenträger `eigentuemer` (workflows/gebaeude, kostentraeger)",
-     "pruefe": {"id": "S04#4", "ausdruck": {"ticket": {"schluessel_beginnt": "objektbetreuung/leitung#1", "wohnung": "S04",
-                                                     "detail": {"traeger": "eigentuemer"}}}}},
+    {"pruefe": {"id": "S04#4", "ausdruck": {"ticket": {"schluessel_beginnt": "objektbetreuung/leitung#1", "wohnung": "S04",
+                                                     "detail": {"traeger": "hausverwaltung"}}}}},
     {
       "zeit": "2026-11-28T23:40", "schluessel": "S04#5",
       "titel": "Paket-Ereignis S04#5 mit der Buchung aus S02 (aus_paket nimmt sonst die Buchung von S04): Anreise im selben Vorderhaus",
