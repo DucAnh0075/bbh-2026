@@ -50,7 +50,8 @@ ROLLEN: frozenset[str] = frozenset({
 
 # Fakten, die jeder Workflow annimmt.
 IMMER_GUELTIG = {"frist_abgelaufen", "erledigt", "antwort", "lage", "lage_schluessel",
-                 "sonderweg", "gast_unbekannt", "bezugsfertig"}
+                 "sonderweg", "gast_unbekannt", "bezugsfertig",
+                 "buchung_abgelehnt"}   # K3/T39: Hold lehnt Buchung ab (Fakt am Holder)
 
 ARTEN = ("uebernommen", "korrektur", "widerspruch", "ohne_wirkung", "ignoriert", "neue_runde")
 

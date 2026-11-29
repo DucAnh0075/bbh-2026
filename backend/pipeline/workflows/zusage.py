@@ -42,7 +42,7 @@ def _zusagen(v) -> list[tuple[str, dict]]:
 
 
 def _res(k, schluessel: str):
-    res_id = schluessel.split("/", 1)[1] if "/" in schluessel else ""
+    res_id = schluessel.split("/")[1] if "/" in schluessel else ""   # `<art>/<res>[/<n>]`
     try:
         return k.kalender.reservierung(res_id)
     except KeyError:

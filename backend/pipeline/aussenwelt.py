@@ -27,7 +27,8 @@ GAST = ("nachricht", "angebot")
 ZUSTAENDE = ("gekauft", "vor_ort", "verbaut")
 # V10: Aktionen, die in einen festen Posteingang gehen (Aktion → Abteilung, Gegenzug-Art).
 FESTER_POSTEINGANG = {"abbuchung_stoppen": ("finanzen", "wieder_abbuchen"),
-                      "kauf": ("lager", "storniert")}
+                      "kauf": ("lager", "storniert"),
+                      "kredit": ("finanzen", "zurueckgezogen")}
 REINIGUNG_STANDARD = timedelta(hours=3)
 V10_RESSOURCEN = ("reinigung_verschieben", "reinigung_streichen", "reinigung_anlegen",
                   "verlaengern", "code_verlaengern", "code_umziehen", "code_ab",
@@ -206,6 +207,15 @@ class Aussenwelt:
                                      _tag(s.detail("bis")))
         elif a == "buchung":
             beleg = self._buchen(t, jetzt)
+        elif a == "storno_kulanz":
+            res_id = s.detail("res")
+            r = self.kalender.reservierung(res_id)
+            self.kalender.stornieren(res_id)
+            self._kalender_ressource("kalender", r.wohnung_id, r.anreise, r.abreise)
+            beleg = res_id
+        elif a == "automatik_fortsetzen":
+            self.automatik.fortsetzen(s.detail("res"))
+            beleg = s.detail("res")
         elif a == "lagerentnahme":
             beleg = self.lager.entnehmen(s.detail("teil"), 1, t.id, jetzt)
             self._ressource("lager", s.detail("teil"), jetzt)
@@ -390,6 +400,11 @@ class Aussenwelt:
             if a == "buchung":
                 self.finanzbuch.stornieren(beleg, jetzt, "Gegenbuchung: " + s.ergebnis)
                 return GegenzugErgebnis(True, "storniert")
+            if a == "storno_kulanz":
+                return GegenzugErgebnis(False, "Gast hat die Bestätigung")
+            if a == "automatik_fortsetzen":
+                self.automatik.aussetzen(beleg)
+                return GegenzugErgebnis(True, "ausgesetzt")
             if a == "lagerentnahme":
                 self.lager.rueckbuchen(beleg, jetzt)
                 self._ressource("lager", s.detail("teil"), jetzt)

@@ -724,8 +724,9 @@ def _objekt_bezug(v) -> str:
 
 
 def _runde_seit(v) -> datetime:
-    """Beginn der laufenden Runde: letzter Wechsel von `defekt` nein → ja (wie der Kern)."""
-    beginn, vorher = v.eroeffnet_um, None
+    """Beginn der laufenden Runde: letzter Wechsel von `defekt` nein → ja (wie der Kern;
+    bei Wächter-Vorgängen nach R55 zählt der erste Tagebuch-Eintrag vor der Eröffnung)."""
+    beginn, vorher = min([v.eroeffnet_um, *(e.gemeldet_um for e in v.tagebuch)]), None
     bezug = _objekt_bezug(v)
     for e in sorted((e for e in v.tagebuch if e.fakt == "defekt" and e.bezug == bezug),
                     key=lambda e: (e.gemeldet_um, e.nr)):

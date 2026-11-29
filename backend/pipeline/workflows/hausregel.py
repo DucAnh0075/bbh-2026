@@ -466,16 +466,3 @@ def abgeschlossen(v, k) -> bool:
     angebot = f"gaestekommunikation/storno_angebot/{res.id}#{v.runde}"
     return (v.wert("storno_zustimmung", res.id) is not None
             or v.wert("frist_abgelaufen", angebot) == "ja")
-
-
-# ---------- KERN-BEDARF: Aktion `storno_kulanz` in der Außenwelt ----------
-
-def storno_ausfuehren(aw, t) -> str:
-    """Kalender-Storno für `storno_kulanz` (gehört nach `aussenwelt.ausfuehren`; Gegenzug:
-    `GegenzugErgebnis(False, "Storno ist dem Gast bestätigt")`)."""
-    res_id = t.soll.detail("res")
-    r = aw.kalender.reservierung(res_id)
-    aw.kalender.stornieren(res_id)
-    aw._kalender_ressource("kalender", r.wohnung_id, r.anreise, r.abreise)
-    return res_id
-

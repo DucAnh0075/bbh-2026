@@ -10,7 +10,8 @@ from pipeline.modell import SYMPTOME as _SYMPTOME
 from pipeline.modell import Dringlichkeit, Reservierung, Signal, Vorgang
 from pipeline.protokoll import zahlenschutz
 
-FALLARTEN: list[str] = ["defekt", "gebaeude", "nicht_sauber", "sonstiges", "kein_vorgang"]
+FALLARTEN: list[str] = ["defekt", "gebaeude", "nicht_sauber", "sonstiges", "kein_vorgang",
+                        "befall"]   # T35 (K3)
 SYMPTOME: list[str] = list(_SYMPTOME)   # R24: Heimat ist modell.py
 
 # Nur diese Fakten darf die KI aus einem Text melden (V2 + R18).
@@ -49,6 +50,7 @@ def verstehen(signal: Signal, welt) -> dict:
     ausstattung, ausstattung_haus = _ausstattung(signal, welt)
     return {
         "text": zahlenschutz(signal.text),
+        "zeit": signal.zeit.isoformat() if signal.zeit else None,   # K3: Bezug für frist_genannt
         "rolle": signal.rolle,
         "wohnung": signal.wohnung_id,
         "reservierung": signal.reservierung_id,

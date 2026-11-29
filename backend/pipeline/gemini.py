@@ -174,7 +174,10 @@ PROMPT_VERSTEHEN = (
     "über Ausstattung oder Regeln in `behauptungen` (mit wörtlichem Zitat); Gastaussagen über das "
     "Inserat ebenfalls in `behauptungen` mit Quelle `inserat`. Wünsche des Gastes stehen in "
     "`anliegen`. Betrifft eine Mitteilung mehr als eine Wohnung, fülle `gilt_fuer`, sonst lass alle "
-    "Felder leer. `frist_genannt` und `ankunft_eta` nur, wenn sie im Text stehen, sonst leer."
+    "Felder leer. `frist_genannt` und `ankunft_eta` nur, wenn sie im Text stehen, sonst leer. "
+    "`frist_genannt` immer als ISO-Datum (JJJJ-MM-TT) oder ISO-Zeit (JJJJ-MM-TTTHH:MM); "
+    "relative Angaben wie „bis Mittwoch“ oder „in zwei Tagen“ rechnest du selbst gegen `zeit` "
+    "(Zeitpunkt der Nachricht) um."
 )
 PROMPT_LAGE = (
     "Du prüfst, ob die berechnete Dringlichkeit einer Reparatur zu diesem Gast passt. "
