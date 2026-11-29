@@ -99,3 +99,9 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 - Eingebaut: Sonderweg-Haken (T20, genau an der genannten Stelle), `runde.planen(p, jetzt)` nach dem Fixpunkt (T38), Scan-Nacharbeit R41 (Fakt `nachscan=ja` mit Raum als Bezug, `allgemein` ohne Raum; veralteter Scan → `IGNORIERT … veraltet`), Codewechsel aus Mail in den Tresor (T28), Zugang (`code_bestaetigt` mit Bezug `ersatz:<wohnung>`, `ankunft_eta` als Fakt, `geraet_ereignis` als Fakt; offline wie Akku).
 - Offen für Session 2: `nicht_sauber` baut aus Fakt `nachscan` noch kein `reinigung/nachscan/<raum>#r`.
 - `praedikat.geheim_sauber` nimmt Objekt-IDs wie `8002.8103` aus.
+## Session 2: Welle G1 (Stand nach T33)
+
+- Auf `backend`: T20 (Sonderweg), T36 (Entschädigung), T37 (Ursache/Kostenträger), T38 (Runde), T33 (Wünsche/Zahlung), je mit Review. Kern-Haken für T20, T37, T38 siehe „Bedarf an pipeline/kern.py“.
+- `preise.json`: `waesche_service` = 25 (Plan T33); T20 braucht nur „unter der Freigabe-Schwelle“.
+- **Planwiderspruch (offen, nicht eigenmächtig gelöst):** T33 verlangt bei `awaiting_charge` „Abbuchung stoppen statt erstatten“ (`zahlung.storno_tickets`). In der Miniwelt ist R1 `awaiting_charge`, und der Plan-Test von T18b `test_annahme_kette` verlangt für R1 nach Storno-Zustimmung eine Erstattung 240 (`wartet_freigabe`). Würde `storno._kette_nach_zustimmung` `zahlung.storno_tickets` rufen, bräche dieser Test. Deshalb bleibt `storno.py` wie es ist; `zahlung.storno_tickets` greift nur im Vorgang `zahlung` (T33-Test R15). Entscheidung bei Jonas: Miniwelt R1 auf `paid` oder Erwartung in `test_annahme_kette` ändern.
+- Voice: Mit `PIPELINE=an` gehen Geld-Wünsche aus `offer_goodwill` als Anliegen `entschaedigung` an den Lead (Freigabe auf `/ops` als `approval_request`); der Agent verspricht keinen Betrag.
