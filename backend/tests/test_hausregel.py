@@ -1,7 +1,7 @@
 """Task 34: Hausregeln, Lärm und Haustiere (Spec §28, A8, A10). Alles auf der Miniwelt.
 
 MAIL3 (30.11. 09:41, Lärm Bahnblick) betrifft M4, dort ist R6 (29.11.–03.12.) anwesend.
-Stufe 0 ersetzt `verstanden`. `frist_genannt` steht zusätzlich als Meldung im Problem,
+Stufe 0 ersetzt `verstanden`. `frist_genannt` (ISO) steht zusätzlich als Meldung im Problem,
 bis der Kern sie selbst überträgt (KERN-BEDARF im Bericht).
 """
 import json
@@ -34,7 +34,7 @@ def beschwerde(p, zeit, wohnung, symptom, meldungen=(), text="Beschwerde", absen
 def mail3(p):
     m = next(m for m in p.welt.mails if m["id"] == MAIL3)
     return beschwerde(p, "2026-11-30T09:41", M4, "laerm",
-                      [("beschwerde_nr", "3", MAIL3), ("frist_genannt", "Mittwoch")],
+                      [("beschwerde_nr", "3", MAIL3), ("frist_genannt", "2026-12-02")],
                       text=f"{m['subject']}\n{m['body']}", absender=m["from"]["name"])
 
 
@@ -100,7 +100,7 @@ def test_stellungnahme_frist_aus_mail():
     p = neu()
     mail3(p)
     tk = vorgang(p).tickets["objektbetreuung/stellungnahme#1"]
-    assert tk.soll.frist == t("2026-12-02T12:00")          # „bis Mittwoch“
+    assert tk.soll.frist == t("2026-12-02T12:00")          # „bis Mittwoch“, Stufe 0 liefert ISO-Tag → 12:00
 
 
 def test_eigene_auskunft_in_stellungnahme():
@@ -185,3 +185,21 @@ def test_haustier_verstoss():
     st = v.tickets["objektbetreuung/stellungnahme#1"]
     assert st.soll.frist == t("2026-12-02T11:00")           # ohne genannte Frist: 48 Std.
     assert not any("storno_angebot" in k or "/haustier#" in k for k in v.tickets)
+
+
+def test_angebot_ohne_antwort_schliesst_anfrage():
+    p = neu("2026-11-28T10:00")
+    v = _haustier_anfrage(p)
+    p.vorspulen(t("2026-11-30T11:00"))                       # Angebotsfrist 30.11. 10:00 vorbei
+    assert v.wert("frist_abgelaufen", f"gaestekommunikation/storno_angebot/{R15}#1") == "ja"
+    p.erledigt(v.tickets["zentrale_planung/inserat_korrektur#1"].id, absender="Planung")
+    assert v.status in ("geloest", "erledigt")
+    assert not any(k.startswith("gaesteservice/storno_kulanz/") for k in v.tickets)
+
+
+def test_frist_nicht_iso_gilt_als_nicht_genannt():
+    p = neu()
+    beschwerde(p, "2026-11-30T09:41", M4, "laerm", [("frist_genannt", "Mittwoch")])
+    st = vorgang(p).tickets["objektbetreuung/stellungnahme#1"]
+    assert st.soll.frist == t("2026-12-02T09:41")            # Standard 48 Std.
+    assert st.soll.detail("frist_quelle") == "standard"

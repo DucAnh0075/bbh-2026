@@ -33,14 +33,11 @@ VERSTOSS_SYMPTOME = frozenset({"laerm", "haustier_verstoss", "schaden_gast"})
 RUHEZEIT_STANDARD = (time(22, 0), time(6, 0))
 WARNUNG_VORLAUF = timedelta(hours=2)
 STELLUNGNAHME_STANDARD = timedelta(hours=48)   # Annahme, wenn keine Frist genannt ist
-FRIST_UHRZEIT = time(12, 0)                    # Wochentag ohne Uhrzeit → Mittag
+FRIST_UHRZEIT = time(12, 0)                    # ISO-Tag ohne Uhrzeit → Mittag
 ANGEBOT_FRIST = timedelta(hours=24)
 BEWERTUNG_TAGE = 14                            # A10
 ARCHIV_TAGE = 365
 HAUSREGEL_TAGS = frozenset({"house_rules"})
-WOCHENTAGE = {"montag": 0, "dienstag": 1, "mittwoch": 2, "donnerstag": 3, "freitag": 4,
-              "samstag": 5, "sonntag": 6, "monday": 0, "tuesday": 1, "wednesday": 2,
-              "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6}
 _ZEITRAUM = re.compile(r"(\d{1,2}):(\d{2})\s*(?:bis|to|-|–)\s*(\d{1,2}):(\d{2})")
 SCHADEN_ROLLEN = frozenset({"reinigung", "objektbetreuung", "scan", "hausverwaltung", "mensch",
                             "handwerker", "lead_objektbetreuung"})
@@ -51,11 +48,11 @@ TEXTE = {
     "warnung": {
         "de": "Wir haben eine Beschwerde aus dem Haus erhalten ({grund}). Bitte halten Sie die "
               "Hausregeln ein: Ruhezeit {von} bis {bis} Uhr, höchstens {plaetze} Personen in "
-              "der Wohnung, kein Besuch während der Ruhezeit.{haustier} Bei weiteren "
+              "der Wohnung.{haustier} Bei weiteren "
               "Beschwerden müssen wir weitere Schritte einleiten.",
         "en": "We have received a complaint from the building ({grund}). Please follow the "
               "house rules: quiet hours {von} to {bis}, at most {plaetze} people in the "
-              "apartment, no visitors during quiet hours.{haustier} Further complaints will "
+              "apartment.{haustier} Further complaints will "
               "lead to further steps.",
     },
     "haustier_verboten": {"de": " Haustiere sind in dieser Wohnung nicht erlaubt.",
@@ -172,7 +169,8 @@ def _hausregeln(v) -> tuple[time, time, str]:
 
 
 def _frist_genannt(v) -> datetime | None:
-    """`frist_genannt` aus Stufe 0: ISO-Zeit, ISO-Tag (12:00) oder Wochentag (nächster, 12:00)."""
+    """`frist_genannt` aus Stufe 0: nur ISO-Zeit oder ISO-Tag (dann 12:00);
+    alles andere gilt als nicht genannt (kein Textabgleich unter pipeline/)."""
     eintraege = [e for e in _eintraege(v, "frist_genannt") if e.wert]
     if not eintraege:
         return None
@@ -184,14 +182,7 @@ def _frist_genannt(v) -> datetime | None:
             z = datetime.combine(z.date(), FRIST_UHRZEIT)
         return z.replace(tzinfo=TZ) if z.tzinfo is None else z.astimezone(TZ)
     except ValueError:
-        pass
-    for wort in reversed(roh.lower().split()):
-        tag = WOCHENTAGE.get(wort.strip(".,"))
-        if tag is not None:
-            heute = e.gemeldet_um.astimezone(TZ).date()
-            vor = (tag - heute.weekday()) % 7 or 7
-            return datetime.combine(heute + timedelta(days=vor), FRIST_UHRZEIT, tzinfo=TZ)
-    return None
+        return None
 
 
 def _zahl(wert) -> int | None:
@@ -249,12 +240,16 @@ def _fakten(v) -> list[str]:
 
 
 def _inserat_falsch(v, k) -> tuple[bool, bool]:
-    """(Inserat sagt Haustiere erlaubt, ein Wissenskonflikt-Vorgang führt das schon)."""
-    def trifft(b: dict, gegenstand: str) -> bool:
-        return (b.get("quelle") == "inserat" and gegenstand.strip().lower() in ("haustiere", "haustier")
-                and b.get("aussage") in ("erlaubt", "auf_anfrage"))
+    """(Inserat sagt erlaubt, ein Wissenskonflikt-Vorgang führt das schon). Nur im Anfrage-Weg:
+    der Vorgang entsteht aus dem Anliegen `haustier`, also gilt jede eigene Inserat-Behauptung
+    ihm. Fremde Wissenskonflikt-Vorgänge zählen nur mit dem Gegenstand `haustiere` (Vertrag V8)."""
+    def erlaubt(b: dict) -> bool:
+        return b.get("quelle") == "inserat" and b.get("aussage") in ("erlaubt", "auf_anfrage")
 
-    eigen = any(trifft(b, g) for g, b in _behauptungen(v))
+    def trifft(b: dict, gegenstand: str) -> bool:
+        return erlaubt(b) and gegenstand in ("haustiere", "haustier")
+
+    eigen = _anliegen(v) is not None and any(erlaubt(b) for _, b in _behauptungen(v))
     verknuepft = any(trifft(b, g) for o in _verwandte(v, k) if o.fallart == "wissenskonflikt"
                      for g, b in _behauptungen(o))
     return eigen or verknuepft, verknuepft
@@ -468,7 +463,9 @@ def abgeschlossen(v, k) -> bool:
     falsch, _ = _inserat_falsch(v, k)
     if res is None or not falsch:
         return True
-    return v.wert("storno_zustimmung", res.id) is not None
+    angebot = f"gaestekommunikation/storno_angebot/{res.id}#{v.runde}"
+    return (v.wert("storno_zustimmung", res.id) is not None
+            or v.wert("frist_abgelaufen", angebot) == "ja")
 
 
 # ---------- KERN-BEDARF: Aktion `storno_kulanz` in der Außenwelt ----------
