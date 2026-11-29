@@ -237,3 +237,25 @@ def test_buchungen_haben_id(echt_an):
     assert buchungen and all(b["id"] for b in buchungen)
     ids = {b["id"] for b in buchungen}
     assert all(b["bezug"] in ids for b in buchungen if b["bezug"])
+
+
+@pytest.mark.skipif(not bruecke._workflow_da("zugang"), reason="Workflow zugang (Task 30) fehlt")
+def test_schloss_batterie_geht_an_den_zugang(echt_an, at):
+    """S02: Gast ist mit Ersatzschlüssel drin -> nur Batterien tauschen, kein Aufschließen, keine falsche Nachricht."""
+    at(S02_NOW)
+    ctx = _anruf(OKAFOR_PHONE)
+    out = _job(ctx, "battery", "Replace lock battery Studio 11", "keypad offline, battery 5%")
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    v = echt_an.p.vorgaenge[vid]
+    assert v.fallart == "zugang"
+    keys = list(v.tickets)
+    assert any(k.startswith("objektbetreuung/batterien/") for k in keys), keys
+    assert not any("aufschliessen" in k for k in keys), keys
+    assert out["plan"]["bis"]
+
+
+def test_rauchmelder_batterie_bleibt_defekt(echt_an):
+    ctx = _anruf(HOFFMANN_PHONE)
+    _job(ctx, "battery", "Replace smoke detector battery", "beeping")
+    vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
+    assert echt_an.p.vorgaenge[vid].fallart == "defekt"

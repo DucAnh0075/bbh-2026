@@ -550,6 +550,18 @@ class Echt:
             return {"abgebildet": bool(offen), "vorgang_id": haupt, "case_id": self.spiegel.faelle.get(haupt),
                     **antwort(vd)}
 
+    def schloss_mit_wenig_akku(self, wohnung_id: str | None) -> tuple[str, int | None] | None:
+        """Schloss der Wohnung mit dem niedrigsten Akkustand (für die Akku-Meldung an den Zugang-Workflow)."""
+        welt = self.p.welt
+        if not wohnung_id or not hasattr(welt, "schloesser_fuer"):
+            return None
+        mit_akku = [s for s in welt.schloesser_fuer(wohnung_id) if isinstance(s, dict) and s.get("resourceId")]
+        if not mit_akku:
+            return None
+        bekannt = [s for s in mit_akku if s.get("batteryLevel") is not None]
+        s = min(bekannt, key=lambda x: x["batteryLevel"]) if bekannt else mit_akku[-1]
+        return s["resourceId"], s.get("batteryLevel")
+
     def vorgaenge_des_anrufs(self, call_id: str) -> list[int]:
         return list(self.anrufe.get(call_id, []))
 

@@ -420,6 +420,9 @@ def auftrag(ctx: Any, kind: str, title: str, priority: str, details: str = "",
     if aktiv() is None or fallart is None or not _workflow_da(fallart):
         return None
     text = f"{title}. {details}".strip(". ").strip()
+    zugang = _akku_zugang(ctx, kind, f"{title} {details}")
+    if zugang is not None:
+        return _melden(ctx, zugang, text)
     verstanden = {"fallart": fallart, "symptom": symptom_aus(f"{title} {details}"),
                   "meldungen": [["defekt", "ja"]], "merkmale": ["notfall"] if priority == "urgent" else []}
     if fallart == "nicht_sauber":
@@ -427,6 +430,23 @@ def auftrag(ctx: Any, kind: str, title: str, priority: str, details: str = "",
     if OBJEKT.get(verstanden["symptom"]):
         verstanden["_objekt"] = OBJEKT[verstanden["symptom"]]
     return _melden(ctx, verstanden, text)
+
+
+def _akku_zugang(ctx: Any, kind: str, text: str) -> dict[str, Any] | None:
+    """Batterie im Türschloss (Gast ist schon drin): Akkustand an den Zugang-Workflow (Spec §23), damit
+    `objektbetreuung/batterien/<schloss>` mit Frist vor der nächsten Ankunft entsteht. Kein `defekt=ja`: das hieße
+    „Gast steht draußen“ und löste Aufschließen und eine falsche Nachricht aus. Rauchmelder-Batterien nicht."""
+    e = aktiv()
+    if e is None or kind != "battery" or symptom_aus(text) != "schloss_akku" or not _workflow_da("zugang"):
+        return None
+    schloss = _sicher(lambda: e.schloss_mit_wenig_akku(ctx.unit_id))
+    if not schloss:
+        return None
+    sid, prozent = schloss
+    m = re.search(r"(\d{1,2})\s?%", text)
+    akku = prozent if prozent is not None else (int(m.group(1)) if m else 5)
+    return {"fallart": "zugang", "symptom": "schloss_akku", "meldungen": [["akku_prozent", str(akku), sid]],
+            "_objekt": "zugang:apartment_door"}
 
 
 def notfall(ctx: Any, args: dict[str, Any]) -> dict[str, Any] | None:

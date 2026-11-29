@@ -274,11 +274,11 @@ def test_uebernimmt_den_offenen_fall_des_anrufs(pipeline_an, at):
     ctx = _okafor(at)
     sms = run(tools.dispatch("send_access_instructions_sms", {"what": "backup_key"}, ctx))
     assert sms["sent"]
-    _job(ctx, kind="battery", title="Replace lock battery Studio 11", priority="high", details="keypad offline")
+    _job(ctx, kind="repair", title="Repair keypad Studio 11", priority="high", details="keypad blinks red")
     assert len(ctx.case_ids) == 1
     case = cases.get_case(ctx.case_ids[0])
     texts = " ".join(f"{a['kind']} {a['target']} {a['text']}" for a in case["actions"])
-    assert "Batterie des Türschlosses leer" in texts  # deutscher Titel aus dem Symptom
+    assert "Kein Zugang" in texts  # deutscher Titel aus dem Symptom
     assert "sms" in texts and "key_return" not in fake.signale[-1].text
     # Schlüssel-Rückgabe ist vor Fassung 4 nicht abbildbar: alter Job auf demselben Fall
     assert [a for a in case["actions"] if a["kind"] == "job" and "key box" in a["text"].lower()]
