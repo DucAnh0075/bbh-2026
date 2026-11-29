@@ -200,6 +200,15 @@ def _res_der_wohnung(welt: Any, wohnung_id: str | None, tag: Any) -> str | None:
     return None
 
 
+def _titel(v: Any, fallback: str | None = None) -> str:
+    return (
+        (TITEL.get(v.symptom or "") if v.symptom not in UNSPEZIFISCH else None)
+        or (FALLART_TITEL.get(v.fallart) if not v.symptom else None)
+        or fallback
+        or TITEL.get(v.symptom or "", (v.symptom or v.fallart).replace("_", " ").capitalize())
+    )
+
+
 def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = None) -> dict[str, Any]:
     """Ein Pipeline-Vorgang in der Form von backend/docs/api-beispiel/vorgang.json."""
     welt = p.welt
@@ -239,9 +248,7 @@ def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = 
     fb = p.finanzbuch
     return {
         "id": v.id,
-        "titel": (TITEL.get(v.symptom or "") if v.symptom not in UNSPEZIFISCH else None)
-                 or (FALLART_TITEL.get(v.fallart) if not v.symptom else None) or titel
-                 or TITEL.get(v.symptom or "", (v.symptom or v.fallart).replace("_", " ").capitalize()),
+        "titel": _titel(v, titel),
         "beschreibung": titel,
         "fallart": v.fallart, "objekt": getattr(v, "objekt", "wohnung"), "status": v.status,
         "stufe": getattr(v, "stufe", 0), "runde": v.runde, "wohnung": wohnung, "gast": gast,
@@ -565,6 +572,34 @@ class Echt:
 
     def vorgaenge_des_anrufs(self, call_id: str) -> list[int]:
         return list(self.anrufe.get(call_id, []))
+
+    def vorgaenge_fuer_gast(self, reservation_id: str | None, unit_id: str | None) -> list[int]:
+        """Offene Vorgänge eines Gastes oder seiner Wohnung (z. B. Chat nach früherem Telefonat)."""
+        with self.lock:
+            out: list[int] = []
+            for vid, v in self.p.vorgaenge.items():
+                if v.status == "erledigt":
+                    continue
+                if reservation_id and (self.res.get(vid) == reservation_id or v.geschichte == reservation_id):
+                    out.append(vid)
+                elif unit_id and unit_id in (v.wohnung_ids or []):
+                    out.append(vid)
+            return out
+
+    def offene_vorgaenge_text(self, reservation_id: str | None, unit_id: str | None) -> list[str]:
+        """Kurze Beschreibung offener Vorgänge für den System-Prompt (Folge-Chat kennt das Telefonat)."""
+        vids = self.vorgaenge_fuer_gast(reservation_id, unit_id)
+        with self.lock:
+            out: list[str] = []
+            for vid in vids:
+                v = self.p.vorgaenge.get(vid)
+                if v is None:
+                    continue
+                titel = _titel(v, self.titel.get(vid))
+                desc = self.titel.get(vid)
+                extra = f' — "{desc}"' if desc and desc != titel else ""
+                out.append(f"V{vid} {titel}{extra} ({v.fallart}, status {v.status})")
+            return out
 
     def offen(self, vid: int) -> bool:
         with self.lock:

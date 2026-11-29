@@ -40,6 +40,28 @@
 .tk-ok-btn { border: 1px solid var(--border-stark); background: var(--bg); color: var(--fg-stark); border-radius: 6px; width: 22px; height: 22px; padding: 0; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s, background .15s; }
 .tk:hover .tk-ok-btn, .tk-ok-btn:focus { opacity: 1; }
 .tk-ok-btn:hover { background: var(--lime); border-color: var(--lime-dunkel); }
+.gs-trenner { display: flex; align-items: center; gap: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 4px 0; }
+.gs-trenner::before, .gs-trenner::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.reiter-summe { padding: 4px 7px; font-size: 11px; border-radius: 6px; background: var(--flaeche); flex: none; }
+.erkannt { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 10px; border-radius: 8px; background: var(--flaeche); flex: none; }
+.erkannt-label { font-size: 9.5px; letter-spacing: .08em; color: var(--muted); flex: none; }
+.erkannt-chips { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.erkannt-chip { font-size: 10.5px; padding: 1px 7px; }
+.baum-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.mini-tabs { display: inline-flex; gap: 2px; padding: 2px; background: var(--flaeche); border-radius: 7px; }
+.mini-tabs button { border: 0; background: none; padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 500; color: var(--muted); }
+.mini-tabs button.an { background: var(--bg); color: var(--fg-stark); box-shadow: var(--schatten); }
+.freigaben-ruhig { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: var(--radius); background: var(--flaeche); color: var(--muted); flex: none; }
+.fg-kopf-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.fg-liste { overflow: auto; }
+.inspektor { flex: 1 1 auto !important; min-height: 160px; display: flex; flex-direction: column; }
+.insp-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex: none; }
+.insp-filter { border: 0; background: none; color: var(--muted); padding: 2px 4px; }
+.insp-filter:hover { color: var(--fg-stark); text-decoration: underline; }
+.insp-fakten { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.insp-block .kette { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tb-liste { display: flex; flex-direction: column; gap: 4px; }
+.tb-zeile { display: grid; grid-template-columns: 38px 1fr auto; gap: 6px; align-items: baseline; font-size: 11.5px; padding: 3px 4px; border-radius: 5px; background: var(--flaeche); }
 .punkt { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--leise); flex: none; }
 .punkt.lime { background: var(--lime); box-shadow: 0 0 0 1px var(--lime-dunkel) inset; }
 .punkt.rot { background: var(--negativ); }

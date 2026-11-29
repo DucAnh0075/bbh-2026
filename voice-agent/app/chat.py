@@ -43,10 +43,26 @@ async def _body(request: Request) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-async def _create_session(guest: str = "", sim_now: str | None = None) -> tuple[TextSession, asyncio.Lock, str]:
+async def _create_session(guest: str = "", sim_now: str | None = None, channel: str = "text") -> tuple[TextSession, asyncio.Lock, str]:
+    from app import bruecke  # noqa: PLC0415
     from app.server import browser_context  # noqa: PLC0415
 
-    if sim_now:
+    # Szenario-Startzeit nur setzen, wenn dieser Gast noch keinen laufenden Vorgang/Anruf hat
+    # (sonst würde ein Folge-Chat nach einem Telefonat die Uhr zurückdrehen).
+    hat_vorher = False
+    if guest:
+        if bruecke.an():
+            e = bruecke.echt()
+            if e is not None and hasattr(e, "vorgaenge_fuer_gast") and e.vorgaenge_fuer_gast(guest, None):
+                hat_vorher = True
+        if not hat_vorher:
+            hat_vorher = any(
+                (ev.get("call") or {}).get("reservation_id") == guest
+                for ev in cases_store.recent_events(limit=200)
+                if ev.get("type") in ("call_started", "transcript")
+            )
+
+    if sim_now and not hat_vorher:
         try:
             from app.sim.clock import set_now  # noqa: PLC0415
 
@@ -55,7 +71,7 @@ async def _create_session(guest: str = "", sim_now: str | None = None) -> tuple[
             logger.warning(f"chat: bad sim_now {sim_now!r}: {e}")
 
     ctx = browser_context(guest or "unknown-de")
-    ctx.channel = "text"
+    ctx.channel = channel if channel in ("phone", "browser", "text") else "text"
     session = TextSession(ctx)
     greeting = await session.start()
     if not session.phone:
@@ -82,10 +98,11 @@ def _meta(session: TextSession) -> dict[str, Any]:
 @router.post("/start")
 async def api_chat_start(request: Request) -> JSONResponse:
     body = await _body(request)
-    guest = str(body.get("guest") or "").strip()
+    guest = str(body.get("guest") or body.get("reservation_id") or "").strip()
     sim_now = body.get("sim_now")
+    channel = str(body.get("channel") or "text").strip()
     try:
-        session, _lock, greeting = await _create_session(guest, sim_now)
+        session, _lock, greeting = await _create_session(guest, sim_now, channel)
     except Exception as e:  # noqa: BLE001
         logger.exception(f"chat start failed: {e}")
         return _err(f"Chat konnte nicht gestartet werden: {e}", 503)
@@ -99,14 +116,15 @@ async def api_chat_send(request: Request) -> JSONResponse:
     if not text:
         return _err("Feld text fehlt", 400)
     call_id = str(body.get("call_id") or "").strip()
-    guest = str(body.get("guest") or "").strip()
+    guest = str(body.get("guest") or body.get("reservation_id") or "").strip()
     sim_now = body.get("sim_now")
+    channel = str(body.get("channel") or "text").strip()
 
     entry = _SESSIONS.get(call_id) if call_id else None
     greeting: str | None = None
     try:
         if entry is None:
-            session, lock, greeting = await _create_session(guest, sim_now)
+            session, lock, greeting = await _create_session(guest, sim_now, channel)
         else:
             session, lock = entry
         async with lock:

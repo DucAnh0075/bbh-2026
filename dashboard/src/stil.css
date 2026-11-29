@@ -41,15 +41,26 @@ input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------------------------------------------------------------- Rahmen */
 .app { height: 100vh; display: grid; grid-template-rows: var(--kopf) 1fr; overflow: hidden; }
-.kopf { display: flex; align-items: center; gap: 18px; padding: 0 18px; border-bottom: 1px solid var(--border); background: var(--bg); }
-.marke { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 4px 2px; color: var(--fg-stark); }
+.app.mit-fokus { grid-template-rows: var(--kopf) 32px 1fr; }
+.kopf { display: flex; align-items: center; gap: 14px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.marke { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 4px 2px; color: var(--fg-stark); flex: none; }
 .marke-os { font-size: 10px; font-weight: 500; letter-spacing: .08em; padding: 2px 6px; border-radius: 5px; background: var(--lime); color: var(--fg-stark); line-height: 1.1; }
-.nav { display: flex; gap: 2px; }
-.nav button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; color: var(--muted); font-weight: 500; }
+.nav { display: flex; gap: 2px; flex: none; }
+.nav button { border: 0; background: none; padding: 6px 10px; border-radius: 8px; color: var(--muted); font-weight: 500; }
 .nav button:hover { background: var(--flaeche); color: var(--fg); }
 .nav button.an { background: var(--flaeche-2); color: var(--fg-stark); }
-.nav .zahl { margin-left: 6px; background: var(--flaeche-2); color: var(--fg-stark); border-radius: 9px; padding: 0 6px; font-size: 10px; font-family: var(--font-mono); }
+.nav .zahl { margin-left: 5px; background: var(--flaeche-2); color: var(--fg-stark); border-radius: 9px; padding: 0 6px; font-size: 10px; font-family: var(--font-mono); }
 .nav .zahl.alarm { background: var(--fg-stark); color: #fff; }
+.persp-wrap { display: inline-flex; align-items: center; gap: 6px; background: var(--flaeche); border: 1px solid var(--border); border-radius: 8px; padding: 2px 6px 2px 8px; }
+.persp-etikett { font-size: 10px; letter-spacing: .08em; color: var(--muted); }
+.persp-wahl { border: 0; background: transparent; font-size: 12px; font-weight: 500; color: var(--fg-stark); padding: 3px 2px; max-width: 210px; cursor: pointer; }
+.persp-wahl:focus { outline: none; }
+.persp-leiste { display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--fg-stark); color: #fff; font-size: 11.5px; }
+.persp-leiste .mono { font-size: 10px; letter-spacing: .08em; opacity: .75; }
+.persp-punkt { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); flex: none; }
+.persp-info { padding: 1px 7px; border-radius: 9px; background: oklch(1 0 0 / 14%); color: var(--lime); opacity: 1 !important; }
+.persp-zurueck { margin-left: auto; border: 1px solid oklch(1 0 0 / 24%); background: transparent; color: #fff; border-radius: 6px; padding: 2px 9px; font-size: 11px; }
+.persp-zurueck:hover { background: oklch(1 0 0 / 12%); }
 .sz-weiter { display: inline-flex; align-items: center; gap: 5px; }
 .kopf-rechts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .uhr { font-family: var(--font-mono); font-size: 13px; color: var(--fg-stark); padding: 4px 10px; border-radius: 8px; background: var(--flaeche); }

@@ -20,7 +20,15 @@
 .rl-dunkel { color: var(--fg); }
 
 /* ---------------------------------------------------------------- Leitstand */
-.rl-leitstand { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; min-height: 0; }
+.rl-leitstand-wrap { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.rl-abt-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; flex: none; }
+.rl-abt-kachel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); text-align: left; transition: border-color .15s, background .15s; }
+.rl-abt-kachel:hover { border-color: var(--fg-stark); background: var(--flaeche); }
+.rl-abt-kachel.hat { border-color: var(--fg-stark); background: var(--lime-weich); }
+.rl-abt-name { font-size: 12px; font-weight: 500; color: var(--fg-stark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-abt-n { font-size: 16px; font-weight: 600; color: var(--muted); }
+.rl-abt-kachel.hat .rl-abt-n { color: var(--fg-stark); }
+.rl-leitstand { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; min-height: 0; flex: 1; }
 .rl-spalte { display: flex; flex-direction: column; min-height: 0; padding: 14px 14px 8px; }
 .rl-spalte > .titel { padding: 0 4px; }
 .rl-liste { flex: 1; display: flex; flex-direction: column; }

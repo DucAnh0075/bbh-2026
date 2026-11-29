@@ -347,9 +347,9 @@ JOB_FALLART = {"repair": "defekt", "battery": "defekt", "replace_item": "defekt"
 # Stichworte -> Symptom (Vertrag V2/V9). Reihenfolge zählt: Akku vor Schloss, Rauchmelder vor Gerät.
 SYMPTOM_WORTE: list[tuple[str, str, str]] = [
     (r"rauch|smoke|melder|detector", "rauchmelder", "geraet_defekt"),
-    (r"batter|akku", "schloss_akku", "geraet_defekt"),
-    (r"dusche|shower", "dusche_defekt", "geraet_defekt"),
-    (r"warm ?wasser|hot water", "kein_warmwasser", "kein_warmwasser"),
+    (r"dusch|shower|mischbatterie|armatur", "dusche_defekt", "geraet_defekt"),
+    (r"\bbatter|\bakku", "schloss_akku", "geraet_defekt"),
+    (r"warm ?wasser|hot water|kaltes? wasser|cold water", "kein_warmwasser", "kein_warmwasser"),
     (r"therme|gas boiler|boiler", "therme_stoerung", "therme_stoerung"),
     (r"heiz|heating|radiator", "keine_heizung", "keine_heizung"),
     (r"gasgeruch|gas smell|smell of gas", "gasgeruch", "gasgeruch"),
@@ -476,7 +476,12 @@ def benachrichtigung(ctx: Any, role: str, message: str, trade: str | None = None
         return _melden(ctx, {"fallart": "nicht_sauber", "symptom": "unsauber", "meldungen": [["defekt", "ja"]]},
                        message)
     if role in ("technician", "field_ops", "property_management"):
-        symptom = symptom_aus(message, TRADE_SYMPTOM.get(trade or "", "geraet_defekt"))
+        ersatz = TRADE_SYMPTOM.get(trade or "", "geraet_defekt")
+        if trade == "plumbing":
+            # Nur handle_emergency setzt plumbing ohne Stichwort auf wasserschaden; ein normaler Techniker-Auftrag
+            # (z. B. Armatur/Mischbatterie) ist ohne Leck-Stichwort kein Wasserschaden.
+            ersatz = "geraet_defekt"
+        symptom = symptom_aus(message, ersatz)
         verstanden: dict[str, Any] = {"fallart": "defekt", "symptom": symptom, "meldungen": [["defekt", "ja"]]}
         if OBJEKT.get(symptom):
             verstanden["_objekt"] = OBJEKT[symptom]
@@ -484,32 +489,60 @@ def benachrichtigung(ctx: Any, role: str, message: str, trade: str | None = None
     return None
 
 
-def abschluss(ctx: Any, fix_confirmed: bool, guest_confirmed: bool, summary: str) -> None:
-    """confirm_resolution -> Fakten des Gastes an jeden Vorgang des Anrufs (Spec §17.10, R40):
+_SICHERHEITSRELEVANT = frozenset({
+    "therme_stoerung", "gasgeruch", "wasserschaden", "schimmel", "kein_strom", "rauchmelder",
+})
+
+
+def abschluss(ctx: Any, fix_confirmed: bool, guest_confirmed: bool, summary: str,
+              self_resolved: bool = False) -> None:
+    """confirm_resolution -> Fakten des Gastes an jeden Vorgang des Anrufs (und bei Folge-Chat/Entwarnung
+    auch an offene Vorgänge derselben Buchung/Wohnung, Spec §13 `doch_heile`, §17.10, R40):
     * Vorgang `geloest` und Gast bestätigt -> `gast_bestaetigt=ja` (dann `erledigt`).
-    * Lösung und Gast bestätigt, Auftrag noch offen -> `symptom_beendet=ja` (Stufe 1, der Auftrag bleibt:
-      z. B. Melder abgenommen, Piepen weg, Tausch steht noch aus).
-    * Lösung und Gast bestätigt, kein Auftrag offen -> `defekt=nein`.
-    Sonst nichts: dass etwas wirklich behoben ist, bestätigt der Handwerker (Nachweis), nicht das Gespräch."""
+    * Gast entwarnt später selbst (`self_resolved` oder Folge-Chat nach früherem Anruf) bei nicht
+      sicherheitsrelevantem Defekt -> `defekt=nein` (Saga-Rückbau: Auftrag zurück, Obligo gegengebucht);
+      bei `gebaeude` -> `gebaeude_behoben=ja`.
+    * Im selben Anruf oder bei sicherheitsrelevantem Defekt mit offenem Auftrag -> `symptom_beendet=ja`
+      (Stufe 1, der Auftrag bleibt: z. B. Rauchmelder abgenommen, Piepen weg, Tausch steht noch aus).
+    * Sonst bei bestätigter Lösung ohne offenen Auftrag -> `defekt=nein`."""
     e = aktiv()
     if e is None or not guest_confirmed:
         return
     from app import bruecke_json as bj
 
-    for vid in e.vorgaenge_des_anrufs(ctx.call_id):
-        vd = _sicher(lambda: e.vorgang(vid))
+    anruf_vids = list(e.vorgaenge_des_anrufs(ctx.call_id))
+    vids = list(anruf_vids)
+    if self_resolved or not vids:
+        finder = getattr(e, "vorgaenge_fuer_gast", None)
+        if callable(finder):
+            for vid in finder(getattr(ctx, "reservation_id", None), getattr(ctx, "unit_id", None)):
+                if vid not in vids:
+                    vids.append(vid)
+
+    for vid in vids:
+        vd = _sicher(lambda vid=vid: e.vorgang(vid))
         if not vd or vd["status"] == "erledigt":
             continue
+        v_obj = getattr(getattr(e, "p", None), "vorgaenge", {}).get(vid)
+        symptom = getattr(v_obj, "symptom", None)
+        sicherheitsrelevant = symptom in _SICHERHEITSRELEVANT
+        entwarnung = self_resolved or (vid not in anruf_vids)
+
         if vd["status"] == "geloest":
             fakt = ["gast_bestaetigt", "ja"]
         elif not fix_confirmed:
             continue
+        elif entwarnung and vd["fallart"] == "gebaeude":
+            fakt = ["gebaeude_behoben", "ja"]
+        elif entwarnung and not sicherheitsrelevant and vd["fallart"] == "defekt":
+            fakt = ["defekt", "nein"]
         elif any(t["aktion"] == "auftrag" and t["status"] in bj.OFFEN for t in bj.alle_tickets(vd["tickets"])):
             fakt = ["symptom_beendet", "ja"]
         else:
             fakt = ["defekt", "nein"]
-        _sicher(lambda: e.melden(ctx, {"fallart": vd["fallart"], "symptom": None, "meldungen": [fakt],
-                                       "_vorgang": vid}, f"Guest confirms: {summary}", HUB.senden))
+        _sicher(lambda vid=vid, vd=vd, fakt=fakt: e.melden(
+            ctx, {"fallart": vd["fallart"], "symptom": None, "meldungen": [fakt], "_vorgang": vid},
+            f"Guest confirms: {summary}", HUB.senden))
 
 
 def entschaedigung(ctx: Any, kind: str, amount_eur: float | None, nights: int | None,

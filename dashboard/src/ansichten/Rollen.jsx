@@ -23,7 +23,7 @@ export const ROLLEN = [
 ];
 
 // Welche Backend-Abteilungen/Rollen eine Perspektive bündelt (damit kein Lead- oder Telefonservice-Ticket fehlt).
-const GRUPPEN = {
+export const ABTEILUNG_GRUPPEN = {
   objektbetreuung: ["objektbetreuung", "lead_objektbetreuung"],
   gaestekommunikation: ["gaestekommunikation", "telefonservice_extern"],
   gaesteservice: ["gaesteservice", "lead_gaesteservice"],
@@ -33,6 +33,7 @@ const GRUPPEN = {
   lager: ["lager"],
   finanzen: ["finanzen"],
 };
+const GRUPPEN = ABTEILUNG_GRUPPEN;
 
 // So meldet sich die Rolle als Absender (Daten, deshalb immer deutsch).
 const ABSENDER = {
@@ -150,15 +151,32 @@ function abteilungAusVorgaengen(vorgaenge, namen) {
   return aus;
 }
 
-export default function Rollen({ gehe }) {
+export default function Rollen({ gehe, aktiveRolle, waehlePerspektive }) {
   const t = useTL();
   const { s } = useArbio();
-  const [rolle, setRolle] = useState(rolleAusHash);
+  const [rolle, setRolleState] = useState(() => aktiveRolle || rolleAusHash());
+
+  useEffect(() => {
+    if (aktiveRolle && ROLLEN.includes(aktiveRolle) && aktiveRolle !== rolle) {
+      setRolleState(aktiveRolle);
+    }
+  }, [aktiveRolle, rolle]);
+
+  const setRolle = useCallback((r) => {
+    setRolleState(r);
+    if (waehlePerspektive) {
+      if (r === "leitstand") {
+        window.location.hash = "rollen/leitstand";
+      } else {
+        waehlePerspektive(r);
+      }
+    }
+  }, [waehlePerspektive]);
 
   useEffect(() => {
     const f = () => {
       const teile = (window.location.hash || "").replace(/^#\/?/, "").split("/");
-      if (teile[0] === "rollen" && ROLLEN.includes(teile[1])) setRolle(teile[1]);
+      if (teile[0] === "rollen" && ROLLEN.includes(teile[1])) setRolleState(teile[1]);
     };
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
@@ -198,7 +216,7 @@ export default function Rollen({ gehe }) {
         {t(`rollen.sub.${rolle}`) && <span className="leise rl-unterzeile">{t(`rollen.sub.${rolle}`)}</span>}
       </div>
       <div className="rl-flaeche">
-        {rolle === "leitstand" ? <Leitstand gehe={gehe} />
+        {rolle === "leitstand" ? <Leitstand gehe={gehe} zaehler={zaehler} setRolle={setRolle} />
           : rolle === "gast" ? <GastHandy />
           : <Abteilung key={rolle} rolle={rolle} gehe={gehe} />}
       </div>
@@ -212,13 +230,26 @@ function dringTon(d) {
   return d === "dringend" ? "dringend" : d === "hoch" ? "hoch" : "";
 }
 
-function Leitstand({ gehe }) {
+function Leitstand({ gehe, zaehler, setRolle }) {
   const t = useTL();
   const { s, a } = useArbio();
   const freigaben = Object.values(s.vorgaenge).flatMap(freigabenAus);
+  const abteilungen = Object.keys(GRUPPEN);
 
   return (
-    <div className="rl-leitstand">
+    <div className="rl-leitstand-wrap">
+      <div className="rl-abt-raster">
+        {abteilungen.map((abt) => {
+          const n = zaehler?.[abt] || 0;
+          return (
+            <button key={abt} className={`rl-abt-kachel ${n > 0 ? "hat" : ""}`} onClick={() => setRolle(abt)}>
+              <span className="rl-abt-name">{t(`rollen.${abt}`)}</span>
+              <span className="rl-abt-n mono">{n}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="rl-leitstand">
       <section className="karte rl-spalte">
         <h2 className="titel">{t("rollen.vorgaenge")} <span className="mono leise">{s.liste.length || ""}</span></h2>
         {s.liste.length === 0 ? (
@@ -270,6 +301,7 @@ function Leitstand({ gehe }) {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

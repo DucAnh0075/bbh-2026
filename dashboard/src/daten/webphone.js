@@ -151,7 +151,11 @@ export function useWebPhone({ onUpdate } = {}) {
     setModus("browser");
     setStatus("connecting");
     try {
-      const start = await chatStarten({ guest: guest?.id || "unknown-de", sim_now: guest?.sim_now || undefined });
+      const start = await chatStarten({
+        guest: guest?.id || "unknown-de",
+        sim_now: guest?.sim_now || undefined,
+        channel: "phone",
+      });
       if (!s.active) return;
       s.browserCallId = start.call_id;
       s.lang = bcp47(start.language || guest?.language);

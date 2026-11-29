@@ -256,11 +256,17 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "confirm_resolution",
-        "description": "At the end: record whether the fix is confirmed and whether the guest confirmed it. A case "
-                       "only closes when both are true; otherwise it stays open with the follow-up.",
+        "description": "Record that a problem is solved or resolved itself so open cases close and any unnecessary "
+                       "technician/repair jobs and costs are cancelled immediately. ALWAYS call this right away "
+                       "when the guest confirms a fix worked OR says a previously reported issue works again on its "
+                       "own / was a false alarm / they no longer need a technician (set self_resolved=true). A case "
+                       "only closes when both fix_confirmed and guest_confirmed are true.",
         "properties": {
             "fix_confirmed": _s("The problem is really fixed (not only planned)", type_="boolean"),
             "guest_confirmed": _s("The guest said it is solved / agreed", type_="boolean"),
+            "self_resolved": _s("True ONLY if the guest says a previously reported issue works again on its own / "
+                                "was a false alarm / no technician needed anymore (e.g. 'oh geht doch', 'works again')",
+                                type_="boolean"),
             "summary": _s("One sentence: outcome and any follow-up"),
         },
         "required": ["fix_confirmed", "guest_confirmed", "summary"],
@@ -1110,10 +1116,11 @@ async def switch_language(args: dict, ctx: CallContext) -> dict:
 
 async def confirm_resolution(args: dict, ctx: CallContext) -> dict:
     fix, guest = bool(args.get("fix_confirmed")), bool(args.get("guest_confirmed"))
+    self_resolved = bool(args.get("self_resolved"))
     summary = args.get("summary") or ""
     if not ctx.case_ids:
         _act(ctx, "note", "call", f"Call summary: {summary}")
-    bruecke.abschluss(ctx, fix, guest, summary)  # PIPELINE=an: the guest's confirmation goes to the pipeline
+    bruecke.abschluss(ctx, fix, guest, summary, self_resolved=self_resolved)  # PIPELINE=an: guest confirmation / rollback
     out = []
     for cid in list(ctx.case_ids):
         if not cases.get_case(cid):

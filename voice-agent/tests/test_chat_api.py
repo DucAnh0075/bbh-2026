@@ -92,3 +92,50 @@ def test_notify_person_building_management_creates_pipeline_case(monkeypatch, sp
     finally:
         bruecke.setze_echt(None)
         monkeypatch.setenv("PIPELINE", "aus")
+
+
+def test_telefonat_dann_chat_oh_geht_doch_rueckbau(monkeypatch, spy, at):
+    """Demo-Ablauf: 1) Telefonat meldet kaputte Dusche -> Auftrag + Obligo; 2) späterer Chat desselben Gastes
+    meldet 'oh geht doch' -> Auftrag wird zurückgezogen, Obligo gegengebucht (0 €), Vorgang erledigt."""
+    import pytest
+
+    pytest.importorskip("pipeline.kern")
+    from app.brain import prompt as brain_prompt
+    from app.bruecke_echt import Echt
+
+    monkeypatch.setenv("PIPELINE", "an")
+    at(S06_NOW)
+    e = Echt()
+    bruecke.setze_echt(e)
+    try:
+        # Akt 1: Telefonat
+        call_ctx = CallContext(channel="phone", caller_number=HOFFMANN_PHONE)
+        run(tools.prepare_call(call_ctx))
+        run(tools.dispatch("create_job", {
+            "kind": "repair", "title": "Shower is only cold", "priority": "high", "details": "only cold water",
+        }, call_ctx))
+        vids = e.vorgaenge_des_anrufs(call_ctx.call_id)
+        assert len(vids) == 1
+        vid = vids[0]
+        v = e.p.vorgaenge[vid]
+        assert "handwerker/auftrag#1" in v.tickets
+        assert v.tickets["handwerker/auftrag#1"].status != "zurueckgezogen"
+        assert e.p.finanzbuch.zugesagt(vid) > 0
+
+        # Akt 2: Neuer Chat desselben Gastes kennt den offenen Vorgang im System-Prompt
+        chat_ctx = CallContext(channel="text", caller_number=HOFFMANN_PHONE)
+        run(tools.prepare_call(chat_ctx))
+        p_text = brain_prompt.build_system_prompt(chat_ctx)
+        assert f"V{vid}" in p_text
+
+        # Gast schreibt: "oh geht doch wieder!"
+        run(tools.dispatch("confirm_resolution", {
+            "fix_confirmed": True, "guest_confirmed": True, "self_resolved": True,
+            "summary": "Guest says shower works again on its own",
+        }, chat_ctx))
+        assert v.tickets["handwerker/auftrag#1"].status == "zurueckgezogen"
+        assert e.p.finanzbuch.zugesagt(vid) == 0
+        assert v.status == "erledigt"
+    finally:
+        bruecke.setze_echt(None)
+        monkeypatch.setenv("PIPELINE", "aus")

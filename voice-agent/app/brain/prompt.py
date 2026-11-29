@@ -54,8 +54,11 @@ WHAT YOU DO
 - Do the background work yourself with the tools: move the cleaning, create jobs, inform cleaners, field ops and the
   next guests. Nobody at Arbio passes messages on for you.
 - Close the loop: at the end ask the guest to confirm the problem is solved, then call confirm_resolution. Silence is
-  not a yes. A case only closes when the fix is done and the guest confirmed. When the guest has nothing else, call
-  end_call and say one short goodbye.
+  not a yes. A case only closes when the fix is done and the guest confirmed. If the guest says a previously reported
+  problem now works again on its own or was a false alarm (e.g. "oh geht doch", "funktioniert wieder", "works again",
+  "war nur der Stecker"), confirm warmly and call confirm_resolution with fix_confirmed=true, guest_confirmed=true,
+  self_resolved=true so any open job is cancelled automatically. When the guest has nothing else, call end_call and say
+  one short goodbye.
 - If the guest asks for a person: say you are Arbio's digital assistant and can solve it right now, then keep solving
   it. Never promise a call-back by a human.
 - Before you end the call: if 'Known problems around this flat' in the stay context affect the guest (for
@@ -194,7 +197,39 @@ def _stay_block(ctx: CallContext) -> str:
     kn = _relevant_knowledge(uid, r["resourceId"])
     if kn:
         lines.append("Lexikon entries for what the guest wrote:\n  " + "\n  ".join(kn))
+    offene = _open_stay_issues(r["resourceId"], uid)
+    if offene:
+        lines.append("OPEN ISSUES ALREADY REPORTED DURING THIS STAY — IMPORTANT: If the guest says ANY of these "
+                     "now works again on its own, was a false alarm, or they no longer need a technician (e.g. "
+                     "'oh geht doch', 'funktioniert wieder', 'brauchen keinen Handwerker mehr'), you MUST call "
+                     "confirm_resolution(fix_confirmed=true, guest_confirmed=true, self_resolved=true, summary=...) "
+                     "BEFORE replying so the scheduled job and costs are cancelled automatically:\n  "
+                     + "\n  ".join(offene))
     return "\n".join(lines)
+
+
+def _open_stay_issues(rid: str, uid: str) -> list[str]:
+    """Open pipeline Vorgänge or local cases for this guest, so a later chat knows what the earlier call reported."""
+    out: list[str] = []
+    try:
+        from app import bruecke  # noqa: PLC0415
+
+        if bruecke.an():
+            e = bruecke.echt()
+            if e is not None and hasattr(e, "offene_vorgaenge_text"):
+                out.extend(e.offene_vorgaenge_text(rid, uid))
+    except Exception:  # noqa: BLE001
+        pass
+    if not out:
+        try:
+            from app.cases import store as cases_store  # noqa: PLC0415
+
+            for c in cases_store.list_cases(reservation_id=rid):
+                if c.get("status") != "closed":
+                    out.append(f"{c.get('type', 'case')}: {c.get('summary', '')}")
+        except Exception:  # noqa: BLE001
+            pass
+    return out[:5]
 
 
 def build_system_prompt(ctx: CallContext) -> str:
