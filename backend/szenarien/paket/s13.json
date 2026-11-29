@@ -288,7 +288,7 @@
             {
               "kein": {
                 "ticket": {
-                  "schluessel_beginnt": "objektbetreuung/wissen",
+                  "schluessel_beginnt": "objektbetreuung/wissen/",
                   "wohnung": "S13"
                 }
               }

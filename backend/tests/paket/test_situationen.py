@@ -15,9 +15,9 @@ PAKET = REPO / "szenarien" / "paket"
 
 
 def pruefpunkte() -> list[tuple[str, str]]:
-    """(Prüfpunkt-ID, Szenario-Name) für alle `pruefe`-Schritte aller Paket-Szenarien."""
+    """(Prüfpunkt-ID, Szenario-Name) für alle `pruefe`-Schritte aller Paket-Szenarien s01–s14."""
     punkte = []
-    for datei in sorted(PAKET.glob("*.json")) if PAKET.is_dir() else []:
+    for datei in sorted(PAKET.glob("s[0-9][0-9].json")) if PAKET.is_dir() else []:
         sz = json.loads(datei.read_text(encoding="utf-8"))
         for schritt in sz.get("schritte", []):
             if "pruefe" in schritt:
@@ -28,7 +28,7 @@ def pruefpunkte() -> list[tuple[str, str]]:
 def offen_gruende() -> dict[str, str]:
     """Prüfpunkt-ID → Grund aus `"offen"` (Mechanismus fehlt): xfail, nicht strikt."""
     gruende = {}
-    for datei in sorted(PAKET.glob("*.json")) if PAKET.is_dir() else []:
+    for datei in sorted(PAKET.glob("s[0-9][0-9].json")) if PAKET.is_dir() else []:
         for schritt in json.loads(datei.read_text(encoding="utf-8")).get("schritte", []):
             if "pruefe" in schritt and schritt.get("offen"):
                 gruende[schritt["pruefe"]["id"]] = schritt["offen"]

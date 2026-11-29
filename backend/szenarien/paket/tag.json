@@ -1,0 +1,7144 @@
+{
+ "name": "tag",
+ "beschreibung": "Ein Samstag: alle Schritte aus s01–s14 zeitlich sortiert auf einer Pipeline, Vorlauf einmal, doppelte Ereignisse einmal, Prüfpunkte mit Präfix TAG: (gebaut von werkzeug/tag_bauen.py).",
+ "start": "2026-11-28T10:00",
+ "stufe2": true,
+ "schritte": [
+  {
+   "vorlauf": true,
+   "titel": "Vorlauf (einmal für alle Situationen)"
+  },
+  {
+   "verlauf": {
+    "situation": "S01",
+    "index": 4
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ],
+    "merkmale": [
+     "kind"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s01#2"
+  },
+  {
+   "verlauf": {
+    "situation": "S01",
+    "index": 6
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "meldungen": [
+     [
+      "defekt",
+      "nein"
+     ]
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s01#3"
+  },
+  {
+   "verlauf": {
+    "situation": "S01",
+    "index": 8
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "meldungen": [
+     [
+      "ueberbrueckung",
+      "Heizlüfter"
+     ]
+    ],
+    "zusagen": [
+     {
+      "art": "rueckmeldung",
+      "abteilung": "gaestekommunikation"
+     }
+    ]
+   },
+   "herkunft": "s01#4"
+  },
+  {
+   "verlauf": {
+    "situation": "S01",
+    "index": 9
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "meldungen": [
+     [
+      "sonderweg",
+      "[\"ersatzgeraet_bringen\"]"
+     ]
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s01#5"
+  },
+  {
+   "verlauf": {
+    "situation": "S02",
+    "index": 2
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "objekt": "zugang:apartment_door"
+     }
+    ],
+    "ankunft_eta": "23:30",
+    "sprache": "en"
+   },
+   "herkunft": "s02#2"
+  },
+  {
+   "verlauf": {
+    "situation": "S02",
+    "index": 3
+   },
+   "verstanden": {
+    "zusagen": [
+     {
+      "art": "spaete_anreise",
+      "wert": "23:30"
+     }
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s02#3"
+  },
+  {
+   "zeit": "2026-11-28T10:00",
+   "titel": "Vorlauf Stufe 0: ungelesene Wartungsmail der Hausverwaltung, vom Eigentümer weitergeleitet",
+   "mail": 2,
+   "als": "hausverwaltung",
+   "verstanden": {
+    "fallart": "gebaeude",
+    "symptom": "kein_warmwasser",
+    "wohnungen": [
+     "S04",
+     "S02"
+    ],
+    "meldungen": [
+     [
+      "umfang_bestaetigt",
+      "ja"
+     ],
+     [
+      "dauer_bis",
+      "2026-11-28T16:00"
+     ]
+    ]
+   },
+   "herkunft": "s02#4"
+  },
+  {
+   "offen": "Akku-Wächter findet das Wohnungsschloss nicht: kern._schloesser_zuordnen merkt je Wohnung nur das erste Schloss der Check-in-Schritte (Tor), waechter/akku bekommt für das Wohnungsschloss keine Wohnung; ohne Batterie-Stopp keine Runde (kern, waechter/akku, runde)",
+   "pruefe": {
+    "id": "TAG:S02#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/batterien/",
+        "wohnung": "S02",
+        "vor": "2026-11-28T10:01"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/runde/"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s02#5"
+  },
+  {
+   "offen": "Zwei-Codes-Konflikt kommt nur aus Stufe 5 (gemini.pruefen); Paket-Tests laufen mit KeineKI ohne Aufzeichnung (gemini Stufe 5, workflows/wissenskonflikt)",
+   "pruefe": {
+    "id": "TAG:S02#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S02"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "lead_objektbetreuung/wissen_klaeren/",
+        "wohnung": "S02"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "gaestekommunikation/ersatzzugang/"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s02#6"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#D5",
+    "ausdruck": {
+     "kein": {
+      "vorgang": {
+       "fallart": "zahlung",
+       "wohnung": "S02"
+      }
+     }
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s02#7"
+  },
+  {
+   "verlauf": {
+    "situation": "S03",
+    "index": 3
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "schimmel",
+    "sprache": "en",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ],
+     [
+      "gefahr",
+      "ja"
+     ]
+    ],
+    "merkmale": [
+     "gesundheit"
+    ],
+    "anliegen": [
+     {
+      "art": "umzug",
+      "wert": "4"
+     }
+    ]
+   },
+   "herkunft": "s03#2"
+  },
+  {
+   "verlauf": {
+    "situation": "S03",
+    "index": 5
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "schimmel",
+    "sprache": "en",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ],
+    "merkmale": [
+     "ablehnung"
+    ]
+   },
+   "herkunft": "s03#3"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S03",
+        "fallart": "defekt",
+        "reparatur": "dringend"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S03",
+        "fakt": "gefahr",
+        "wert": "ja"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "LAGE"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "Zeile LAGE kommt nur aus Stufe 2 mit KI-Aufnahme; im Test KeineKI (lage/gemini)",
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s03#4"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#P2",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S03",
+        "fallart": "defekt",
+        "weg": "storno"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/storno_angebot/",
+        "res": "S03"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/ueberbrueckung",
+        "wohnung": "S03"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "PRIO",
+        "enthaelt": "(geprüft: "
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/sonderweg/hotel_nacht",
+        "wohnung": "S03",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "offen": "bei Gefahr sucht dringlichkeit keinen Ausweich (kein Grund je Wohnung); Hotel nur über sonderweg mit KI (dringlichkeit, workflows/sonderweg)",
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s03#5"
+  },
+  {
+   "offen": "Haus-Vorgang und beide Infos klappen; „verspätet um N Std.“ fehlt: ohne Stufe-0-Aufzeichnung kein Postfach-Fund (waechter/postfach, gemini Stufe 0); Haus-Geltung `gilt_fuer` ebene haus braucht die Haus-ID, die das Szenario nicht nennen darf (kern._bereich löst keine Situationsnummer auf)",
+   "pruefe": {
+    "id": "TAG:S04#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "gebaeude",
+        "wohnung": "S04"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S04",
+        "code_beginnt": "haus_stoerung"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S02",
+        "code_beginnt": "haus_stoerung",
+        "vor": "2026-11-28T23:30"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WAECHTER",
+        "enthaelt": "postfach"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s04#3"
+  },
+  {
+   "verlauf": {
+    "situation": "S04",
+    "index": 4
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_warmwasser",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s04#4"
+  },
+  {
+   "verlauf": {
+    "situation": "S04",
+    "index": 6
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_warmwasser",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s04#5"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S04#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "gebaeude",
+        "wohnung": "S04"
+       }
+      },
+      {
+       "vorgang": {
+        "fallart": "defekt",
+        "wohnung": "S04",
+        "weg": "extern"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WEG",
+        "enthaelt": "Haus-Vorgang"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "handwerker/auftrag",
+         "wohnung": "S04"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s04#6"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S04#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S04"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/wissen_sperren/",
+        "wohnung": "S04",
+        "status": [
+         "erledigt"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s04#7"
+  },
+  {
+   "offen": "Ticket an die Hausverwaltung ohne Hinweis auf die Notrufnummer aus dem Wissen (workflows/gebaeude)",
+   "pruefe": {
+    "id": "TAG:S04#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/hausverwaltung#1",
+        "wohnung": "S04"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "Notruf"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "handwerker/"
+        }
+       }
+      },
+      {
+       "geheim_sauber": {}
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s04#8"
+  },
+  {
+   "titel": "Gast S05 fragt nach der Garage",
+   "verlauf": {
+    "situation": "S05",
+    "index": 1
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "parken",
+      "wert": "Auto"
+     }
+    ]
+   },
+   "herkunft": "s05#2"
+  },
+  {
+   "titel": "Team bucht die Garage zur bezahlten Buchung dazu",
+   "verlauf": {
+    "situation": "S05",
+    "index": 2
+   },
+   "verstanden": {
+    "fallart": "wunsch",
+    "meldungen": [
+     [
+      "bezahlt",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s05#3"
+  },
+  {
+   "titel": "Ungelesene Mail der Hausverwaltung: neuer Haustür-Code ab 01.12.",
+   "zeit": "2026-11-27T11:02",
+   "mail": 1,
+   "als": "hausverwaltung",
+   "verstanden": {
+    "gilt_fuer": {
+     "ebene": "haus",
+     "id": "S05",
+     "von": "2026-12-01T00:00",
+     "art": "code_wechsel"
+    }
+   },
+   "herkunft": "s05#4"
+  },
+  {
+   "titel": "Freitagabend: Team sagt dem Vorgänger Spät-Checkout zu",
+   "verlauf": {
+    "situation": "S05",
+    "res": {
+     "vorher": "S05",
+     "n": 1
+    },
+    "index": 3
+   },
+   "verstanden": {
+    "zusagen": [
+     {
+      "art": "spaet_checkout",
+      "wert": "12:30",
+      "abteilung": "gaestekommunikation"
+     }
+    ]
+   },
+   "herkunft": "s05#5"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/verschieben/",
+        "wohnung": "S05",
+        "status": [
+         "erledigt"
+        ],
+        "vor": "2026-11-28T11:30"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/zusatzkraft/",
+        "wohnung": "S05",
+        "vor": "2026-11-28T11:30"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s05#6"
+  },
+  {
+   "verlauf": {
+    "situation": "S05",
+    "index": 4
+   },
+   "verstanden": {
+    "ankunft_eta": "15:00",
+    "sprache": "en"
+   },
+   "herkunft": "s05#7"
+  },
+  {
+   "verlauf": {
+    "situation": "S05",
+    "index": 5
+   },
+   "verstanden": {
+    "behauptungen": [
+     {
+      "quelle": "auto_reply",
+      "gegenstand": "Washing machine",
+      "aussage": "vorhanden"
+     }
+    ]
+   },
+   "herkunft": "s05#8"
+  },
+  {
+   "verlauf": {
+    "situation": "S06",
+    "index": 2
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "merkmale": [
+     "kind"
+    ],
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s06#2"
+  },
+  {
+   "verlauf": {
+    "situation": "S06",
+    "index": 5
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "spaet_checkout",
+      "wert": "13:00"
+     }
+    ]
+   },
+   "herkunft": "s06#3"
+  },
+  {
+   "verlauf": {
+    "situation": "S07",
+    "index": 4
+   },
+   "verstanden": {
+    "sprache": "en",
+    "anliegen": [
+     {
+      "art": "verlaengerung",
+      "wert": "2026-12-07"
+     }
+    ]
+   },
+   "herkunft": "s07#2"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "doppelbuchung",
+        "wohnung": "S08"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WAECHTER",
+        "enthaelt": "(später angelegt) zieht um (erkennbar seit 26.11. 22:14)"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s08#2"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#D5",
+    "ausdruck": {
+     "vorgang": {
+      "fallart": "doppelbuchung",
+      "wohnung": "S08",
+      "status": [
+       "offen"
+      ]
+     }
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s08#3"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "zentrale_planung/hold/{res:S08}#1: {name:S05}"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/hold/",
+        "res": "S08",
+        "status": [
+         "ausgefuehrt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/umzug_angebot/",
+        "res": "S08",
+        "status": [
+         "erledigt"
+        ],
+        "vor": "2026-12-01T10:00"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s08#4"
+  },
+  {
+   "offen": "Kette-Zeile nicht prüfbar: der Doppelbuchungs-Vorgang hat keine Dringlichkeit und damit keine Kette (wegwahl.kette), praedikat hat keine Form für die Kette — kern/wegwahl, praedikat",
+   "pruefe": {
+    "id": "TAG:S08#D3",
+    "ausdruck": {
+     "protokoll": {
+      "art": "LAGE",
+      "enthaelt": "Kette"
+     }
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s08#5"
+  },
+  {
+   "verlauf": {
+    "situation": "S09",
+    "index": 3
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_internet",
+    "frist_genannt": "2026-11-28T11:00",
+    "sprache": "en",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s09#2"
+  },
+  {
+   "verlauf": {
+    "situation": "S09",
+    "index": 4
+   },
+   "verstanden": {
+    "behauptungen": [
+     {
+      "quelle": "auto_reply",
+      "gegenstand": "Router",
+      "aussage": "Vodafone Station"
+     }
+    ]
+   },
+   "herkunft": "s09#3"
+  },
+  {
+   "verlauf": {
+    "situation": "S09",
+    "index": 5
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_internet",
+    "sprache": "en",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ],
+     [
+      "gast_reset",
+      "ja"
+     ],
+     [
+      "altes_netz_sichtbar",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s09#4"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S09#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S09"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/wissen_sperren/",
+        "wohnung": "S09",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/wissen/",
+        "wohnung": "S09"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s09#5"
+  },
+  {
+   "offen": "keine Korrektur an den Gast: Behauptung zum Router-Modell widerspricht keiner Regel (nur Ausstattungsstatus); Gast hoch nicht prüfbar — workflows/wissenskonflikt",
+   "pruefe": {
+    "id": "TAG:S09#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "defekt",
+        "wohnung": "S09"
+       }
+      },
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S09"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S09",
+        "code_beginnt": "gaestekommunikation/korrektur"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/wissen/",
+        "wohnung": "S09"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s09#6"
+  },
+  {
+   "verlauf": {
+    "situation": "S10",
+    "index": 3
+   },
+   "verstanden": {
+    "behauptungen": [
+     {
+      "quelle": "auto_reply",
+      "gegenstand": "besuch",
+      "aussage": "erlaubt",
+      "zitat": "Zusage zur Einladung"
+     }
+    ]
+   },
+   "herkunft": "s10#2"
+  },
+  {
+   "zeit": "2026-11-28T09:41",
+   "mail": 4,
+   "als": "hausverwaltung",
+   "wohnung": "S10",
+   "reservierung": "S10",
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "laerm",
+      "objekt": "wohnung",
+      "meldungen": [
+       [
+        "beschwerde_nr",
+        "3",
+        "hausverwaltung"
+       ],
+       [
+        "frist_genannt",
+        "2026-11-30"
+       ],
+       [
+        "personen_anwesend",
+        "10",
+        "hausverwaltung"
+       ]
+      ]
+     }
+    ]
+   },
+   "titel": "Mail der Hausverwaltung (Lärmbeschwerde)",
+   "herkunft": "s10#3"
+  },
+  {
+   "verlauf": {
+    "situation": "S11",
+    "index": 3
+   },
+   "titel": "Gast S11 meldet Bettwanzen und schläft dort nicht mehr",
+   "verstanden": {
+    "fallart": "befall",
+    "symptom": "schaedlinge",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ],
+    "merkmale": [
+     "gesundheit",
+     "aerger"
+    ]
+   },
+   "herkunft": "s11#2"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S11#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#",
+        "wohnung": "S11",
+        "status": [
+         "ausgefuehrt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#",
+        "wohnung": "S11",
+        "status": [
+         "offen"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s11#3"
+  },
+  {
+   "offen": "Die Meldung vom 19.11. liegt nur als Archiv-Eintrag `gespraech` ohne Symptomfamilie vor (Vorlauf ohne Text, auch mit Text keine Einordnung); W6 und befall.fruehere finden sie nicht — vorlauf/archiv, waechter/fruehere",
+   "pruefe": {
+    "id": "TAG:S11#D1",
+    "ausdruck": {
+     "fakt": {
+      "fakt": "fruehere_meldungen",
+      "wert": "1",
+      "fallart": "befall",
+      "wohnung": "S11"
+     }
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s11#4"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S11#D5",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/streichen/",
+        "wohnung": "S11",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/hygiene#",
+        "wohnung": "S11",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "29.11. 11:00 {name:S10}"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s11#5"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S11#D6",
+    "ausdruck": {
+     "protokoll": {
+      "art": "VERKNÜPFT",
+      "enthaelt": ": anreise_gefaehrdet",
+      "anzahl": 3
+     }
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s11#6"
+  },
+  {
+   "verlauf": {
+    "situation": "S12",
+    "index": 10
+   },
+   "verstanden": {
+    "zusagen": [
+     {
+      "art": "entschaedigung_pruefen",
+      "abteilung": "gaesteservice",
+      "faellig": "2026-11-14T11:00"
+     }
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s12#2"
+  },
+  {
+   "verlauf": {
+    "situation": "S12",
+    "index": 12
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "entschaedigung",
+      "wert": "40%"
+     }
+    ],
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s12#3"
+  },
+  {
+   "verlauf": {
+    "situation": "S13",
+    "index": 1
+   },
+   "verstanden": {
+    "sprache": "de",
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "objekt": "wohnung",
+      "meldungen": [
+       [
+        "behauptung",
+        "{\"quelle\": \"inserat\", \"aussage\": \"auf_anfrage\", \"zitat\": \"\", \"grund\": \"\"}",
+        "haustiere"
+       ]
+      ]
+     }
+    ],
+    "anliegen": [
+     {
+      "art": "haustier",
+      "gegenstand": "Hund",
+      "wert": "1"
+     }
+    ],
+    "behauptungen": [
+     {
+      "quelle": "inserat",
+      "gegenstand": "haustiere",
+      "aussage": "auf_anfrage"
+     }
+    ]
+   },
+   "herkunft": "s13#2"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S13#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S13",
+        "code_beginnt": "haustier"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S13",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/inserat_korrektur",
+        "wohnung": "S13"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/storno_angebot/",
+        "res": "S13"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s13#3"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S14#D1",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "gaestekommunikation/antworten/",
+      "res": "S14"
+     }
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s14#2"
+  },
+  {
+   "verlauf": {
+    "situation": "S14",
+    "index": 1
+   },
+   "verstanden": {
+    "sprache": "it",
+    "anliegen": [
+     {
+      "art": "gegenstand",
+      "gegenstand": "Baby cot"
+     },
+     {
+      "art": "parken",
+      "wert": "Auto"
+     }
+    ]
+   },
+   "herkunft": "s14#3"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S14#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "eines": [
+        {
+         "ticket": {
+          "schluessel_beginnt": "reinigung/aufbauen/",
+          "res": "S14"
+         }
+        },
+        {
+         "ticket": {
+          "schluessel_beginnt": "reinigung/bringen/Baby cot/",
+          "res": "S14"
+         }
+        }
+       ]
+      },
+      {
+       "nachricht": {
+        "res": "S14",
+        "code_beginnt": "wunsch_"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S14",
+        "code_beginnt": "parken_absage"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/wissen/parken"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "zentrale_planung/stellplatz",
+         "wohnung": "S14"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:00",
+   "herkunft": "s14#4"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "pruefe": {
+    "id": "TAG:S01#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S01",
+        "fallart": "defekt",
+        "reparatur": "dringend"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S01",
+        "fakt": "gast_meldet_behoben",
+        "wert": "ja"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S01",
+        "fakt": "defekt",
+        "wert": "ja"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WIDERSPR",
+        "enthaelt": "Entwarnung durch den Gast zählt hier nicht"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "PRIO",
+        "enthaelt": "{name:S03} eigener offener Vorgang"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "PRIO",
+        "enthaelt": "{name:S04} "
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#6"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "offen": "Ersatzgerät kommt erst über den Storno-Weg (sonderweg.ergaenzen nur mit Überbrückungs-Ticket), ohne Detail vor_ort und ohne Lager-Entnahme; workflows/sonderweg, lager",
+   "pruefe": {
+    "id": "TAG:S01#P2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "objektbetreuung/sonderweg/ersatzgeraet_bringen#1",
+        "detail": {
+         "vor_ort": "ja"
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "LAGER",
+        "enthaelt": "-1"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#7"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "offen": "Kern ruft ursache.pruefen nicht (Belegliste, Angebot holen); Angebotsbetrag käme nur aus Stufe 0 auf Mails; kern/ursache, gemini Stufe 0",
+   "pruefe": {
+    "id": "TAG:S01#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S01",
+        "fallart": "ursache"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S01",
+        "fallart": "ursache",
+        "fakt": "beleg"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S01",
+        "fallart": "ursache",
+        "fakt": "angebot_eur"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#1"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#8"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "offen": "Ursache-Vorgang aus Wächter fruehere wird nicht verknüpft, Kern-Haken ursache.pruefen fehlt; kern/ursache",
+   "pruefe": {
+    "id": "TAG:S01#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "WAECHTER",
+        "enthaelt": "1 frühere Meldung"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S01",
+        "fallart": "defekt",
+        "fakt": "fruehere_meldungen",
+        "wert": "1"
+       }
+      },
+      {
+       "vorgang": {
+        "wohnung": "S01",
+        "fallart": "ursache"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "VERKNÜPFT",
+        "enthaelt": ": Ursache heizung"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#9"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "offen": "Karte nennt die Stunden nicht als offenen Posten, Auftrag hat festen Betrag statt betrag_offen; wegwahl, workflows/defekt",
+   "pruefe": {
+    "id": "TAG:S01#D5",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S01",
+        "fallart": "defekt",
+        "weg": "reparatur_jetzt"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WEG",
+        "enthaelt": "Zuschlag"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WEG",
+        "enthaelt": "Stunden offen"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "handwerker/auftrag#1",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#10"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "pruefe": {
+    "id": "TAG:S12#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "WAECHTER",
+        "enthaelt": "Zusage entschaedigung_pruefen"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S12",
+        "res": "S12",
+        "schluessel_beginnt": "gaesteservice/entscheidung/",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FREIGABE",
+        "enthaelt": "Freigabe durch lead_gaesteservice"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s12#4"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "offen": "kein Vorschlag aus früheren Gesten: Archiv hat im Szenario keine Gesten-Texte (Vorlauf ohne Text), Präzedenz liegt an anderer Wohnung; workflows/entschaedigung, vorlauf",
+   "pruefe": {
+    "id": "TAG:S12#P2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "wohnung": "S12",
+        "res": "S12",
+        "schluessel_beginnt": "gaesteservice/entscheidung/"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "wohnung": "S12",
+         "res": "S12",
+         "schluessel_beginnt": "gaesteservice/entscheidung/",
+         "detail": {
+          "gefordert": ""
+         }
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "wohnung": "S12",
+         "res": "S12",
+         "schluessel_beginnt": "gaesteservice/entscheidung/",
+         "detail": {
+          "vorschlag": ""
+         }
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "wohnung": "S12",
+         "res": "S12",
+         "schluessel_beginnt": "finanzen/erstattung/"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s12#5"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "offen": "Einzel-Szenario hat keinen Defekt-Vorgang S12; Verknüpfung mit Ursache S01 braucht Kern-Haken ursache.pruefen und paket_tag; kern/ursache",
+   "pruefe": {
+    "id": "TAG:S12#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S12",
+        "fallart": "ursache"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "VERKNÜPFT",
+        "enthaelt": ": Ursache heizung"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s12#6"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "pruefe": {
+    "id": "TAG:S12#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "wohnung": "S12",
+        "res": "S12",
+        "schluessel_beginnt": "gaesteservice/entscheidung/",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FREIGABE",
+        "enthaelt": "entscheidung/{res:S12}#1"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FREIGABE",
+        "enthaelt": "Freigabe durch lead_gaesteservice"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s12#7"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "offen": "niemand setzt den Fakt bewertung_bis, entschaedigung rechnet die Frist nur intern; regeln, workflows/entschaedigung",
+   "pruefe": {
+    "id": "TAG:S12#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "wohnung": "S12",
+        "fallart": "entschaedigung",
+        "fakt": "bewertung_bis",
+        "wert": "2026-11-28T23:59"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S12",
+        "res": "S12",
+        "schluessel_beginnt": "gaesteservice/entscheidung/",
+        "detail": {
+         "bewertung_bis": "2026-11-28T23:59:00+01:00"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s12#8"
+  },
+  {
+   "zeit": "2026-11-28T10:01",
+   "titel": "Ungelesene Mail aus dem Postfach: Heizungsarbeiten im Haus (Vorlauf liest ohne Text)",
+   "mail": 2,
+   "als": "eigentuemer",
+   "verstanden": {
+    "gilt_fuer": {
+     "ebene": "wohnung",
+     "id": "S13",
+     "art": "wartung",
+     "von": "2026-11-28T08:00",
+     "bis": "2026-11-28T16:00"
+    }
+   },
+   "herkunft": "s13#4"
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 1
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "spaet_checkout",
+      "wert": "13:00"
+     }
+    ]
+   },
+   "herkunft": "s06#4"
+  },
+  {
+   "paket": {
+    "situation": "S01",
+    "nummer": 1
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s01#11"
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 2
+   },
+   "verstanden": {
+    "fallart": "checkzeiten",
+    "meldungen": [
+     [
+      "reinigung_frueheste_start",
+      "12:00",
+      "S06"
+     ]
+    ]
+   },
+   "herkunft": "s06#5"
+  },
+  {
+   "zeit": "2026-11-28T10:21",
+   "offen": "Ärger-Nachricht ohne neuen Stand erzeugt keine neue Gastnachricht mit Stand und Uhrzeit; workflows/gast_info",
+   "pruefe": {
+    "id": "TAG:S01#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S01",
+        "anzahl_min": 2
+       }
+      },
+      {
+       "kein": {
+        "protokoll": {
+         "art": "NEU",
+         "enthaelt": "aerger"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#12"
+  },
+  {
+   "paket": {
+    "situation": "S09",
+    "nummer": 1
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_internet",
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s09#7"
+  },
+  {
+   "offen": "Wegwahl wählt storno (Handwerker am Samstag nicht erreichbar) statt reparatur_spaeter mit Überbrückungs-Nachricht — wegwahl, workflows/defekt",
+   "pruefe": {
+    "id": "TAG:S09#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "defekt",
+        "wohnung": "S09",
+        "weg": "reparatur_spaeter"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S09",
+        "code_beginnt": "ueberbrueckung"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "handwerker/auftrag",
+        "wohnung": "S09"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:25",
+   "herkunft": "s09#8"
+  },
+  {
+   "zeit": "2026-11-28T10:30",
+   "annahme": true,
+   "titel": "Lead Objektbetreuung gibt den Notdienst-Auftrag frei",
+   "freigeben": {
+    "vorgang_mit": "handwerker/auftrag#1",
+    "wohnung": "S01"
+   },
+   "absender": "Lead Objektbetreuung",
+   "herkunft": "s01#13"
+  },
+  {
+   "zeit": "2026-11-28T10:30",
+   "annahme": true,
+   "titel": "Lead Objektbetreuung bestätigt die Quelle des Ersatzcodes",
+   "als": "lead_objektbetreuung",
+   "absender": "Lead Objektbetreuung",
+   "wohnung": "S02",
+   "text": "Der Code der Schlüsselbox im Fahrradraum ist geprüft und gilt.",
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "objekt": "zugang:apartment_door",
+      "meldungen": [
+       [
+        "code_bestaetigt",
+        "ja"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s02#8"
+  },
+  {
+   "paket": {
+    "situation": "S11",
+    "nummer": 1
+   },
+   "verstanden": {
+    "fallart": "befall",
+    "symptom": "schaedlinge",
+    "meldungen": [
+     [
+      "beleg_fotos",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s11#7"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S11#1",
+    "ausdruck": {
+     "fakt": {
+      "fakt": "beleg_fotos",
+      "wert": "ja",
+      "wohnung": "S11"
+     }
+    }
+   },
+   "zeit": "2026-11-28T10:30",
+   "herkunft": "s11#8"
+  },
+  {
+   "offen": "Befall wählt für den anwesenden Gast keinen Weg (keine Ausweich-Prüfung, kein Umzug-/Storno-Angebot, kein Hotel) — workflows/befall, wegwahl",
+   "pruefe": {
+    "id": "TAG:S11#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/sperre#",
+        "wohnung": "S11",
+        "status": [
+         "ausgefuehrt"
+        ]
+       }
+      },
+      {
+       "eines": [
+        {
+         "vorgang": {
+          "fallart": "befall",
+          "wohnung": "S11",
+          "weg": "umzug"
+         }
+        },
+        {
+         "vorgang": {
+          "fallart": "befall",
+          "wohnung": "S11",
+          "weg": "storno"
+         }
+        },
+        {
+         "ticket": {
+          "schluessel_beginnt": "gaestekommunikation/umzug_angebot/",
+          "res": "S11"
+         }
+        },
+        {
+         "ticket": {
+          "schluessel_beginnt": "zentrale_planung/storno/",
+          "res": "S11"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:30",
+   "herkunft": "s11#9"
+  },
+  {
+   "paket": {
+    "situation": "S04",
+    "nummer": 1
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_warmwasser",
+    "sprache": "en"
+   },
+   "herkunft": "s04#9"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S04#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "dauer_bis",
+        "wert": "2026-11-28T16:00",
+        "fallart": "gebaeude",
+        "wohnung": "S04"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S04",
+        "code_beginnt": "haus_stoerung"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:40",
+   "herkunft": "s04#10"
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 3
+   },
+   "verstanden": {
+    "merkmale": [
+     "kind"
+    ],
+    "anliegen": [
+     {
+      "art": "frueh_checkin",
+      "wert": "09:00"
+     },
+     {
+      "art": "gepaeck"
+     }
+    ]
+   },
+   "herkunft": "s06#6"
+  },
+  {
+   "paket": {
+    "situation": "S09",
+    "nummer": 2
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_internet",
+    "meldungen": [
+     [
+      "ursache_extern",
+      "anbieter"
+     ],
+     [
+      "dauer_bis",
+      "13:00"
+     ]
+    ],
+    "gilt_fuer": {
+     "ebene": "plz",
+     "id": "S09",
+     "von": "2026-11-28T10:50",
+     "bis": "2026-11-28T13:00",
+     "art": "stoerung"
+    }
+   },
+   "herkunft": "s09#9"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S09#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "defekt",
+        "wohnung": "S09",
+        "weg": "extern"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WEG",
+        "enthaelt": "extern"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "handwerker/auftrag",
+        "wohnung": "S09",
+        "status": [
+         "zurueckgezogen"
+        ]
+       }
+      },
+      {
+       "vorgang": {
+        "fallart": "information",
+        "wohnung": "S05"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:50",
+   "herkunft": "s09#10"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#D10",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "information",
+        "wohnung": "S05"
+       }
+      },
+      {
+       "kein": {
+        "nachricht": {
+         "res": "S05",
+         "code_beginnt": "stoerung"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T10:50",
+   "herkunft": "s09#11"
+  },
+  {
+   "paket": {
+    "situation": "S04",
+    "nummer": 2
+   },
+   "wenn": {
+    "ticket": {
+     "schluessel_beginnt": "objektbetreuung/runde/",
+     "status": [
+      "ausgefuehrt",
+      "erledigt"
+     ]
+    }
+   },
+   "verstanden": {
+    "fallart": "gebaeude",
+    "symptom": "kein_warmwasser",
+    "meldungen": [
+     [
+      "ursache_extern",
+      "hausverwaltung"
+     ]
+    ]
+   },
+   "herkunft": "s04#11"
+  },
+  {
+   "offen": "Kein Vor-Ort-Stopp für den Haus-Vorgang, Bedingung nie erfüllt; `ursache_extern` fehlt zudem in gebaeude.FAKTEN (runde, workflows/gebaeude)",
+   "pruefe": {
+    "id": "TAG:S04#2",
+    "ausdruck": {
+     "fakt": {
+      "fakt": "ursache_extern",
+      "wert": "hausverwaltung",
+      "wohnung": "S04"
+     }
+    }
+   },
+   "zeit": "2026-11-28T11:00",
+   "herkunft": "s04#12"
+  },
+  {
+   "paket": {
+    "situation": "S10",
+    "nummer": 1
+   },
+   "verstanden": {
+    "sprache": "en",
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "laerm",
+      "objekt": "wohnung",
+      "meldungen": [
+       [
+        "personen_anwesend",
+        "6",
+        "gast"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s10#4"
+  },
+  {
+   "paket": {
+    "situation": "S14",
+    "nummer": 1
+   },
+   "verstanden": {
+    "sprache": "it",
+    "anliegen": [
+     {
+      "art": "gegenstand",
+      "gegenstand": "High chair"
+     }
+    ]
+   },
+   "herkunft": "s14#5"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S14#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "lager/kauf/High chair",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/bringen/High chair/",
+        "res": "S14"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S14",
+        "code_beginnt": "wunsch_kauf"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T11:00",
+   "herkunft": "s14#6"
+  },
+  {
+   "paket": {
+    "situation": "S09",
+    "nummer": 3
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_internet",
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en",
+    "meldungen": [
+     [
+      "gast_selbsthilfe",
+      "telefon_treppenhaus"
+     ]
+    ]
+   },
+   "herkunft": "s09#12"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S09#3",
+    "ausdruck": {
+     "fakt": {
+      "fakt": "gast_selbsthilfe",
+      "wohnung": "S09"
+     }
+    }
+   },
+   "zeit": "2026-11-28T11:10",
+   "herkunft": "s09#13"
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 4
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "merkmale": [
+     "kind"
+    ],
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s06#7"
+  },
+  {
+   "paket": {
+    "situation": "S03",
+    "nummer": 1
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "schimmel",
+    "sprache": "en",
+    "frist_genannt": "2026-11-28T18:00",
+    "meldungen": []
+   },
+   "herkunft": "s03#6"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 1
+   },
+   "verstanden": {
+    "fallart": "zusage",
+    "meldungen": [
+     [
+      "reinigung_start",
+      "2026-11-28T11:30",
+      "S05"
+     ]
+    ]
+   },
+   "herkunft": "s05#9"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "WIDERSPR",
+        "enthaelt": "Plan beachten"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/plan_beachten/",
+        "wohnung": "S05"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T11:30",
+   "herkunft": "s05#10"
+  },
+  {
+   "paket": {
+    "situation": "S01",
+    "nummer": 2
+   },
+   "wenn": {
+    "ticket": {
+     "wohnung": "S01",
+     "schluessel_beginnt": "handwerker/auftrag#",
+     "status": [
+      "ausgefuehrt",
+      "erledigt"
+     ]
+    }
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "meldungen": [
+     [
+      "handwerker_unterwegs",
+      "ja"
+     ],
+     [
+      "techniker_eta_h",
+      "4.5"
+     ]
+    ]
+   },
+   "herkunft": "s01#14"
+  },
+  {
+   "zeit": "2026-11-28T11:41",
+   "offen": "Kostenkarte kennt keine Terminoptionen (heute mit Zuschlag / Montag normal); wegwahl.karte",
+   "pruefe": {
+    "id": "TAG:S01#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "kein": {
+        "protokoll": {
+         "art": "SZENARIO",
+         "enthaelt": "S01#2 übersprungen"
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WEG",
+        "enthaelt": "heute mit Zuschlag"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WEG",
+        "enthaelt": "Montag"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#15"
+  },
+  {
+   "paket": {
+    "situation": "S07",
+    "nummer": 1
+   },
+   "verstanden": {
+    "sprache": "en",
+    "probleme": [
+     {
+      "fallart": "verlaengerung",
+      "meldungen": [
+       [
+        "frist_genannt",
+        "2026-11-28T18:00"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s07#3"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/verlaengerung_freigabe/",
+        "res": "S07",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "zentrale_planung/verlaengern/",
+         "res": "S07"
+        }
+       }
+      },
+      {
+       "kein": {
+        "nachricht": {
+         "res": "S07",
+         "code_beginnt": "verlaengerung_bestaetigt"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T12:00",
+   "herkunft": "s07#4"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#D6",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "frist_genannt",
+        "wert": "2026-11-28T18:00",
+        "fallart": "verlaengerung"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "GEÄNDERT",
+        "enthaelt": "verlaengerung_freigabe/{res:S07}#1: Frist – → 18:00"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T12:00",
+   "herkunft": "s07#5"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S07",
+        "code_beginnt": "verlaengerung_vorgemerkt"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/hold/",
+        "res": "S07"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T12:00",
+   "herkunft": "s07#6"
+  },
+  {
+   "paket": {
+    "situation": "S11",
+    "nummer": 2
+   },
+   "verstanden": {
+    "fallart": "befall",
+    "symptom": "schaedlinge",
+    "meldungen": [
+     [
+      "gast_selbsthilfe",
+      "hotel"
+     ]
+    ]
+   },
+   "herkunft": "s11#10"
+  },
+  {
+   "offen": "Erstattungen entstehen, aber der Befall-Vorgang schreibt keinen Weg `entschaedigen` — workflows/befall, wegwahl",
+   "pruefe": {
+    "id": "TAG:S11#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "WEG",
+        "enthaelt": "entschaedigen"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/erstattung/",
+        "res": "S11",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/erstattung_restnaechte/",
+        "res": "S11",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T12:00",
+   "herkunft": "s11#11"
+  },
+  {
+   "paket": {
+    "situation": "S13",
+    "nummer": 1
+   },
+   "verstanden": {
+    "sprache": "de",
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "objekt": "wohnung",
+      "meldungen": [
+       [
+        "storno_zustimmung",
+        "ja"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s13#5"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S13#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/storno_kulanz/",
+        "res": "S13",
+        "status": [
+         "wartet_freigabe"
+        ],
+        "detail": {
+         "traeger": "arbio"
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FREIGABE",
+        "enthaelt": "storno_kulanz/{res:S13}#1"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FREIGABE",
+        "enthaelt": "Freigabe durch lead_gaesteservice"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T12:00",
+   "herkunft": "s13#6"
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 5
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "wenn": {
+    "fakt": {
+     "fakt": "reinigung_frueheste_start",
+     "wert": "12:00",
+     "wohnung": "S06"
+    }
+   },
+   "titel": "Bedingung: Reinigung ist in der Wohnung (Start 12:00 gemeldet)",
+   "herkunft": "s06#8"
+  },
+  {
+   "paket": {
+    "situation": "S01",
+    "nummer": 3
+   },
+   "wenn": {
+    "eines": [
+     {
+      "ticket": {
+       "wohnung": "S01",
+       "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#"
+      }
+     },
+     {
+      "ticket": {
+       "wohnung": "S01",
+       "schluessel_beginnt": "objektbetreuung/sonderweg/eigentuemer_fragen#"
+      }
+     }
+    ]
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "meldungen": [
+     [
+      "eigentuemer_erreichbar",
+      "nein"
+     ]
+    ]
+   },
+   "herkunft": "s01#16"
+  },
+  {
+   "paket": {
+    "situation": "S03",
+    "nummer": 2
+   },
+   "wenn": {
+    "eines": [
+     {
+      "ticket": {
+       "schluessel_beginnt": "objektbetreuung/eigentuemer",
+       "wohnung": "S03"
+      }
+     },
+     {
+      "ticket": {
+       "schluessel_beginnt": "handwerker/auftrag",
+       "wohnung": "S03",
+       "status": [
+        "wartet_freigabe"
+       ]
+      }
+     }
+    ]
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "schimmel",
+    "meldungen": [
+     [
+      "eigentuemer_erreichbar",
+      "nein"
+     ]
+    ]
+   },
+   "herkunft": "s03#7"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "wohnung": "S03",
+        "fakt": "eigentuemer_erreichbar",
+        "wert": "nein"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "handwerker/auftrag",
+        "wohnung": "S03",
+        "detail": {
+         "freigabe": "leitung"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_info",
+        "wohnung": "S03"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "Notfallregel (freigabe=leitung, eigentuemer_info) greift nur bei kosten_eur über eigentuemer_limit_eur; das Paket nennt keine Kosten, kein Limit im Faktenblatt (workflows/defekt)",
+   "zeit": "2026-11-28T12:10",
+   "herkunft": "s03#8"
+  },
+  {
+   "zeit": "2026-11-28T12:11",
+   "offen": "Bedingung nie erfüllt: kein Eigentümer-Kontakt, weil Eigentümer-Limit und Kosten nicht aus den Daten kommen; fakten, workflows/defekt",
+   "pruefe": {
+    "id": "TAG:S01#3",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "wohnung": "S01",
+        "fakt": "eigentuemer_erreichbar",
+        "wert": "nein"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "handwerker/auftrag#",
+        "detail": {
+         "freigabe": "leitung"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_info#1"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#17"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 2
+   },
+   "verstanden": {
+    "fallart": "zusage",
+    "meldungen": [
+     [
+      "ausgezogen",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s05#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#2",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "reinigung/zusatzkraft/",
+      "wohnung": "S05",
+      "status": [
+       "offen",
+       "ausgefuehrt",
+       "erledigt"
+      ]
+     }
+    }
+   },
+   "zeit": "2026-11-28T12:30",
+   "herkunft": "s05#12"
+  },
+  {
+   "zeit": "2026-11-28T12:30",
+   "annahme": true,
+   "titel": "Annahme: Leitung Gästeservice gibt das Storno ohne Gebühr frei",
+   "freigeben": "V?/gaesteservice/storno_kulanz/S13#1",
+   "absender": "lead_gaesteservice",
+   "herkunft": "s13#7"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S13#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/storno_kulanz/",
+        "res": "S13",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "finanzen/abbuchung_stoppen/",
+        "res": "S13",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S13",
+        "code_beginnt": "storno_bestaetigt"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T12:30",
+   "herkunft": "s13#8"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S13#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "finanzen/abbuchung_stoppen/",
+        "res": "S13",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "gaesteservice/erstattung/",
+         "res": "S13"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T12:30",
+   "herkunft": "s13#9"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S13#D5",
+    "ausdruck": {
+     "protokoll": {
+      "art": "RESSOURCE",
+      "enthaelt": "kalender {name:S13}:"
+     }
+    }
+   },
+   "zeit": "2026-11-28T12:30",
+   "herkunft": "s13#10"
+  },
+  {
+   "paket": {
+    "situation": "S10",
+    "nummer": 2
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "laerm",
+      "objekt": "wohnung"
+     }
+    ]
+   },
+   "herkunft": "s10#5"
+  },
+  {
+   "paket": {
+    "situation": "S09",
+    "nummer": 4
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "kein_internet",
+    "sprache": "en",
+    "meldungen": [
+     [
+      "defekt",
+      "nein"
+     ]
+    ]
+   },
+   "herkunft": "s09#14"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S09#4",
+    "ausdruck": {
+     "vorgang": {
+      "fallart": "defekt",
+      "wohnung": "S09",
+      "weg": "extern",
+      "status": [
+       "erledigt"
+      ]
+     }
+    }
+   },
+   "zeit": "2026-11-28T13:15",
+   "herkunft": "s09#15"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 3
+   },
+   "verstanden": {
+    "fallart": "zusage",
+    "meldungen": [
+     [
+      "reinigung_ende",
+      "2026-11-28T13:20",
+      "S05"
+     ]
+    ]
+   },
+   "herkunft": "s05#13"
+  },
+  {
+   "zeit": "2026-11-28T13:20",
+   "titel": "Plan-Ereignis: Reinigung der Wohnung S05 fertig gemeldet",
+   "plan": {
+    "ereignis": "reinigung_fertig",
+    "wohnung": "S05"
+   },
+   "herkunft": "s05#14"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#3",
+    "ausdruck": {
+     "vorgang": {
+      "fallart": "nicht_sauber",
+      "wohnung": "S05"
+     }
+    }
+   },
+   "zeit": "2026-11-28T13:20",
+   "herkunft": "s05#15"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "nicht_sauber",
+        "wohnung": "S05"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/nachkontrolle",
+        "wohnung": "S05",
+        "vor": "2026-11-28T15:00"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T13:20",
+   "herkunft": "s05#16"
+  },
+  {
+   "paket": {
+    "situation": "S01",
+    "nummer": 4
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "merkmale": [
+     "gesundheit",
+     "kind"
+    ],
+    "sprache": "en",
+    "anliegen": [
+     {
+      "art": "hotel"
+     }
+    ]
+   },
+   "herkunft": "s01#18"
+  },
+  {
+   "zeit": "2026-11-28T13:31",
+   "offen": "LAGE braucht Stufe 2 mit KI (Test ohne Aufnahme: KeineKI); Anliegen hotel erzeugt kein Sonderweg-Ticket hotel_nacht; lage/gemini, workflows/sonderweg",
+   "pruefe": {
+    "id": "TAG:S01#4",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "LAGE"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "zentrale_planung/sonderweg/hotel_nacht#1",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#19"
+  },
+  {
+   "zeit": "2026-11-28T14:00",
+   "annahme": true,
+   "titel": "Annahme: Objektbetreuung schätzt die Schimmelsanierung auf frühestens 04.12.",
+   "als": "objektbetreuung",
+   "absender": "Objektbetreuung",
+   "wohnung": "S03",
+   "text": "Schimmelsanierung ist frühestens am 04.12. möglich.",
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "schimmel",
+    "meldungen": [
+     [
+      "reparatur_fruehestens",
+      "2026-12-04"
+     ]
+    ]
+   },
+   "herkunft": "s03#9"
+  },
+  {
+   "paket": {
+    "situation": "S11",
+    "nummer": 3
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "gepaeck"
+     }
+    ]
+   },
+   "herkunft": "s11#12"
+  },
+  {
+   "offen": "eingang.aus_paket ordnet das Ereignis der Buchung der Situation zu statt refs.reservationResourceId (Antwort geht an Gast S11); anreise_gefaehrdet nutzt vorab_umzug nicht (kein Umzugsangebot) — eingang, workflows/anreise_gefaehrdet",
+   "pruefe": {
+    "id": "TAG:S11#3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/umzug_angebot/",
+        "wohnung": "S11"
+       }
+      },
+      {
+       "kein": {
+        "nachricht": {
+         "res": "S11",
+         "code_beginnt": "gepaeck"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T14:00",
+   "herkunft": "s11#13"
+  },
+  {
+   "zeit": "2026-11-28T14:20",
+   "schluessel": "S07#2",
+   "titel": "Paket-Ereignis S07#2: neue Buchung für Wohnung S10",
+   "kalender": {
+    "art": "buchung",
+    "wohnung": "S10",
+    "von": "2026-11-29",
+    "bis": "2026-12-02"
+   },
+   "herkunft": "s07#7"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#2",
+    "ausdruck": {
+     "eines": [
+      {
+       "protokoll": {
+        "art": "IGNORIERT",
+        "enthaelt": "Hold"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "RESSOURCE",
+        "enthaelt": "kalender {name:S10}"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T14:20",
+   "herkunft": "s07#8"
+  },
+  {
+   "offen": "anreise_gefaehrdet stellt nur die Frage vorab_loesung und die Wegwahl nimmt storno; kein Vorab-Umzug (Hold auf Wohnung S10, Angebot), daher lehnt kein Hold die Buchung aus S07#2 ab — workflows/anreise_gefaehrdet, wegwahl, vorab_umzug",
+   "pruefe": {
+    "id": "TAG:S11#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "anreise_gefaehrdet",
+        "wohnung": "S11"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/vorab_loesung/",
+        "wohnung": "S11"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/hold/",
+        "wohnung": "S11"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/umzug_angebot/",
+        "wohnung": "S11"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "{name:S10} für den Umzug"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "IGNORIERT",
+        "enthaelt": "weil Hold"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T14:20",
+   "herkunft": "s11#15"
+  },
+  {
+   "offen": "Befall legt keinen Kostenposten Matratze/Wäsche an; kostentraeger kennt Eigentum des Eigentümers bei Befall nicht — workflows/befall, kostentraeger",
+   "pruefe": {
+    "id": "TAG:S11#D4",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "",
+      "wohnung": "S11",
+      "detail": {
+       "posten": "Matratze",
+       "traeger": "eigentuemer"
+      }
+     }
+    }
+   },
+   "zeit": "2026-11-28T14:20",
+   "herkunft": "s11#16"
+  },
+  {
+   "zeit": "2026-11-28T14:30",
+   "annahme": true,
+   "titel": "Rauchmelder ersetzt, Foto liegt vor (Rückmeldung auf den Auftrag)",
+   "als": "handwerker",
+   "absender": "Objektbetreuung",
+   "wohnung": "S06",
+   "text": "Rauchmelder im Kinderzimmer ersetzt, Foto anbei.",
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "meldungen": [
+     [
+      "nachweis",
+      "foto",
+      "S06"
+     ],
+     [
+      "defekt",
+      "nein"
+     ]
+    ]
+   },
+   "herkunft": "s06#9"
+  },
+  {
+   "zeit": "2026-11-28T15:00",
+   "annahme": true,
+   "titel": "Reinigung fertig, Scan meldet bezugsfertig",
+   "als": "scan",
+   "absender": "Scan",
+   "wohnung": "S06",
+   "text": "Scan nach der Reinigung: Wohnung bereit.",
+   "verstanden": {
+    "meldungen": [
+     [
+      "reinigung_ende",
+      "15:00",
+      "S06"
+     ],
+     [
+      "bezugsfertig",
+      "ja",
+      "S06"
+     ]
+    ]
+   },
+   "herkunft": "s06#10"
+  },
+  {
+   "paket": {
+    "situation": "S12",
+    "nummer": 1
+   },
+   "verstanden": {
+    "fallart": "entschaedigung",
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s12#9"
+  },
+  {
+   "zeit": "2026-11-28T15:01",
+   "offen": "keine Gastnachricht mit Entscheidungszeit auf die Erinnerung des Gastes; waechter/zusagen, workflows/entschaedigung",
+   "pruefe": {
+    "id": "TAG:S12#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S12",
+        "anzahl_min": 1
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S12",
+        "res": "S12",
+        "schluessel_beginnt": "lead_gaesteservice/zusage_faellig/"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s12#10"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 4
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "parken",
+      "wert": "Auto"
+     }
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s05#17"
+  },
+  {
+   "offen": "Rückfrage nach erledigtem Parken-Wunsch eröffnet einen neuen Wunsch-Vorgang mit neuem Stellplatz-Hold und Zahlungslink statt nur zu antworten — workflows/wunsch, zuordnen",
+   "pruefe": {
+    "id": "TAG:S05#4",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S05",
+        "code_beginnt": "parken_hinweis",
+        "anzahl_min": 2
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "zentrale_planung/",
+         "wohnung": "S05",
+         "status": [
+          "offen",
+          "ausgefuehrt"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T15:12",
+   "herkunft": "s05#18"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 5
+   },
+   "verstanden": {
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en",
+    "probleme": [
+     {
+      "fallart": "nicht_sauber",
+      "symptom": "unsauber",
+      "meldungen": [
+       [
+        "defekt",
+        "ja",
+        "S05"
+       ]
+      ]
+     },
+     {
+      "fallart": "wunsch",
+      "meldungen": [
+       [
+        "gast_selbsthilfe",
+        "strasse"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s05#19"
+  },
+  {
+   "offen": "Nacharbeit bei anwesendem Gast bleibt Reparatur niedrig (Frist aus Anreise−3 Std., kalender.anwesend ohne Einzug) — dringlichkeit, workflows/nicht_sauber",
+   "pruefe": {
+    "id": "TAG:S05#5",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "nicht_sauber",
+        "wohnung": "S05",
+        "reparatur": "dringend"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/nacharbeit",
+        "wohnung": "S05"
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "gast_selbsthilfe",
+        "wert": "strasse",
+        "wohnung": "S05"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s05#20"
+  },
+  {
+   "offen": "Nacharbeit ohne Checkliste aus Belegung (Gästezahl, Schlafsofa) und ohne Gastnachricht mit Ort der Extra-Handtücher — workflows/nicht_sauber",
+   "pruefe": {
+    "id": "TAG:S05#D4",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/nacharbeit",
+        "wohnung": "S05",
+        "detail": {
+         "schlafsofa": "ja"
+        }
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S05",
+        "code_beginnt": "extra_handtuecher"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s05#21"
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 6
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "wenn_nicht": {
+    "ticket": {
+     "schluessel_beginnt": "handwerker/auftrag",
+     "wohnung": "S06",
+     "status": [
+      "erledigt"
+     ],
+     "vor": "2026-11-28T15:00"
+    }
+   },
+   "titel": "Bedingung: nichts getan (Melder vor 15:00 nicht ersetzt)",
+   "herkunft": "s06#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/antworten/",
+        "res": "S06"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WAECHTER",
+        "enthaelt": "Gast {res:S06} wartet seit 28.11. 03:12 auf eine Antwort, Frist 28.11. 07:15"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/behebung#1",
+        "wohnung": "S06",
+        "status": [
+         "erledigt"
+        ],
+        "vor": "2026-11-28T15:00"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "GELÖST",
+        "enthaelt": "gelöst: rauchmelder"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S06",
+        "code_beginnt": "handwerker_kommt"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "waechter/unbeantwortet+welt.zeitfenster: Rufbereitschaft 23–07 zählt als Schicht (Frist 03:27 statt 07:15); workflows/defekt: Rauchmelder wird handwerker/auftrag (reparatur_spaeter) statt objektbetreuung/behebung vor_ort; Stand an die Abreisenden fehlt",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#12"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#P2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S06",
+        "detail": {
+         "stand": "{\"angebot\": \"12:00\", \"gebuehr\": false, \"wunsch\": \"13:00\"}"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/verschieben/",
+        "res": "S06",
+        "detail": {
+         "neu": "2026-11-28T12:00:00+01:00"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#13"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#P3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "wohnung": "S06",
+        "detail": {
+         "stand": "{\"bezugszeit\": \"15:00\", \"wunsch\": \"09:00\"}"
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/gepaeck_tipp#"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/bereit#"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft (Bezug 15:33 statt 15:00)",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#14"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S06",
+        "detail": {
+         "stand": "{\"angebot\": \"12:00\", \"gebuehr\": false, \"wunsch\": \"13:00\"}"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "finanzen/zusatz/",
+         "wohnung": "S06"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "reinigung/zusatzkraft/",
+         "wohnung": "S06"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#15"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/verschieben/",
+        "res": "S06",
+        "detail": {
+         "neu": "2026-11-28T12:00:00+01:00"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "reinigung/zusatzkraft/",
+         "wohnung": "S06"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft; die Notiz „3 Std.“ fließt nicht ein",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#16"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/zahlungslink/",
+        "wohnung": "S06",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "zugang/",
+         "wohnung": "S06"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#17"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#D4",
+    "ausdruck": {
+     "protokoll": {
+      "art": "FOLGE",
+      "enthaelt": "gleichen Typs (Smoke detector)"
+     }
+    }
+   },
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#18"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#D5",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "reinigung/aufbauen/",
+      "wohnung": "S06"
+     }
+    }
+   },
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#19"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#D6",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/gepaeck_tipp#"
+       }
+      },
+      {
+       "kein": {
+        "protokoll": {
+         "art": "NACHRICHT",
+         "enthaelt": "gepaeck_ja"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#20"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S06",
+        "code_beginnt": "spaet_checkout"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S06",
+        "detail": {
+         "stand": "{\"angebot\": \"12:00\", \"gebuehr\": false, \"wunsch\": \"13:00\"}"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#21"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "reinigung_frueheste_start",
+        "wert": "12:00",
+        "wohnung": "S06"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/bezugszeit#"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "reinigung/zusatzkraft/",
+         "wohnung": "S06"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "finanzen/zusatz/",
+         "wohnung": "S06"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft (12:00 + 3,55 Std. > 15:00)",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#22"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "wohnung": "S06",
+        "detail": {
+         "stand": "{\"bezugszeit\": \"15:00\", \"wunsch\": \"09:00\"}"
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/frueh_checkin#",
+        "anzahl": 1
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft (Bezug 15:33)",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#23"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#4",
+    "ausdruck": {
+     "nachricht": {
+      "res": "S06",
+      "code_beginnt": "rauchmelder"
+     }
+    }
+   },
+   "offen": "formulieren/Stufe 2: ohne Aufnahme keine Antwort aus Wissen (Melder abdrehen, Ersatz vor 15:00)",
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#24"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#5",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "FAKT",
+        "enthaelt": "(reinigung): gilt"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "rauchmelder in {name:S06}",
+        "anzahl": 1
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#25"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S06#6",
+    "ausdruck": {
+     "protokoll": {
+      "art": "SZENARIO",
+      "enthaelt": "S06#6 übersprungen"
+     }
+    }
+   },
+   "zeit": "2026-11-28T15:30",
+   "herkunft": "s06#26"
+  },
+  {
+   "zeit": "2026-11-28T15:30",
+   "annahme": true,
+   "titel": "Lead Gästeservice gibt den Vorschlagsbetrag frei (unter der Forderung)",
+   "freigeben": "V?/gaesteservice/entscheidung/S12#1",
+   "absender": "Lead Gästeservice",
+   "betrag": 100,
+   "herkunft": "s12#11"
+  },
+  {
+   "paket": {
+    "situation": "S11",
+    "nummer": 4
+   },
+   "verstanden": {
+    "fallart": "befall",
+    "symptom": "schaedlinge",
+    "meldungen": [
+     [
+      "eigentuemer_anwesend_noetig",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s11#17"
+  },
+  {
+   "zeit": "2026-11-28T15:45",
+   "annahme": true,
+   "titel": "Objektbetreuung hat den Eigentümer erreicht: einverstanden, Firma nach Absprache",
+   "erledigt": {
+    "vorgang_mit": "objektbetreuung/eigentuemer_anruf#1",
+    "wohnung": "S11"
+   },
+   "text": "Eigentümer erreicht, einverstanden; will beim Termin dabei sein",
+   "absender": "Objektbetreuung",
+   "herkunft": "s11#18"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S11#4",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "eigentuemer_anwesend_noetig",
+        "wert": "ja",
+        "fallart": "befall",
+        "wohnung": "S11"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#",
+        "wohnung": "S11",
+        "status": [
+         "ausgefuehrt"
+        ],
+        "detail": {
+         "eigentuemer_anwesend_noetig": "ja"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T15:45",
+   "herkunft": "s11#19"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 6
+   },
+   "verstanden": {
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en",
+    "probleme": [
+     {
+      "fallart": "wissenskonflikt",
+      "objekt": "geraet:Washing machine",
+      "meldungen": [
+       [
+        "defekt",
+        "ja"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s05#22"
+  },
+  {
+   "offen": "Beschwerde zum Gerät: defekt=ja am Wissenskonflikt ignoriert (richtig: kein Auftrag), aber die Überbrückung wird nicht wiederholt — workflows/wissenskonflikt",
+   "pruefe": {
+    "id": "TAG:S05#6",
+    "ausdruck": {
+     "alle": [
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "handwerker/",
+         "wohnung": "S05"
+        }
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S05",
+        "code_beginnt": "gaestekommunikation/korrektur",
+        "anzahl_min": 2
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T15:48",
+   "herkunft": "s05#23"
+  },
+  {
+   "paket": {
+    "situation": "S07",
+    "nummer": 3
+   },
+   "wenn": {
+    "ticket": {
+     "schluessel_beginnt": "gaestekommunikation/verlaengerung_angebot/",
+     "res": "S07"
+    }
+   },
+   "verstanden": {
+    "sprache": "en",
+    "anliegen": [
+     {
+      "art": "verlaengerung",
+      "wert": "2026-12-07"
+     }
+    ]
+   },
+   "herkunft": "s07#9"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#3",
+    "ausdruck": {
+     "protokoll": {
+      "art": "SZENARIO",
+      "enthaelt": "S07#3 übersprungen"
+     }
+    }
+   },
+   "zeit": "2026-11-28T16:00",
+   "herkunft": "s07#10"
+  },
+  {
+   "paket": {
+    "situation": "S12",
+    "nummer": 2
+   },
+   "wenn": {
+    "alle": [
+     {
+      "fakt": {
+       "wohnung": "S12",
+       "fallart": "entschaedigung",
+       "fakt": "betrag_entschieden"
+      }
+     },
+     {
+      "kein": {
+       "ticket": {
+        "wohnung": "S12",
+        "res": "S12",
+        "schluessel_beginnt": "gaesteservice/entscheidung/",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "verstanden": {
+    "fallart": "entschaedigung",
+    "merkmale": [
+     "ablehnung",
+     "bewertung"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s12#12"
+  },
+  {
+   "zeit": "2026-11-28T16:01",
+   "pruefe": {
+    "id": "TAG:S12#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "kein": {
+        "protokoll": {
+         "art": "SZENARIO",
+         "enthaelt": "S12#2 übersprungen"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S12",
+        "schluessel_beginnt": "gaesteservice/plattform_fall#1",
+        "detail": {
+         "entschieden": "100"
+        }
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S12",
+        "fallart": "entschaedigung",
+        "fakt": "betrag_entschieden",
+        "wert": "100"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "BUCHUNG",
+        "enthaelt": "(100 €)",
+        "anzahl": 1
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s12#13"
+  },
+  {
+   "paket": {
+    "situation": "S04",
+    "nummer": 3
+   },
+   "verstanden": {
+    "fallart": "gebaeude",
+    "symptom": "kein_warmwasser",
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en",
+    "meldungen": [
+     [
+      "dauer_bis",
+      "2026-11-30T12:00"
+     ]
+    ]
+   },
+   "herkunft": "s04#13"
+  },
+  {
+   "offen": "`dauer_bis` nach der Abreise erzeugt weder Entschädigung (Lead) noch Storno-Option für Gast S02 noch Heizlüfter in Runde 2 (workflows/gebaeude, workflows/entschaedigung, workflows/sonderweg)",
+   "pruefe": {
+    "id": "TAG:S04#3",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "dauer_bis",
+        "wert": "2026-11-30T12:00",
+        "fallart": "gebaeude",
+        "wohnung": "S04"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "lead_gaesteservice/entschaedigung",
+        "res": "S04"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S02",
+        "code_beginnt": "haus_stoerung",
+        "anzahl_min": 2,
+        "vor": "2026-11-28T23:30"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/sonderweg/ersatzgeraet_bringen",
+        "wohnung": "S04"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T16:10",
+   "herkunft": "s04#14"
+  },
+  {
+   "paket": {
+    "situation": "S04",
+    "nummer": 4
+   },
+   "wenn": {
+    "ticket": {
+     "schluessel_beginnt": "objektbetreuung/nachhaken#1",
+     "wohnung": "S04"
+    }
+   },
+   "verstanden": {
+    "fallart": "gebaeude",
+    "symptom": "kein_warmwasser",
+    "meldungen": [
+     [
+      "antwort",
+      "Wochenend-Ansage, Rückruf Montag; Notdienst einer Heizungsfirma genannt",
+      "objektbetreuung/nachhaken#1"
+     ]
+    ]
+   },
+   "herkunft": "s04#15"
+  },
+  {
+   "offen": "Leitungs-Frage entsteht nach 60 Min., trägt aber keinen Kostenträger `eigentuemer` (workflows/gebaeude, kostentraeger)",
+   "pruefe": {
+    "id": "TAG:S04#4",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "objektbetreuung/leitung#1",
+      "wohnung": "S04",
+      "detail": {
+       "traeger": "eigentuemer"
+      }
+     }
+    }
+   },
+   "zeit": "2026-11-28T16:30",
+   "herkunft": "s04#16"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 7
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "waesche",
+      "wert": "2026-11-29T18:00"
+     }
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s05#24"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#7",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "reinigung/waesche/",
+      "res": "S05",
+      "status": [
+       "ausgefuehrt",
+       "erledigt"
+      ]
+     }
+    }
+   },
+   "zeit": "2026-11-28T16:30",
+   "herkunft": "s05#25"
+  },
+  {
+   "zeit": "2026-11-28T16:30",
+   "annahme": true,
+   "titel": "Lead Gästeservice gibt die Verlängerung trotz offenem Betrag frei",
+   "freigeben": "V?/gaesteservice/verlaengerung_freigabe/S07#1",
+   "absender": "Lead Gästeservice",
+   "herkunft": "s07#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S14#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/hold/",
+        "res": "S14"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/vorab_umzug/",
+        "res": "S14"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "zentrale_planung/hold/{res:S14}#1: {name:S06}"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T16:30",
+   "herkunft": "s07#12"
+  },
+  {
+   "paket": {
+    "situation": "S01",
+    "nummer": 5
+   },
+   "wenn": {
+    "ticket": {
+     "wohnung": "S01",
+     "schluessel_beginnt": "handwerker/auftrag#",
+     "status": [
+      "ausgefuehrt",
+      "erledigt"
+     ]
+    }
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "meldungen": [
+     [
+      "teil_noetig",
+      "Zündelektrode"
+     ],
+     [
+      "reparatur_fruehestens",
+      "2026-11-30"
+     ],
+     [
+      "handwerker_vor_ort",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s01#20"
+  },
+  {
+   "zeit": "2026-11-28T16:46",
+   "pruefe": {
+    "id": "TAG:S01#5",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "WEG",
+        "enthaelt": "reparatur_jetzt → storno"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "res": "S01",
+        "schluessel_beginnt": "gaestekommunikation/storno_angebot/"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "objektbetreuung/ueberbrueckung#"
+       }
+      },
+      {
+       "vorgang": {
+        "wohnung": "S01",
+        "fallart": "anreise_gefaehrdet"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#21"
+  },
+  {
+   "zeit": "2026-11-28T16:46",
+   "pruefe": {
+    "id": "TAG:S01#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S01",
+        "fallart": "anreise_gefaehrdet"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "VERKNÜPFT",
+        "enthaelt": ": anreise_gefaehrdet"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#22"
+  },
+  {
+   "zeit": "2026-11-28T17:00",
+   "annahme": true,
+   "titel": "Gast S14 stimmt dem kostenlosen Vorab-Umzug zu",
+   "als": "gast",
+   "absender": "Gast",
+   "reservierung": "S14",
+   "vorgang": {
+    "vorgang_mit": "gaestekommunikation/vorab_umzug/S14#1"
+   },
+   "text": "Sì, va benissimo, grazie!",
+   "verstanden": {
+    "sprache": "it",
+    "meldungen": [
+     [
+      "umzug_zustimmung",
+      "ja",
+      "{res:S14}"
+     ]
+    ]
+   },
+   "herkunft": "s07#13"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/umbuchung/",
+        "res": "S14",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/verlaengern/",
+        "res": "S07",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "weg",
+        "wert": "vorab_umzug",
+        "fallart": "verlaengerung"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S07",
+        "code_beginnt": "verlaengerung_bestaetigt"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S14",
+        "code_beginnt": "vorab_umgebucht"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T17:00",
+   "herkunft": "s07#14"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/streichen/",
+        "res": "S07",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/anlegen/",
+        "res": "S07",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ],
+        "detail": {
+         "zeit": "2026-12-07T11:00:00+01:00"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T17:00",
+   "herkunft": "s07#15"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#D3",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "objektbetreuung/code_verlaengern/",
+      "res": "S07",
+      "status": [
+       "ausgefuehrt",
+       "erledigt"
+      ],
+      "detail": {
+       "bis": "2026-12-07T10:00:00+01:00"
+      }
+     }
+    }
+   },
+   "zeit": "2026-11-28T17:00",
+   "herkunft": "s07#16"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#D4",
+    "ausdruck": {
+     "alle": [
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "objektbetreuung/zusatzvertrag"
+        }
+       }
+      },
+      {
+       "eines": [
+        {
+         "protokoll": {
+          "art": "IGNORIERT",
+          "enthaelt": "Zusatzvertrag"
+         }
+        },
+        {
+         "protokoll": {
+          "art": "WISSEN",
+          "enthaelt": "Zusatzvertrag"
+         }
+        },
+        {
+         "protokoll": {
+          "art": "LAGE",
+          "enthaelt": "Zusatzvertrag"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "offen": "unter der Langzeit-Grenze schreibt die Verlängerung keinen Grund ins Protokoll (Ticket fehlt richtig, Zeile fehlt) — workflows/verlaengerung",
+   "zeit": "2026-11-28T17:00",
+   "herkunft": "s07#17"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#D5",
+    "ausdruck": {
+     "alle": [
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "zentrale_planung/preis/",
+         "res": "S07"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "finanzen/forderung/",
+        "res": "S07",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/rechnung/",
+        "res": "S07"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T17:00",
+   "herkunft": "s07#18"
+  },
+  {
+   "paket": {
+    "situation": "S01",
+    "nummer": 6
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "therme_stoerung",
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en",
+    "anliegen": [
+     {
+      "art": "umzug"
+     },
+     {
+      "art": "storno"
+     }
+    ]
+   },
+   "herkunft": "s01#23"
+  },
+  {
+   "zeit": "2026-11-28T17:11",
+   "offen": "Anliegen umzug/storno landen am Vorgang anreise_gefaehrdet (jüngster der Gastgeschichte) statt am Defekt; keine neue Gastnachricht mit Storno-Angebot und Hotel-Stand; kern._anliegen, workflows/gast_info",
+   "pruefe": {
+    "id": "TAG:S01#6",
+    "ausdruck": {
+     "alle": [
+      {
+       "kein": {
+        "ticket": {
+         "wohnung": "S01",
+         "schluessel_beginnt": "zentrale_planung/hold#"
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/storno_angebot/",
+        "anzahl": 1
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S01",
+        "anzahl_min": 3
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#24"
+  },
+  {
+   "zeit": "2026-11-28T17:30",
+   "pruefe": {
+    "id": "TAG:S03#1",
+    "ausdruck": {
+     "nachricht": {
+      "res": "S03",
+      "vor": "2026-11-28T17:30",
+      "anzahl_min": 2
+     }
+    }
+   },
+   "offen": "frist_genannt (18:00) wird nicht zur Frist der nächsten Gastnachricht (17:30); nur das Storno-Angebot von 10:00 ging raus (kern/workflows/gast_info)",
+   "herkunft": "s03#10"
+  },
+  {
+   "zeit": "2026-11-28T18:00",
+   "annahme": true,
+   "titel": "Gast S08 stimmt dem Umzug in Wohnung S05 zu",
+   "als": "gast",
+   "absender": "Gast",
+   "reservierung": "S08",
+   "vorgang": {
+    "vorgang_mit": "gaestekommunikation/umzug_angebot/S08#1"
+   },
+   "text": "Ja, der Umzug in die andere Wohnung passt für uns.",
+   "verstanden": {
+    "meldungen": [
+     [
+      "umzug_zustimmung",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s08#6"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#D4",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/streichen/",
+        "res": "S08",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/anlegen/",
+        "res": "S08",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "reinigung/anlegen/{res:S08}#1: Abreise-Reinigung von {res:S08} in {name:S05}"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "reinigung/streichen/{res:S08}#1: Abreise-Reinigung von {res:S08} in {name:S08}"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T18:00",
+   "herkunft": "s08#7"
+  },
+  {
+   "paket": {
+    "situation": "S03",
+    "nummer": 3
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "schimmel",
+    "sprache": "en",
+    "meldungen": [
+     [
+      "defekt",
+      "ja",
+      "kinderzimmer"
+     ]
+    ],
+    "merkmale": [
+     "aerger"
+    ]
+   },
+   "herkunft": "s03#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#3",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "FAKT",
+        "enthaelt": "defekt=ja von Gast (gast): gilt"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/nachfassen_storno/",
+        "res": "S03"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S03",
+        "vor": "2026-11-28T17:30"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T18:05",
+   "herkunft": "s03#12"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 1
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "symptom": "schloss_akku",
+      "objekt": "zugang:apartment_door",
+      "meldungen": [
+       [
+        "akku_prozent",
+        "5"
+       ],
+       [
+        "geraet_ereignis",
+        "akku"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s02#9"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "akku_prozent",
+        "wert": "5",
+        "wohnung": "S02"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "GEÄNDERT",
+        "enthaelt": "objektbetreuung/batterien/"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T18:30",
+   "herkunft": "s02#10"
+  },
+  {
+   "zeit": "2026-11-28T20:01",
+   "pruefe": {
+    "id": "TAG:S01#D4",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "handwerker/teilkauf/Zündelektrode#1"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FRIST",
+        "enthaelt": "teilkauf/Zündelektrode#1: Frist 28.11. 20:00"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#25"
+  },
+  {
+   "paket": {
+    "situation": "S12",
+    "nummer": 3
+   },
+   "wenn_nicht": {
+    "eines": [
+     {
+      "nachricht": {
+       "res": "S12",
+       "code_beginnt": "gaesteservice/nachricht"
+      }
+     },
+     {
+      "fakt": {
+       "wohnung": "S12",
+       "fallart": "entschaedigung",
+       "fakt": "betrag_entschieden"
+      }
+     }
+    ]
+   },
+   "verstanden": {
+    "fallart": "entschaedigung",
+    "merkmale": [
+     "bewertung"
+    ],
+    "meldungen": [
+     [
+      "bewertung_veroeffentlicht",
+      "2 Sterne",
+      "S12"
+     ]
+    ]
+   },
+   "herkunft": "s12#14"
+  },
+  {
+   "zeit": "2026-11-28T21:31",
+   "pruefe": {
+    "id": "TAG:S12#3",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "SZENARIO",
+        "enthaelt": "S12#3 übersprungen"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "wohnung": "S12",
+         "res": "S12",
+         "schluessel_beginnt": "gaesteservice/bewertung_antworten/"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s12#15"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 2
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "objekt": "zugang:apartment_door"
+     }
+    ],
+    "ankunft_eta": "23:40",
+    "sprache": "en"
+   },
+   "herkunft": "s02#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "ankunft_eta",
+        "wert": "23:40",
+        "wohnung": "S02"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/batterien/",
+        "wohnung": "S02"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T22:10",
+   "herkunft": "s02#12"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "ankunft_eta",
+        "wohnung": "S02"
+       }
+      },
+      {
+       "vorgang": {
+        "fallart": "zusage",
+        "wohnung": "S02"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "lead_gaesteservice/nachtdienst/"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T22:10",
+   "herkunft": "s02#13"
+  },
+  {
+   "paket": {
+    "situation": "S10",
+    "nummer": 3
+   },
+   "wenn_nicht": {
+    "nachricht": {
+     "res": "S10",
+     "code_beginnt": "hausregel_warnung"
+    }
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "laerm",
+      "objekt": "wohnung"
+     }
+    ]
+   },
+   "titel": "Bedingung: den Gästen wurde nichts gesagt",
+   "herkunft": "s10#7"
+  },
+  {
+   "zeit": "2026-11-28T23:40",
+   "uhr": true,
+   "annahme": true,
+   "titel": "Die Runde ist vor 23:46 nicht erledigt, das Schloss hat noch die alten Batterien",
+   "herkunft": "s02#14"
+  },
+  {
+   "zeit": "2026-11-28T23:40",
+   "schluessel": "S04#5",
+   "titel": "Paket-Ereignis S04#5 mit der Buchung aus S02 (aus_paket nimmt sonst die Buchung von S04): Anreise im selben Vorderhaus",
+   "als": "gast",
+   "absender": "Gast",
+   "reservierung": "S02",
+   "text": "Anreise",
+   "verstanden": {
+    "fallart": "gebaeude",
+    "symptom": "kein_warmwasser",
+    "meldungen": [
+     [
+      "eingezogen",
+      "ja"
+     ]
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s04#17"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S04#5",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S02",
+        "fallart": "gebaeude"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "VERKNÜPFT",
+        "enthaelt": "Anreise in der Geltungszeit"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T23:40",
+   "herkunft": "s04#18"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 3
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "objekt": "zugang:apartment_door",
+      "meldungen": [
+       [
+        "zutritt_tor",
+        "ja"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s02#15"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#3",
+    "ausdruck": {
+     "fakt": {
+      "fakt": "zutritt_tor",
+      "wert": "ja",
+      "wohnung": "S02"
+     }
+    }
+   },
+   "zeit": "2026-11-28T23:41",
+   "herkunft": "s02#16"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 4
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "objekt": "zugang:apartment_door",
+      "meldungen": [
+       [
+        "zutritt_haus",
+        "ja"
+       ],
+       [
+        "eingezogen",
+        "ja"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s02#17"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#4",
+    "ausdruck": {
+     "fakt": {
+      "fakt": "zutritt_haus",
+      "wert": "ja",
+      "wohnung": "S02"
+     }
+    }
+   },
+   "zeit": "2026-11-28T23:44",
+   "herkunft": "s02#18"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#D4",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S02",
+        "code_beginnt": "haus_stoerung",
+        "vor": "2026-11-28T23:30"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "VERKNÜPFT",
+        "enthaelt": "Anreise in der Geltungszeit"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T23:44",
+   "herkunft": "s02#19"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 5
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "symptom": "zugang_fehlgeschlagen",
+      "objekt": "zugang:apartment_door",
+      "meldungen": [
+       [
+        "defekt",
+        "ja"
+       ],
+       [
+        "geraet_ereignis",
+        "code_ohne_schloss"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s02#20"
+  },
+  {
+   "offen": "Szenario-Läufer kennt keine Geräte-Schrittform; das Paket-Ereignis kommt über eingang.aus_paket als Text mit `verstanden`, nicht als Signal `geraet` (szenario, eingang.aus_paket)",
+   "pruefe": {
+    "id": "TAG:S02#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "EINGANG",
+        "enthaelt": "geraet von"
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "geraet_ereignis",
+        "wert": "code_ohne_schloss",
+        "wohnung": "S02"
+       }
+      },
+      {
+       "vorgang": {
+        "fallart": "zugang",
+        "wohnung": "S02",
+        "objekt_beginnt": "zugang:apartment_door"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T23:46",
+   "herkunft": "s02#21"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#5",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/ersatzzugang/",
+        "res": "S02",
+        "status": [
+         "erledigt"
+        ],
+        "vor": "2026-11-28T23:47"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S02",
+        "code_beginnt": "gaestekommunikation/ersatzzugang",
+        "vor": "2026-11-28T23:47"
+       }
+      },
+      {
+       "geheim_sauber": {}
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T23:46",
+   "herkunft": "s02#22"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 6
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "symptom": "zugang_fehlgeschlagen",
+      "objekt": "zugang:apartment_door",
+      "meldungen": [
+       [
+        "defekt",
+        "ja"
+       ]
+      ]
+     }
+    ],
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s02#23"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#6",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S02",
+        "code_beginnt": "gaestekommunikation/ersatzzugang"
+       }
+      },
+      {
+       "kein": {
+        "nachricht": {
+         "res": "S02",
+         "code_beginnt": "gaestekommunikation/ersatzzugang",
+         "anzahl_min": 2
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "PRIO",
+        "enthaelt": "Gast hoch"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T23:47",
+   "herkunft": "s02#24"
+  },
+  {
+   "zeit": "2026-11-28T23:52",
+   "schluessel": "S02#7",
+   "titel": "Paket-Ereignis S02#7 als Anruf (Quelle telefon): nachts an das Nachttelefon weitergeleitet",
+   "als": "gast",
+   "absender": "Gast",
+   "reservierung": "S02",
+   "quelle": "telefon",
+   "text": "Anruf auf der Gästenummer: Gast kommt nicht in die Wohnung.",
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "symptom": "zugang_fehlgeschlagen",
+      "objekt": "zugang:apartment_door",
+      "meldungen": [
+       [
+        "defekt",
+        "ja"
+       ]
+      ]
+     }
+    ],
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s02#25"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S02#7",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "telefonservice_extern/rueckruf/",
+        "res": "S02"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "telefonservice_extern/rueckruf/",
+         "status": [
+          "wartet_freigabe"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T23:52",
+   "herkunft": "s02#26"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 8
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "symptom": "zugang_fehlgeschlagen",
+      "objekt": "zugang:apartment_door"
+     }
+    ],
+    "merkmale": [
+     "aerger",
+     "kurz"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s02#27"
+  },
+  {
+   "offen": "Auf die Nachfrage mit Merkmal `kurz` geht keine neue Gastnachricht raus; Länge ≤ 300 Zeichen ist zudem im Prädikat nicht prüfbar (workflows/zugang, formulieren, praedikat)",
+   "pruefe": {
+    "id": "TAG:S02#8",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S02",
+        "code_beginnt": "gaestekommunikation/ersatzzugang"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S02",
+        "anzahl_min": 3
+       }
+      },
+      {
+       "geheim_sauber": {}
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-28T23:58",
+   "herkunft": "s02#28"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 9
+   },
+   "wenn": {
+    "ticket": {
+     "schluessel_beginnt": "gaestekommunikation/ersatzzugang/",
+     "res": "S02"
+    }
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "symptom": "zugang_fehlgeschlagen",
+      "objekt": "zugang:apartment_door"
+     }
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s02#29"
+  },
+  {
+   "offen": "Rückfrage nach dem Box-Code löst keine erneute Code-Nachricht aus; Folgeaufgabe Ersatzschlüssel erst mit gast_drin (workflows/zugang)",
+   "pruefe": {
+    "id": "TAG:S02#9",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S02",
+        "code_beginnt": "gaestekommunikation/ersatzzugang",
+        "anzahl_min": 2
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FOLGE",
+        "enthaelt": "Ersatzschlüssel"
+       }
+      },
+      {
+       "geheim_sauber": {}
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T00:15",
+   "herkunft": "s02#30"
+  },
+  {
+   "paket": {
+    "situation": "S02",
+    "nummer": 10
+   },
+   "wenn": {
+    "ticket": {
+     "schluessel_beginnt": "gaestekommunikation/ersatzzugang/",
+     "res": "S02"
+    }
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "zugang",
+      "objekt": "zugang:apartment_door",
+      "meldungen": [
+       [
+        "gast_drin",
+        "ja"
+       ]
+      ]
+     },
+     {
+      "fallart": "defekt",
+      "symptom": "kein_warmwasser",
+      "meldungen": [
+       [
+        "defekt",
+        "ja"
+       ]
+      ]
+     }
+    ],
+    "merkmale": [
+     "aerger"
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s02#31"
+  },
+  {
+   "offen": "Kind des Haus-Vorgangs ohne Handwerker klappt, aber kein Heizlüfter-Stopp und keine Runde (workflows/gebaeude, workflows/sonderweg, runde)",
+   "pruefe": {
+    "id": "TAG:S02#10",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "defekt",
+        "wohnung": "S02",
+        "weg": "extern"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "handwerker/auftrag",
+         "wohnung": "S02"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/runde/",
+        "status": [
+         "offen",
+         "ausgefuehrt"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T00:40",
+   "herkunft": "s02#32"
+  },
+  {
+   "paket": {
+    "situation": "S03",
+    "nummer": 4
+   },
+   "wenn_nicht": {
+    "eines": [
+     {
+      "fakt": {
+       "wohnung": "S03",
+       "fakt": "storno_zustimmung",
+       "wert": "ja"
+      }
+     },
+     {
+      "fakt": {
+       "wohnung": "S03",
+       "fakt": "umgezogen",
+       "wert": "ja"
+      }
+     }
+    ]
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "schimmel",
+    "sprache": "en",
+    "meldungen": [
+     [
+      "storno_zustimmung",
+      "ja"
+     ]
+    ],
+    "merkmale": [
+     "gesundheit",
+     "ablehnung"
+    ]
+   },
+   "herkunft": "s03#13"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#4",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "wohnung": "S03",
+        "fakt": "storno_zustimmung",
+        "wert": "ja"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/verkuerzen/",
+        "res": "S03",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/erstattung/",
+        "res": "S03",
+        "status": [
+         "wartet_freigabe"
+        ]
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/sperre",
+        "wohnung": "S03",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "vorgang": {
+        "wohnung": "S03",
+        "fallart": "anreise_gefaehrdet"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T09:00",
+   "herkunft": "s03#14"
+  },
+  {
+   "paket": {
+    "situation": "S09",
+    "nummer": 5
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "entschaedigung"
+     }
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s09#16"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S09#5",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "gaesteservice/entscheidung/",
+      "res": "S09",
+      "status": [
+       "wartet_freigabe"
+      ]
+     }
+    }
+   },
+   "zeit": "2026-11-29T09:00",
+   "herkunft": "s09#17"
+  },
+  {
+   "offen": "frühere WLAN-Beschwerde liegt ohne Text (Vorlauf text=False) nur als Gespräch im Archiv, W6 findet keine Meldung der Familie internet, kein Präzedenz-Vorschlag — waechter/fruehere, vorlauf",
+   "pruefe": {
+    "id": "TAG:S09#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "fruehere_meldungen",
+        "wohnung": "S09"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/entscheidung/",
+        "res": "S09",
+        "detail": {
+         "vorschlag_grund": "frühere Geste"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T09:00",
+   "herkunft": "s09#18"
+  },
+  {
+   "offen": "kein Mechanismus für sichtbares Alt-Netz (Fakt unbekannt, keine Folgeaufgabe Altgerät entfernen) — Stufe 5, runde",
+   "pruefe": {
+    "id": "TAG:S09#D2",
+    "ausdruck": {
+     "protokoll": {
+      "art": "FOLGE",
+      "enthaelt": "Altgerät"
+     }
+    }
+   },
+   "zeit": "2026-11-29T09:00",
+   "herkunft": "s09#19"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S09#D4",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S09"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "automatik/",
+         "res": "S09"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "gaestekommunikation/guide",
+         "res": "S09"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T09:00",
+   "herkunft": "s09#20"
+  },
+  {
+   "paket": {
+    "situation": "S07",
+    "nummer": 4
+   },
+   "verstanden": {
+    "sprache": "en",
+    "anliegen": [
+     {
+      "art": "verlaengerung",
+      "wert": "2026-12-07"
+     }
+    ]
+   },
+   "herkunft": "s07#19"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S07#4",
+    "ausdruck": {
+     "nachricht": {
+      "res": "S07",
+      "code_beginnt": "verlaengerung_",
+      "anzahl_min": 3
+     }
+    }
+   },
+   "titel": "Antwort auf die Preisfrage: dritte Verlängerungs-Nachricht nach vorgemerkt und bestätigt",
+   "offen": "keine Antwort auf die Preisfrage nach der Bestätigung (keine Vorlage, Anliegen bestätigt nur den Wert) — workflows/verlaengerung",
+   "zeit": "2026-11-29T10:00",
+   "herkunft": "s07#20"
+  },
+  {
+   "paket": {
+    "situation": "S10",
+    "nummer": 4
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "schaden_gast",
+      "objekt": "wohnung",
+      "meldungen": [
+       [
+        "schaden",
+        "Schaden nach der Abreise (Meldung der Reinigung)"
+       ]
+      ]
+     }
+    ]
+   },
+   "herkunft": "s10#8"
+  },
+  {
+   "zeit": "2026-11-29T15:00",
+   "uhr": true,
+   "titel": "Uhr bis zur Anreise der neuen Buchung",
+   "herkunft": "s10#9"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S10",
+        "code_beginnt": "hausregel_warnung",
+        "vor": "2026-11-28T20:00"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_info#1",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/stellungnahme#1",
+        "wohnung": "S10",
+        "detail": {
+         "frist_quelle": "genannt"
+        }
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "frist_genannt",
+        "wert": "2026-11-30",
+        "wohnung": "S10"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#10"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WISSEN",
+        "enthaelt": "(auto_reply) widerspricht den Daten"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/stellungnahme#1",
+        "wohnung": "S10"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#D2",
+    "ausdruck": {
+     "protokoll": {
+      "art": "FOLGE",
+      "enthaelt": "Terrassentür"
+     }
+    }
+   },
+   "offen": "ursache/Stufe 5: keine vorbeugende Folgeaufgabe aus Wissen (Terrasse zu, Tür offen) für Hausregel-Vorgänge",
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#12"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#D3",
+    "ausdruck": {
+     "protokoll": {
+      "art": "FOLGE",
+      "enthaelt": "Lautsprecher"
+     }
+    }
+   },
+   "offen": "waechter/zusagen: Eigentümer-Bitte steht nur im Wissenseintrag, nicht als Zusage im Verlauf; keine Folgeaufgabe",
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#13"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#D4",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "gaesteservice/schadensmeldung/",
+      "res": "S10",
+      "detail": {
+       "traeger": "gast"
+      }
+     }
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#14"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#D5",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "beschwerde_nr",
+        "wert": "3",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_info#1",
+        "wohnung": "S10",
+        "detail": {
+         "beschwerde_nr": "3"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#15"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#D6",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/sonderreinigung#1",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FRIST",
+        "enthaelt": "reinigung/sonderreinigung#1: Frist 29.11. 15:00"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#16"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#D7",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "personen_anwesend",
+        "wert": "10",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "personen_anwesend",
+        "wert": "6",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "personen_anwesend",
+        "wert": "4",
+        "wohnung": "S10"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#17"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S10",
+        "code_beginnt": "hausregel_warnung"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S10",
+        "detail": {
+         "ruhezeit_quelle": "regel"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#18"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#2",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "objektbetreuung/eigentuemer_antwort#1",
+      "wohnung": "S10"
+     }
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#19"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#3",
+    "ausdruck": {
+     "protokoll": {
+      "art": "SZENARIO",
+      "enthaelt": "S10#3 übersprungen"
+     }
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#20"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S10#4",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "schaden",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/sonderreinigung#1",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FRIST",
+        "enthaelt": "reinigung/sonderreinigung#1: Frist 29.11. 15:00"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/schadensmeldung/",
+        "res": "S10"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-29T15:00",
+   "herkunft": "s10#21"
+  },
+  {
+   "paket": {
+    "situation": "S08",
+    "nummer": 1
+   },
+   "verstanden": {
+    "fallart": "doppelbuchung"
+   },
+   "herkunft": "s08#8"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/umbuchung/",
+        "res": "S08",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "gaestekommunikation/guide/{res:S08}#1: Gast den Guide für {name:S05}"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S08",
+        "code_beginnt": "gaestekommunikation/guide"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-30T09:00",
+   "herkunft": "s08#9"
+  },
+  {
+   "paket": {
+    "situation": "S01",
+    "nummer": 7
+   },
+   "wenn": {
+    "eines": [
+     {
+      "ticket": {
+       "wohnung": "S01",
+       "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#"
+      }
+     },
+     {
+      "ticket": {
+       "wohnung": "S01",
+       "schluessel_beginnt": "objektbetreuung/sonderweg/eigentuemer_fragen#"
+      }
+     }
+    ]
+   },
+   "verstanden": {
+    "fallart": "ursache",
+    "symptom": "therme_stoerung",
+    "meldungen": [
+     [
+      "termin",
+      "2026-11-30T12:00"
+     ]
+    ]
+   },
+   "herkunft": "s01#26"
+  },
+  {
+   "zeit": "2026-11-30T09:16",
+   "offen": "Bedingung nie erfüllt: kein Eigentümer-Anruf-Ticket am Ursache-Vorgang (siehe S01#D1, S01#3); kern/ursache",
+   "pruefe": {
+    "id": "TAG:S01#7",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S01",
+        "fallart": "ursache"
+       }
+      },
+      {
+       "ticket": {
+        "wohnung": "S01",
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S01",
+        "fallart": "ursache",
+        "fakt": "termin",
+        "wert": "2026-11-30T12:00"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S01",
+        "fallart": "ursache",
+        "fakt": "angebot_eur"
+       }
+      }
+     ]
+    }
+   },
+   "herkunft": "s01#27"
+  },
+  {
+   "paket": {
+    "situation": "S11",
+    "nummer": 5
+   },
+   "wenn": {
+    "ticket": {
+     "schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#",
+     "wohnung": "S11",
+     "status": [
+      "ausgefuehrt"
+     ]
+    }
+   },
+   "verstanden": {
+    "fallart": "befall",
+    "symptom": "schaedlinge",
+    "meldungen": [
+     [
+      "termin",
+      "2026-12-02"
+     ],
+     [
+      "termin2",
+      "2026-12-16"
+     ]
+    ]
+   },
+   "herkunft": "s11#20"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S11#5",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/sperre#",
+        "wohnung": "S11",
+        "status": [
+         "ausgefuehrt"
+        ],
+        "detail": {
+         "bis": "2026-12-03"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/sperre2#",
+        "wohnung": "S11",
+        "status": [
+         "ausgefuehrt"
+        ],
+        "detail": {
+         "von": "2026-12-16"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#",
+        "wohnung": "S11",
+        "detail": {
+         "termin": "2026-12-02"
+        }
+       }
+      },
+      {
+       "vorgang": {
+        "fallart": "anreise_gefaehrdet",
+        "wohnung": "S11"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-30T09:30",
+   "herkunft": "s11#21"
+  },
+  {
+   "paket": {
+    "situation": "S03",
+    "nummer": 5
+   },
+   "wenn": {
+    "eines": [
+     {
+      "ticket": {
+       "schluessel_beginnt": "objektbetreuung/eigentuemer",
+       "wohnung": "S03"
+      }
+     },
+     {
+      "fakt": {
+       "wohnung": "S03",
+       "fakt": "eigentuemer_erreichbar"
+      }
+     }
+    ]
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "schimmel",
+    "meldungen": [
+     [
+      "eigentuemer_lehnt_ab",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s03#15"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#5",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "wohnung": "S03",
+        "fakt": "eigentuemer_lehnt_ab",
+        "wert": "ja"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "lead_objektbetreuung/kosten_klaeren",
+        "wohnung": "S03"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "kosten_klaeren hängt am Ursache-Vorgang; Kern ruft ursache.pruefen nicht auf (Kern-Haken ursache)",
+   "zeit": "2026-11-30T10:30",
+   "herkunft": "s03#16"
+  },
+  {
+   "zeit": "2026-11-30T11:00",
+   "uhr": true,
+   "herkunft": "s03#17"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "wohnung": "S03",
+        "fakt": "fruehere_meldungen"
+       }
+      },
+      {
+       "vorgang": {
+        "wohnung": "S03",
+        "fallart": "ursache"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S03",
+        "fakt": "beleg",
+        "fallart": "ursache"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "Kern ruft ursache.pruefen nach dem Durchrechnen nicht auf: kein Ursache-Vorgang, keine Belegliste (Kern-Haken ursache)",
+   "zeit": "2026-11-30T11:00",
+   "herkunft": "s03#18"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S03",
+        "fallart": "ursache"
+       }
+      },
+      {
+       "fakt": {
+        "wohnung": "S03",
+        "fakt": "beleg",
+        "fallart": "ursache"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "LAGE"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "Beleg mit Zitat aus der Gebäudenotiz braucht Stufe 5 (KI-Aufnahme) und den Ursache-Haken im Kern (gemini.pruefen, ursache)",
+   "zeit": "2026-11-30T11:00",
+   "herkunft": "s03#19"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/sperre",
+        "wohnung": "S03",
+        "status": [
+         "ausgefuehrt",
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "vorgang": {
+        "wohnung": "S03",
+        "fallart": "anreise_gefaehrdet"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/vorab_loesung/",
+        "wohnung": "S03"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-11-30T11:00",
+   "herkunft": "s03#20"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S03#D4",
+    "ausdruck": {
+     "protokoll": {
+      "art": "FOLGE",
+      "enthaelt": "reinigung: Schimmelstellen bei jeder Abreise-Reinigung fotografieren"
+     }
+    }
+   },
+   "offen": "Folgeaufgabe an reinigung entsteht im Ursache-Vorgang; Kern ruft ursache.pruefen nicht auf (Kern-Haken ursache)",
+   "zeit": "2026-11-30T11:00",
+   "herkunft": "s03#21"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 8
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "entschaedigung",
+      "gegenstand": "Garage space"
+     }
+    ],
+    "sprache": "en"
+   },
+   "herkunft": "s05#26"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#8",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "gaesteservice/entscheidung/",
+      "res": "S05",
+      "status": [
+       "wartet_freigabe"
+      ],
+      "detail": {
+       "traeger": "arbio"
+      }
+     }
+    }
+   },
+   "zeit": "2026-11-30T11:00",
+   "herkunft": "s05#27"
+  },
+  {
+   "offen": "Merkmal aerger der Gastgeschichte erreicht den Entschädigungs-Vorgang nicht (Detail merkmale fehlt), keine Gesamtantwort — workflows/entschaedigung, lage",
+   "pruefe": {
+    "id": "TAG:S05#D7",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "gaesteservice/entscheidung/",
+      "res": "S05",
+      "detail": {
+       "merkmale": "aerger"
+      }
+     }
+    }
+   },
+   "zeit": "2026-11-30T11:00",
+   "herkunft": "s05#28"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 9
+   },
+   "verstanden": {
+    "gilt_fuer": {
+     "ebene": "haus",
+     "id": "S05",
+     "von": "2026-12-01T00:00",
+     "art": "code_wechsel"
+    }
+   },
+   "herkunft": "s05#29"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#9",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S05",
+        "code_beginnt": "code_wechsel",
+        "vor": "2026-12-01T00:00"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S09",
+        "code_beginnt": "code_wechsel",
+        "vor": "2026-12-01T00:00"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S08",
+        "code_beginnt": "code_wechsel",
+        "vor": "2026-12-01T00:00"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-01T00:00",
+   "herkunft": "s05#30"
+  },
+  {
+   "zeit": "2026-12-01T10:05",
+   "uhr": true,
+   "titel": "S08#2: Termin der Automatik, Guide an den Umziehenden",
+   "herkunft": "s08#10"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#2",
+    "ausdruck": {
+     "eines": [
+      {
+       "protokoll": {
+        "art": "IGNORIERT",
+        "enthaelt": "Guide {res:S08} nicht versendet: Automatik für diese Buchung (ausgesetzt)"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S08",
+        "code_beginnt": "gaestekommunikation/guide"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-01T10:05",
+   "herkunft": "s08#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "automatik/aussetzen/",
+        "res": "S08",
+        "status": [
+         "erledigt"
+        ],
+        "vor": "2026-12-01T10:00"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "IGNORIERT",
+        "enthaelt": "Guide {res:S08} nicht versendet"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/guide/",
+        "res": "S08",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "gaestekommunikation/guide/{res:S08}#1: Gast den Guide für {name:S05}"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-01T10:05",
+   "herkunft": "s08#12"
+  },
+  {
+   "paket": {
+    "situation": "S05",
+    "nummer": 10
+   },
+   "wenn_nicht": {
+    "nachricht": {
+     "res": "S05",
+     "code_beginnt": "code_wechsel",
+     "vor": "2026-12-01T00:00"
+    }
+   },
+   "verstanden": {
+    "merkmale": [
+     "aerger"
+    ],
+    "fallart": "zugang",
+    "symptom": "code_falsch",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "herkunft": "s05#31"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#10",
+    "ausdruck": {
+     "protokoll": {
+      "art": "SZENARIO",
+      "enthaelt": "S05#10 übersprungen"
+     }
+    }
+   },
+   "zeit": "2026-12-01T19:30",
+   "herkunft": "s05#32"
+  },
+  {
+   "offen": "kein Wissens-Ticket: Paket hat keinen Wissenseintrag zur Waschmaschine, die Auto-Antwort-Behauptung erzeugt weder Revision noch Inserat-Korrektur — workflows/wissenskonflikt",
+   "pruefe": {
+    "id": "TAG:S05#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S05"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S05",
+        "code_beginnt": "gaestekommunikation/korrektur",
+        "vor": "2026-11-28T15:00"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/inserat_korrektur",
+        "wohnung": "S05"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-01T19:30",
+   "herkunft": "s05#33"
+  },
+  {
+   "offen": "Anliegen parken landet am Objekt wohnung statt zugang:garage (probleme mit objekt trennt Anliegen und Zahlung) — zuordnen, workflows/wunsch",
+   "pruefe": {
+    "id": "TAG:S05#P2",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "wunsch",
+        "wohnung": "S05",
+        "objekt_beginnt": "zugang:garage"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S05",
+        "code_beginnt": "parken_hinweis",
+        "vor": "2026-11-28T15:00"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FOLGE",
+        "enthaelt": "Fernbedienung ins Schlüsselfach"
+       }
+      },
+      {
+       "vorgang": {
+        "fallart": "entschaedigung",
+        "wohnung": "S05"
+       }
+      },
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S05",
+        "status": [
+         "offen"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-01T19:30",
+   "herkunft": "s05#34"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/liefertermin/",
+        "wohnung": "S05"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "handwerker/",
+         "wohnung": "S05"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-01T19:30",
+   "herkunft": "s05#35"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#D5",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S05",
+        "code_beginnt": "parken_hinweis",
+        "vor": "2026-11-28T15:00"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FOLGE",
+        "enthaelt": "Fernbedienung ins Schlüsselfach"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-01T19:30",
+   "herkunft": "s05#36"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#D6",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S05",
+        "code_beginnt": "code_wechsel",
+        "vor": "2026-12-01T00:00"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S09",
+        "code_beginnt": "code_wechsel",
+        "vor": "2026-12-01T00:00"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S08",
+        "code_beginnt": "code_wechsel",
+        "vor": "2026-12-01T00:00"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/wissen/",
+        "wohnung": "S09"
+       }
+      },
+      {
+       "geheim_sauber": {}
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-01T19:30",
+   "herkunft": "s05#37"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S05#D8",
+    "ausdruck": {
+     "nachricht": {
+      "res": "S05",
+      "code_beginnt": "parken_zufahrt",
+      "vor": "2026-11-28T15:00"
+     }
+    }
+   },
+   "zeit": "2026-12-01T19:30",
+   "herkunft": "s05#38"
+  },
+  {
+   "offen": "Tipp übernimmt den ganzen Wissenstext samt werktags-Option am Samstag; Prädikate kennen keinen Nachrichtentext, geprüft wird nur die Garagen-Nachricht — workflows/wunsch, praedikat",
+   "pruefe": {
+    "id": "TAG:S05#D9",
+    "ausdruck": {
+     "nachricht": {
+      "res": "S05",
+      "code_beginnt": "parken_zufahrt",
+      "vor": "2026-11-28T15:00"
+     }
+    }
+   },
+   "zeit": "2026-12-01T19:30",
+   "herkunft": "s05#39"
+  },
+  {
+   "zeit": "2026-12-02T10:05",
+   "uhr": true,
+   "titel": "S08#3: Termin der Automatik, Guide an die Anreise am 04.12.",
+   "herkunft": "s08#13"
+  },
+  {
+   "offen": "Code-Wechsel ab 01.12. kommt nur über die Mail mit Geltung Haus (gilt_fuer ebene haus braucht die Haus-ID; das Szenario kann sie nicht als Sxx nennen), und praedikat kann die Anreise am 04.12. (keine Situationsbuchung) nicht nennen — kern._bereich/information.code_schluessel, praedikat",
+   "pruefe": {
+    "id": "TAG:S08#3",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "FAKT",
+        "enthaelt": "code_wechsel"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "Guide an"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-02T10:05",
+   "herkunft": "s08#14"
+  },
+  {
+   "paket": {
+    "situation": "S08",
+    "nummer": 4
+   },
+   "verstanden": {
+    "fallart": "doppelbuchung",
+    "meldungen": [
+     [
+      "anliegen",
+      "{\"art\": \"gepaeck\", \"gegenstand\": \"\", \"wert\": \"\"}",
+      "gepaeck"
+     ]
+    ]
+   },
+   "herkunft": "s08#15"
+  },
+  {
+   "paket": {
+    "situation": "S14",
+    "nummer": 2
+   },
+   "verstanden": {
+    "sprache": "it",
+    "fallart": "zugang",
+    "ankunft_eta": "01:00"
+   },
+   "herkunft": "s14#7"
+  },
+  {
+   "zeit": "2026-12-02T19:15",
+   "uhr": true,
+   "titel": "Antwortfrist 15 Min. nach der ETA-Nachricht",
+   "herkunft": "s14#8"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S14#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "ankunft_eta",
+        "wert": "01:00"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "objektbetreuung/aufschliessen"
+        }
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S14",
+        "anzahl_min": 5
+       }
+      }
+     ]
+    }
+   },
+   "titel": "Antwort auf die ETA (vor dem Ereignis 4 Nachrichten an S14: Bringen, Parken, Kauf, Guide)",
+   "offen": "keine Gastantwort auf die ETA-Frage: workflows/zugang reagiert nur auf Schlossprobleme, kein Info-Ticket zu ankunft_eta (Italienisch braucht Stufe-4-Aufnahme) — workflows/zugang",
+   "zeit": "2026-12-02T19:15",
+   "herkunft": "s14#9"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S14#D3",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "lead_gaesteservice/nachtdienst/2026-12-02"
+     }
+    }
+   },
+   "zeit": "2026-12-02T19:15",
+   "herkunft": "s14#10"
+  },
+  {
+   "zeit": "2026-12-03T09:00",
+   "uhr": true,
+   "titel": "Gast S14 ist angereist",
+   "herkunft": "s14#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S14#D4",
+    "ausdruck": {
+     "kein": {
+      "eines": [
+       {
+        "ticket": {
+         "schluessel_beginnt": "gaestekommunikation/zahlungslink/",
+         "res": "S14"
+        }
+       },
+       {
+        "ticket": {
+         "schluessel_beginnt": "finanzen/zahlungseingang/",
+         "res": "S14"
+        }
+       },
+       {
+        "protokoll": {
+         "art": "WAECHTER",
+         "enthaelt": "offene_betraege: {res:S14}"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "titel": "Nach der Anreise: Zahlung läuft über den Kanal, kein Zahlungs-Ticket",
+   "zeit": "2026-12-03T09:00",
+   "herkunft": "s14#12"
+  },
+  {
+   "zeit": "2026-12-03T14:00",
+   "annahme": true,
+   "titel": "Reinigung meldet Wohnung S08 nach der Abreise von Gast S09 fertig",
+   "fakt": "reinigung_ende",
+   "wert": "2026-12-03T14:00",
+   "vorgang": {
+    "vorgang_mit": "gaestekommunikation/umzug_angebot/S08#1"
+   },
+   "bezug": "S08",
+   "rolle": "reinigung",
+   "absender": "Reinigung",
+   "herkunft": "s08#16"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#4",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "wohnung": "S08",
+        "status": [
+         "erledigt"
+        ],
+        "vor": "2026-12-03T14:01"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/gepaeck_ja#1: Gast zum Gepäck antworten: ja"
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-03T14:00",
+   "herkunft": "s08#17"
+  },
+  {
+   "paket": {
+    "situation": "S13",
+    "nummer": 2
+   },
+   "wenn": {
+    "alle": [
+     {
+      "kein": {
+       "fakt": {
+        "wohnung": "S13",
+        "fakt": "storno_zustimmung",
+        "wert": "ja"
+       }
+      }
+     },
+     {
+      "fakt": {
+       "wohnung": "S13",
+       "fakt": "eingezogen"
+      }
+     }
+    ]
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "haustier_verstoss",
+      "objekt": "wohnung",
+      "meldungen": []
+     }
+    ]
+   },
+   "herkunft": "s13#11"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S13#2",
+    "ausdruck": {
+     "protokoll": {
+      "art": "SZENARIO",
+      "enthaelt": "S13#2 übersprungen"
+     }
+    }
+   },
+   "zeit": "2026-12-03T17:00",
+   "herkunft": "s13#12"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S13#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "zentrale_planung/inserat_korrektur",
+        "wohnung": "S13"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "objektbetreuung/wissen/",
+         "wohnung": "S13"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-03T17:00",
+   "herkunft": "s13#13"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S13#D4",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "wohnung": "S13",
+        "fallart": "information"
+       }
+      },
+      {
+       "kein": {
+        "nachricht": {
+         "res": "S13",
+         "code_beginnt": "wartung"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "zeit": "2026-12-03T17:00",
+   "herkunft": "s13#14"
+  },
+  {
+   "paket": {
+    "situation": "S08",
+    "nummer": 5
+   },
+   "wenn_nicht": {
+    "ticket": {
+     "schluessel_beginnt": "zentrale_planung/umbuchung/",
+     "res": "S08",
+     "status": [
+      "erledigt"
+     ]
+    }
+   },
+   "verstanden": {
+    "fallart": "doppelbuchung"
+   },
+   "herkunft": "s08#18"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:S08#5",
+    "ausdruck": {
+     "protokoll": {
+      "art": "SZENARIO",
+      "enthaelt": "S08#5 übersprungen"
+     }
+    }
+   },
+   "zeit": "2026-12-04T15:20",
+   "herkunft": "s08#19"
+  },
+  {
+   "pruefe": {
+    "id": "TAG:QUER#S11-S07#2",
+    "ausdruck": {
+     "eines": [
+      {
+       "protokoll": {
+        "enthaelt": "weil Hold",
+        "art": "IGNORIERT"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "zentrale_planung/hold/",
+         "wohnung": "S10",
+         "res": "S11"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "TAG:QUER#BEDINGT",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "SZENARIO",
+        "enthaelt": "S05#10 übersprungen"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "SZENARIO",
+        "enthaelt": "S08#5 übersprungen"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "TAG:QUER#GEHEIM",
+    "ausdruck": {
+     "geheim_sauber": {}
+    }
+   }
+  }
+ ]
+}

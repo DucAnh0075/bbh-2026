@@ -27,3 +27,24 @@ def test_klick_mit_wohnung():
         "vorgang_mit": "handwerker/auftrag#1", "wohnung": wohnung}}]}
     szenario.abspielen(sz2, p)
     assert p.vorgaenge[1].tickets["handwerker/auftrag#1"].status == "erledigt"
+
+
+def test_geheim_sauber_erlaubt_vierstelligen_betrag_im_betrags_detail():
+    from pipeline import praedikat
+    from pipeline.kern import bauen
+    from pipeline.modell import AbteilungsTicket, SollTicket, Vorgang
+    from tests.conftest import M1, t
+    p = bauen("mini", t("2026-12-03T09:00"), stufe2=False)
+    v = Vorgang(1, "verlaengerung", None, [M1], "H", t("2026-12-03T09:00"))
+    soll = SollTicket("gaesteservice/verlaengerung_freigabe/rsv-1#1", "gaesteservice", "frage",
+                      "Freigeben", details=(("offen", "1250.5"),))
+    v.tickets[soll.schluessel] = AbteilungsTicket(f"V1/{soll.schluessel}", 1, soll)
+    p.vorgaenge[1] = v
+    ok, grund = praedikat.pruefen({"geheim_sauber": {}}, p, p.welt)
+    assert ok, grund
+    # Aber eine 4-stellige Zahl unter anderem Schlüssel (z. B. `code` oder Text) fällt weiter durch
+    soll2 = SollTicket("gaesteservice/info#1", "gaesteservice", "nachricht",
+                       "Freigeben", details=(("text", "Code 4829"),))
+    v.tickets[soll2.schluessel] = AbteilungsTicket(f"V1/{soll2.schluessel}", 1, soll2)
+    ok2, _ = praedikat.pruefen({"geheim_sauber": {}}, p, p.welt)
+    assert not ok2

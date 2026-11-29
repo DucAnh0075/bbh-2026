@@ -79,7 +79,8 @@
             {
               "kein": {
                 "ticket": {
-                  "schluessel_beginnt": "zentrale_planung/stellplatz"
+                  "schluessel_beginnt": "zentrale_planung/stellplatz",
+                  "wohnung": "S14"
                 }
               }
             }

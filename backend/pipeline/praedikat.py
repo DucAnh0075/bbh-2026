@@ -67,6 +67,19 @@ def _auftrags_ids(welt) -> frozenset[str]:
     return frozenset(a["id"] for a in getattr(welt, "auftraege", None) or [] if a.get("id"))
 
 
+_BETRAG_KEYS = frozenset({"offen", "betrag", "betrag_eur", "kosten_eur", "vorschlag_eur", "gefordert_eur"})
+
+
+def _detail_text(k: str, w: str) -> str:
+    if k in _BETRAG_KEYS:
+        try:
+            float(str(w))
+            return ""
+        except ValueError:
+            pass
+    return w
+
+
 def _texte(p):
     """Alles, was Protokoll und Sichten zeigen: Protokollzeilen, Tickets, Vorgangs-Texte,
     gespeicherte Gastnachrichten (mit Platzhaltern)."""
@@ -81,7 +94,7 @@ def _texte(p):
             yield f"V{v.id} Dringlichkeit", v.dringlichkeit.grund
         for t in v.tickets.values():
             yield t.id, " ".join([t.soll.ergebnis, t.arbeitsstand, *t.notizen,
-                                  *(w for _, w in t.soll.details)])
+                                  *(_detail_text(k, w) for k, w in t.soll.details)])
     for res, liste in getattr(p.aw, "gast_nachrichten", {}).items():
         for i, n in enumerate(liste):
             yield f"Gastnachricht {res} {i + 1}", n.get("text", "")
