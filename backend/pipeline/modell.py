@@ -65,6 +65,7 @@ class TagebuchEintrag:
     signal_id: str
     gemeldet_um: datetime
     gilt_ab: datetime
+    reservierung_id: str | None = None   # K6: Buchung des Absenders (Gast = Buchung, nicht Name)
 
 
 @dataclass(frozen=True)

@@ -154,3 +154,28 @@ def test_rang_r46_und_feste_rollen():
 
 def test_stand_berechnen_ohne_einträge():
     assert stand_berechnen([]) == ({}, {}, [], {})
+
+
+def _gast(v, wert, absender, res, zeit):
+    global _zaehler
+    _zaehler += 1
+    signal = Signal(id=f"s{_zaehler}", zeit=t(zeit), quelle="chat", absender=absender,
+                    rolle="gast", reservierung_id=res)
+    return eintragen(v, Meldung("defekt", wert, "W"), signal)
+
+
+def test_gast_ist_seine_buchung_nicht_sein_name():
+    """K6, S09#4: „ist wieder da“ vom selben Gast zählt, auch wenn der Anzeigename abweicht."""
+    v = neuer_vorgang()
+    _gast(v, "ja", "Anna Beispiel", "R-1", "2026-12-03T10:00")
+    erg = _gast(v, "nein", "A. Beispiel (WhatsApp)", "R-1", "2026-12-03T13:15")
+    assert erg.art == "korrektur"
+    assert v.wert("defekt", "W") == "nein" and v.widersprueche == []
+
+
+def test_anderer_gast_anderer_name_bleibt_widerspruch():
+    """Andere Buchung, anderer Name: gleicher Rang, kein Kippen (wie bisher)."""
+    v = neuer_vorgang()
+    _gast(v, "ja", "Anna Beispiel", "R-1", "2026-12-03T10:00")
+    _gast(v, "nein", "Bert Muster", "R-2", "2026-12-03T13:15")
+    assert v.wert("defekt", "W") == "ja" and len(v.widersprueche) == 1

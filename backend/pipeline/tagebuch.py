@@ -62,6 +62,18 @@ class Ergebnis:
     text: str
 
 
+def gleicher_absender(a: TagebuchEintrag, b: TagebuchEintrag) -> bool:
+    """Derselbe Absender. Ein Gast ist seine Buchung, nicht sein Anzeigename (K6, S09#4):
+    gleiche Reservierung zählt, auch wenn der Name abweicht."""
+    if a.absender == b.absender:
+        return True
+    if a.rolle != "gast" or b.rolle != "gast":
+        return False
+    if a.reservierung_id and a.reservierung_id == b.reservierung_id:
+        return True
+    return "Gast" in (a.absender, b.absender)
+
+
 def rang(fakt: str, rolle: str) -> int:
     if rolle in OBERSTE_ROLLEN:
         return OBERSTER_RANG
@@ -95,10 +107,7 @@ def stand_berechnen(
                 gilt = True
             elif eintrag.wert == aktuell.wert:
                 gilt = rang(fakt, eintrag.rolle) > rang(fakt, aktuell.rolle)
-            elif eintrag.rolle == aktuell.rolle and (
-                eintrag.absender == aktuell.absender
-                or (eintrag.rolle == "gast" and "Gast" in (eintrag.absender, aktuell.absender))
-            ):
+            elif eintrag.rolle == aktuell.rolle and gleicher_absender(eintrag, aktuell):
                 gilt = True
             elif ALARM.get(fakt) == eintrag.wert:
                 gilt = True
@@ -147,6 +156,7 @@ def eintragen(v: Vorgang, m: Meldung, signal: Signal, gueltig: set[str] | None =
         signal_id=signal.id,
         gemeldet_um=signal.zeit,
         gilt_ab=m.gilt_ab or signal.zeit,
+        reservierung_id=signal.reservierung_id,
     )
     v.tagebuch.append(eintrag)
     v.stand, v.geltend, v.widersprueche, v.seit = stand_berechnen(v.tagebuch)
@@ -162,8 +172,8 @@ def eintragen(v: Vorgang, m: Meldung, signal: Signal, gueltig: set[str] | None =
     gilt = v.geltend.get(schluessel) is eintrag
     if gilt:
         if (vorher_geltend is not None
-                and vorher_geltend.absender == eintrag.absender
                 and vorher_geltend.rolle == eintrag.rolle
+                and gleicher_absender(vorher_geltend, eintrag)
                 and vorher_geltend.wert != eintrag.wert):
             return Ergebnis("korrektur", f"{beschreibung}: ersetzt eigene Meldung {vorher_geltend.wert}")
         return Ergebnis("uebernommen", f"{beschreibung}: gilt")
