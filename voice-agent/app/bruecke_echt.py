@@ -701,7 +701,8 @@ class Echt:
 
         with self.lock:
             ordner = Path(sz_mod.__file__).resolve().parent.parent / "szenarien"
-            verfuegbar = sorted(p.stem for p in ordner.glob("*.json"))
+            # auch Unterordner (Paket-Szenarien von Session 1: "paket/s05"); Name = Pfad ohne .json
+            verfuegbar = sorted(f.relative_to(ordner).with_suffix("").as_posix() for f in ordner.rglob("*.json"))
             sz = self._sz
             if sz is None:
                 return {"name": None, "schritt": 0, "gesamt": 0, "naechster": None, "verfuegbar": verfuegbar}

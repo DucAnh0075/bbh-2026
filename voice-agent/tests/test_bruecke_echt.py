@@ -273,3 +273,15 @@ def test_notfall_im_haus_wird_haus_vorgang(echt_an):
     fallarten = {echt_an.p.vorgaenge[v].fallart for v in vids}
     assert fallarten & {"gebaeude", "defekt"}
     assert out.get("plan") is not None
+
+
+def test_szenarien_auch_aus_unterordnern(echt_an, tmp_path, monkeypatch):
+    """Paket-Szenarien (szenarien/paket/*.json) erscheinen als 'paket/<name>' in `verfuegbar` (Demo-Steuerung)."""
+    from pipeline import szenario as sz_mod
+
+    (tmp_path / "pipeline").mkdir()
+    (tmp_path / "szenarien" / "paket").mkdir(parents=True)
+    (tmp_path / "szenarien" / "dusche.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "szenarien" / "paket" / "s05.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(sz_mod, "__file__", str(tmp_path / "pipeline" / "szenario.py"))
+    assert echt_an.szenario_status()["verfuegbar"] == ["dusche", "paket/s05"]
