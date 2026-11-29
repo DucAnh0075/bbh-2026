@@ -11,10 +11,11 @@ Abweichungen vom Brief-Text (im Bericht begründet):
 """
 from datetime import date
 
-from pipeline import eingang
+from pipeline import aussenwelt, eingang
 from pipeline.kern import bauen
+from pipeline.reinigungsplan import GESTRICHEN
 from pipeline.workflows import verlaengerung
-from tests.conftest import M1, M2, M4, R6, R7, R12, t
+from tests.conftest import M1, M2, M4, R1, R6, R7, R12, t
 
 
 def neu():
@@ -124,7 +125,7 @@ def test_reinigung_und_codes_folgen():
                                    reservierung=R7, vorgang=v.id,
                                    verstanden={"meldungen": [["umzug_zustimmung", "ja", R7]]}))
     assert status(v, f"reinigung/streichen/{R6}#1") == "erledigt"
-    assert p.reinigungsplan.job(job)["status"] != "not_started"
+    assert p.reinigungsplan.job(job)["status"] == GESTRICHEN
     neu_job = v.tickets[f"reinigung/anlegen/{R6}#1"]
     assert neu_job.status == "erledigt"
     assert p.reinigungsplan.job(neu_job.beleg)["geplant"] == t("2026-12-06T11:00")
@@ -189,3 +190,29 @@ def test_absage_wenn_nichts_geht():
     assert v.wert("weg") == "absage"
     assert status(v, f"gaestekommunikation/info/{R6}/verlaengerung_abgesagt#1") == "erledigt"
     assert v.status == "erledigt"
+
+
+def test_kredit_deckt_nur_vollen_betrag(monkeypatch):
+    """Fix-Runde 1 (R37, Review Focus 10): eine Freigabe über weniger als Offen + Verlängerung
+    lässt nichts durch; erst eine neue Freigabe über den Rest. Die Außenwelt bekommt hier die
+    Aktion `kredit` wie im KERN-BEDARF 1 beschrieben (Posteingang Finanzen)."""
+    monkeypatch.setitem(aussenwelt.FESTER_POSTEINGANG, "kredit", ("finanzen", "zurueckgezogen"))
+    p = neu()
+    v = anfrage(p, R1, "2026-12-08")                      # Kanalbuchung, 480 € offen
+    kredit_key = f"gaesteservice/verlaengerung_freigabe/{R1}#1"
+    assert kredit_key not in v.tickets                    # Preis noch offen → noch kein Kredit
+    p.fakt(v.id, "nachtpreis_eur", "100", bezug=R1, rolle="zentrale_planung")
+    kredit = v.tickets[kredit_key]
+    assert kredit.status == "wartet_freigabe" and kredit.soll.betrag_eur == 680
+    p.freigeben(kredit.id, "Lead", betrag=480)
+    assert kredit.freigabe.betrag == 480
+    assert f"zentrale_planung/verlaengern/{R1}#1" not in v.tickets
+    assert f"finanzen/forderung/{R1}#1" not in v.tickets
+    assert p.kalender.reservierung(R1).abreise == date(2026, 12, 6)
+    nachtrag = v.tickets[kredit_key + "/nachtrag#1"]
+    assert nachtrag.status == "wartet_freigabe" and nachtrag.soll.betrag_eur == 200
+    p.freigeben(nachtrag.id, "Lead")
+    assert kredit.freigabe.betrag == 680
+    assert status(v, f"zentrale_planung/verlaengern/{R1}#1") == "erledigt"
+    assert v.tickets[f"finanzen/forderung/{R1}#1"].soll.betrag_eur == 200
+    assert p.kalender.reservierung(R1).abreise == date(2026, 12, 8)

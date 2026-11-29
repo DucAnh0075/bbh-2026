@@ -272,9 +272,16 @@ def _preis(v, res) -> float | None:
     return _zahl(v.wert("nachtpreis_eur", res.id))
 
 
-def _kredit_ok(v, res) -> bool:
+def _gedeckt(freigegeben: float | None, betrag: float | None) -> bool:
+    return freigegeben is not None and betrag is not None and freigegeben >= betrag
+
+
+def _kredit_ok(v, res, betrag: float | None = None) -> bool:
+    """Kredit freigegeben, und zwar für den vollen Betrag (R37, Review Focus 10)."""
     t = v.tickets.get(_kredit(res.id, v.runde))
-    return t is not None and t.freigabe is not None and t.status != "wartet_freigabe"
+    if t is None or t.freigabe is None or t.status == "wartet_freigabe":
+        return False
+    return _gedeckt(t.freigabe.betrag, betrag if betrag is not None else t.soll.betrag_eur)
 
 
 def _basis(v, res) -> datetime:
@@ -464,14 +471,19 @@ def soll(v, k) -> list[SollTicket]:
                               "(Kanalbuchung, A7)", details=(("res", res.id),),
                               nachweis="nachtpreis_eur"))
     offen = max(0.0, (res.gesamt or 0.0) - (res.bezahlt or 0.0))
-    if offen > 0:
-        neu = (ziel - alt).days * preis if preis is not None else 0.0
+    kredit_betrag = offen + (ziel - alt).days * preis if preis is not None else None
+    if offen > 0 and kredit_betrag is not None:          # erst mit bekanntem Preis (R37)
         frist = _zeit(v.wert("frist_genannt"))
+        details = (("res", res.id), ("offen", f"{offen:g}"), ("an", "finanzen"))
+        alt_t = v.tickets.get(_kredit(res.id, r))
+        if (alt_t is not None and alt_t.freigabe is not None
+                and not _gedeckt(alt_t.freigabe.betrag, kredit_betrag)):
+            # Freigabe deckt nicht den vollen Betrag: neue Version → Nachtrag (R37).
+            details += (("gedeckt_eur", f"{alt_t.freigabe.betrag or 0:g}"),)
         out.append(SollTicket(schluessel=_kredit(res.id, r), abteilung="gaesteservice",
                               aktion="kredit", ergebnis="Verlängerung trotz offenem Betrag "
-                              "freigeben (Kredit, A6)", frist=frist, betrag_eur=offen + neu,
-                              details=(("res", res.id), ("offen", f"{offen:g}"),
-                                       ("an", "finanzen"))))
+                              "freigeben (Kredit, A6)", frist=frist, betrag_eur=kredit_betrag,
+                              details=details))
     naechte = (wunsch - res.anreise).days
     grenze = regeln.LANGZEIT.get(welt.wohnung(res.wohnung_id).land)
     if grenze is not None and naechte > grenze:
@@ -483,7 +495,7 @@ def soll(v, k) -> list[SollTicket]:
 
     if weg in ("direkt", "vorab_umzug"):
         out.append(_nachricht(v, res, "verlaengerung_vorgemerkt", datum=_tag(wunsch)))
-    frei = preis is not None and (offen <= 0 or _kredit_ok(v, res))
+    frei = preis is not None and (offen <= 0 or _kredit_ok(v, res, kredit_betrag))
     if not frei:
         return out
     basis = _basis(v, res)
