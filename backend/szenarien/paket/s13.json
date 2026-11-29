@@ -1,0 +1,324 @@
+{
+  "name": "s13",
+  "beschreibung": "Paket-Situation S13 (Spec §34): Haustier-Anfrage, Inserat widerspricht der Hausregel, Storno ohne Gebühr mit Freigabe, nicht abbuchen statt erstatten, Kalender rechnet nach dem Storno neu. Werte zur Laufzeit aus der Welt.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {
+      "vorlauf": true
+    },
+    {
+      "verlauf": {
+        "situation": "S13",
+        "index": 1
+      },
+      "verstanden": {
+        "sprache": "de",
+        "probleme": [
+          {
+            "fallart": "hausregel",
+            "objekt": "wohnung",
+            "meldungen": [
+              [
+                "behauptung",
+                "{\"quelle\": \"inserat\", \"aussage\": \"auf_anfrage\", \"zitat\": \"\", \"grund\": \"\"}",
+                "haustiere"
+              ]
+            ]
+          }
+        ],
+        "anliegen": [
+          {
+            "art": "haustier",
+            "gegenstand": "Hund",
+            "wert": "1"
+          }
+        ],
+        "behauptungen": [
+          {
+            "quelle": "inserat",
+            "gegenstand": "haustiere",
+            "aussage": "auf_anfrage"
+          }
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S13#P1",
+        "ausdruck": {
+          "alle": [
+            {
+              "nachricht": {
+                "res": "S13",
+                "code_beginnt": "haustier"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaestekommunikation/info/",
+                "res": "S13",
+                "status": [
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/inserat_korrektur",
+                "wohnung": "S13"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaestekommunikation/storno_angebot/",
+                "res": "S13"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "zeit": "2026-11-28T10:01",
+      "titel": "Ungelesene Mail aus dem Postfach: Heizungsarbeiten im Haus (Vorlauf liest ohne Text)",
+      "mail": 2,
+      "als": "eigentuemer",
+      "verstanden": {
+        "gilt_fuer": {
+          "ebene": "wohnung",
+          "id": "S13",
+          "art": "wartung",
+          "von": "2026-11-28T08:00",
+          "bis": "2026-11-28T16:00"
+        }
+      }
+    },
+    {
+      "paket": {
+        "situation": "S13",
+        "nummer": 1
+      },
+      "verstanden": {
+        "sprache": "de",
+        "probleme": [
+          {
+            "fallart": "hausregel",
+            "objekt": "wohnung",
+            "meldungen": [
+              [
+                "storno_zustimmung",
+                "ja"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S13#D2",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaesteservice/storno_kulanz/",
+                "res": "S13",
+                "status": [
+                  "wartet_freigabe"
+                ],
+                "detail": {
+                  "traeger": "arbio"
+                }
+              }
+            },
+            {
+              "protokoll": {
+                "art": "FREIGABE",
+                "enthaelt": "storno_kulanz/{res:S13}#1"
+              }
+            },
+            {
+              "protokoll": {
+                "art": "FREIGABE",
+                "enthaelt": "Freigabe durch lead_gaesteservice"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "zeit": "2026-11-28T12:30",
+      "annahme": true,
+      "titel": "Annahme: Leitung Gästeservice gibt das Storno ohne Gebühr frei",
+      "freigeben": "V21/gaesteservice/storno_kulanz/S13#1",
+      "absender": "lead_gaesteservice"
+    },
+    {
+      "pruefe": {
+        "id": "S13#1",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaesteservice/storno_kulanz/",
+                "res": "S13",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "finanzen/abbuchung_stoppen/",
+                "res": "S13",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "nachricht": {
+                "res": "S13",
+                "code_beginnt": "storno_bestaetigt"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S13#D1",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "finanzen/abbuchung_stoppen/",
+                "res": "S13",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "kein": {
+                "ticket": {
+                  "schluessel_beginnt": "gaesteservice/erstattung/",
+                  "res": "S13"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S13#D5",
+        "ausdruck": {
+          "protokoll": {
+            "art": "RESSOURCE",
+            "enthaelt": "kalender {name:S13}:"
+          }
+        }
+      }
+    },
+    {
+      "paket": {
+        "situation": "S13",
+        "nummer": 2
+      },
+      "wenn": {
+        "alle": [
+          {
+            "kein": {
+              "fakt": {
+                "wohnung": "S13",
+                "fakt": "storno_zustimmung",
+                "wert": "ja"
+              }
+            }
+          },
+          {
+            "fakt": {
+              "wohnung": "S13",
+              "fakt": "eingezogen"
+            }
+          }
+        ]
+      },
+      "verstanden": {
+        "probleme": [
+          {
+            "fallart": "hausregel",
+            "symptom": "haustier_verstoss",
+            "objekt": "wohnung",
+            "meldungen": []
+          }
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S13#2",
+        "ausdruck": {
+          "protokoll": {
+            "art": "SZENARIO",
+            "enthaelt": "S13#2 übersprungen"
+          }
+        }
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S13#D3",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/inserat_korrektur",
+                "wohnung": "S13"
+              }
+            },
+            {
+              "kein": {
+                "ticket": {
+                  "schluessel_beginnt": "objektbetreuung/wissen",
+                  "wohnung": "S13"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S13#D4",
+        "ausdruck": {
+          "alle": [
+            {
+              "vorgang": {
+                "wohnung": "S13",
+                "fallart": "information"
+              }
+            },
+            {
+              "kein": {
+                "nachricht": {
+                  "res": "S13",
+                  "code_beginnt": "wartung"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
