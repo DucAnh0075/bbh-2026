@@ -236,4 +236,5 @@ def test_lager_bestaende_und_preise():
     assert lager.bestand("Unbekannt") == 0
     preise = preise_laden(BEISPIEL / "preise.json")
     assert preise == {"anfahrt": 180, "zuschlag": 120, "Mischbatterie": 95,
-                      "Fernseher": 450, "Heizlüfter": 40, "hotel_nacht": 160, "waesche_service": 45}
+                      "Fernseher": 450, "Heizlüfter": 40, "hotel_nacht": 160, "High chair": 35,
+                      "spaet_checkout_stunde": 15, "waesche_service": 25}
