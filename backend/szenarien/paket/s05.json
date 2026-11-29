@@ -1,0 +1,120 @@
+{
+  "name": "s05",
+  "beschreibung": "S05: Fünf Gäste mit Auto. Zusage Spät-Checkout des Vorgängers, Reinigung zu kurz, Wissenskonflikt Waschmaschine, Garage, Haustür-Code-Wechsel.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {"vorlauf": true},
+    {"titel": "Gast S05 fragt nach der Garage", "verlauf": {"situation": "S05", "index": 1},
+     "verstanden": {"anliegen": [{"art": "parken", "wert": "Auto"}]}},
+    {"titel": "Team bucht die Garage zur bezahlten Buchung dazu", "verlauf": {"situation": "S05", "index": 2},
+     "verstanden": {"fallart": "wunsch", "meldungen": [["bezahlt", "ja"]]}},
+    {"titel": "Ungelesene Mail der Hausverwaltung: neuer Haustür-Code ab 01.12.", "zeit": "2026-11-27T11:02", "mail": 1, "als": "hausverwaltung",
+     "verstanden": {"gilt_fuer": {"ebene": "haus", "id": "S05", "von": "2026-12-01T00:00", "art": "code_wechsel"}}},
+    {"titel": "Freitagabend: Team sagt dem Vorgänger Spät-Checkout zu", "verlauf": {"situation": "S05", "res": {"vorher": "S05", "n": 1}, "index": 3},
+     "verstanden": {"zusagen": [{"art": "spaet_checkout", "wert": "12:30", "abteilung": "gaestekommunikation"}]}},
+    {"pruefe": {"id": "S05#D2", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "reinigung/verschieben/", "wohnung": "S05", "status": ["erledigt"], "vor": "2026-11-28T11:30"}},
+      {"ticket": {"schluessel_beginnt": "reinigung/zusatzkraft/", "wohnung": "S05", "vor": "2026-11-28T11:30"}}]}}},
+    {"verlauf": {"situation": "S05", "index": 4},
+     "verstanden": {"ankunft_eta": "15:00", "sprache": "en"}},
+    {"verlauf": {"situation": "S05", "index": 5},
+     "verstanden": {"behauptungen": [{"quelle": "auto_reply", "gegenstand": "Washing machine", "aussage": "vorhanden"}]}},
+    {"paket": {"situation": "S05", "nummer": 1},
+     "verstanden": {"fallart": "zusage", "meldungen": [["reinigung_start", "2026-11-28T11:30", "S05"]]}},
+    {"pruefe": {"id": "S05#1", "ausdruck": {"alle": [
+      {"protokoll": {"art": "WIDERSPR", "enthaelt": "Plan beachten"}},
+      {"ticket": {"schluessel_beginnt": "reinigung/plan_beachten/", "wohnung": "S05"}}]}}},
+    {"paket": {"situation": "S05", "nummer": 2},
+     "verstanden": {"fallart": "zusage", "meldungen": [["ausgezogen", "ja"]]}},
+    {"pruefe": {"id": "S05#2", "ausdruck":
+      {"ticket": {"schluessel_beginnt": "reinigung/zusatzkraft/", "wohnung": "S05", "status": ["offen", "ausgefuehrt", "erledigt"]}}}},
+    {"paket": {"situation": "S05", "nummer": 3},
+     "verstanden": {"fallart": "zusage", "meldungen": [["reinigung_ende", "2026-11-28T13:20", "S05"]]}},
+    {"offen": "Plan-Ereignis reinigung_fertig fehlt im Szenario-Läufer (szenario: kein Schritt für eingang.plan), Wächter reinigung sieht den Auftrag nie fertig",
+     "pruefe": {"id": "S05#3", "ausdruck": {"vorgang": {"fallart": "nicht_sauber", "wohnung": "S05"}}}},
+    {"offen": "wie S05#3: ohne Plan-Ereignis kein fertig_melden, kein Verdacht, keine Nachkontrolle (szenario, waechter/reinigung)",
+     "pruefe": {"id": "S05#D3", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "nicht_sauber", "wohnung": "S05"}},
+      {"ticket": {"schluessel_beginnt": "reinigung/nachkontrolle", "wohnung": "S05", "vor": "2026-11-28T15:00"}}]}}},
+    {"paket": {"situation": "S05", "nummer": 4},
+     "verstanden": {"anliegen": [{"art": "parken", "wert": "Auto"}], "sprache": "en"}},
+    {"offen": "Rückfrage nach erledigtem Parken-Wunsch eröffnet einen neuen Wunsch-Vorgang mit neuem Stellplatz-Hold und Zahlungslink statt nur zu antworten — workflows/wunsch, zuordnen",
+     "pruefe": {"id": "S05#4", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S05", "code_beginnt": "parken_hinweis", "anzahl_min": 2}},
+      {"kein": {"ticket": {"schluessel_beginnt": "zentrale_planung/", "wohnung": "S05", "status": ["offen", "ausgefuehrt"]}}}]}}},
+    {"paket": {"situation": "S05", "nummer": 5},
+     "verstanden": {"merkmale": ["aerger"], "sprache": "en", "probleme": [
+       {"fallart": "nicht_sauber", "symptom": "unsauber", "meldungen": [["defekt", "ja", "S05"]]},
+       {"fallart": "wunsch", "meldungen": [["gast_selbsthilfe", "strasse"]]}]}},
+    {"offen": "Nacharbeit bei anwesendem Gast bleibt Reparatur niedrig (Frist aus Anreise−3 Std., kalender.anwesend ohne Einzug) — dringlichkeit, workflows/nicht_sauber",
+     "pruefe": {"id": "S05#5", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "nicht_sauber", "wohnung": "S05", "reparatur": "dringend"}},
+      {"ticket": {"schluessel_beginnt": "reinigung/nacharbeit", "wohnung": "S05"}},
+      {"fakt": {"fakt": "gast_selbsthilfe", "wert": "strasse", "wohnung": "S05"}}]}}},
+    {"offen": "Nacharbeit ohne Checkliste aus Belegung (Gästezahl, Schlafsofa) und ohne Gastnachricht mit Ort der Extra-Handtücher — workflows/nicht_sauber",
+     "pruefe": {"id": "S05#D4", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "reinigung/nacharbeit", "wohnung": "S05", "detail": {"schlafsofa": "ja"}}},
+      {"nachricht": {"res": "S05", "code_beginnt": "extra_handtuecher"}}]}}},
+    {"paket": {"situation": "S05", "nummer": 6},
+     "verstanden": {"merkmale": ["aerger"], "sprache": "en", "probleme": [
+       {"fallart": "wissenskonflikt", "objekt": "geraet:Washing machine", "meldungen": [["defekt", "ja"]]}]}},
+    {"offen": "Beschwerde zum Gerät: defekt=ja am Wissenskonflikt ignoriert (richtig: kein Auftrag), aber die Überbrückung wird nicht wiederholt — workflows/wissenskonflikt",
+     "pruefe": {"id": "S05#6", "ausdruck": {"alle": [
+      {"kein": {"ticket": {"schluessel_beginnt": "handwerker/", "wohnung": "S05"}}},
+      {"nachricht": {"res": "S05", "code_beginnt": "gaestekommunikation/korrektur", "anzahl_min": 2}}]}}},
+    {"paket": {"situation": "S05", "nummer": 7},
+     "verstanden": {"anliegen": [{"art": "waesche", "wert": "2026-11-29T18:00"}], "sprache": "en"}},
+    {"pruefe": {"id": "S05#7", "ausdruck":
+      {"ticket": {"schluessel_beginnt": "reinigung/waesche/", "res": "S05", "status": ["ausgefuehrt", "erledigt"]}}}},
+    {"paket": {"situation": "S05", "nummer": 8},
+     "verstanden": {"anliegen": [{"art": "entschaedigung", "gegenstand": "Garage space"}], "sprache": "en"}},
+    {"pruefe": {"id": "S05#8", "ausdruck":
+      {"ticket": {"schluessel_beginnt": "gaesteservice/entscheidung/", "res": "S05", "status": ["wartet_freigabe"], "detail": {"traeger": "arbio"}}}}},
+    {"offen": "Merkmal aerger der Gastgeschichte erreicht den Entschädigungs-Vorgang nicht (Detail merkmale fehlt), keine Gesamtantwort — workflows/entschaedigung, lage",
+     "pruefe": {"id": "S05#D7", "ausdruck":
+      {"ticket": {"schluessel_beginnt": "gaesteservice/entscheidung/", "res": "S05", "detail": {"merkmale": "aerger"}}}}},
+    {"paket": {"situation": "S05", "nummer": 9},
+     "verstanden": {"gilt_fuer": {"ebene": "haus", "id": "S05", "von": "2026-12-01T00:00", "art": "code_wechsel"}}},
+    {"offen": "gilt_fuer.id nimmt keine Situationsnummer: Haus/PLZ von Sxx werden nicht aufgelöst (Kennung wäre Pakettext), Geltungsbereich leer bzw. nur die Meldewohnung — eingang/kern._bereich",
+     "pruefe": {"id": "S05#9", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S05", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
+      {"nachricht": {"res": "S09", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
+      {"nachricht": {"res": "S08", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}}]}}},
+    {"paket": {"situation": "S05", "nummer": 10},
+     "wenn_nicht": {"nachricht": {"res": "S05", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
+     "verstanden": {"merkmale": ["aerger"], "fallart": "zugang", "symptom": "code_falsch", "meldungen": [["defekt", "ja"]]}},
+    {"offen": "Folge von S05#9: Gast S05 nie über den Code informiert, Ereignis tritt ein — gilt_fuer.id nimmt keine Situationsnummer: Haus/PLZ von Sxx werden nicht aufgelöst (Kennung wäre Pakettext), Geltungsbereich leer bzw. nur die Meldewohnung — eingang/kern._bereich",
+     "pruefe": {"id": "S05#10", "ausdruck": {"protokoll": {"art": "SZENARIO", "enthaelt": "S05#10 übersprungen"}}}},
+    {"offen": "kein Wissens-Ticket: Paket hat keinen Wissenseintrag zur Waschmaschine, die Auto-Antwort-Behauptung erzeugt weder Revision noch Inserat-Korrektur — workflows/wissenskonflikt",
+     "pruefe": {"id": "S05#P1", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S05"}},
+      {"nachricht": {"res": "S05", "code_beginnt": "gaestekommunikation/korrektur", "vor": "2026-11-28T15:00"}},
+      {"ticket": {"schluessel_beginnt": "zentrale_planung/inserat_korrektur", "wohnung": "S05"}}]}}},
+    {"offen": "Anliegen parken landet am Objekt wohnung statt zugang:garage (probleme mit objekt trennt Anliegen und Zahlung) — zuordnen, workflows/wunsch",
+     "pruefe": {"id": "S05#P2", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "wunsch", "wohnung": "S05", "objekt_beginnt": "zugang:garage"}},
+      {"nachricht": {"res": "S05", "code_beginnt": "parken_hinweis", "vor": "2026-11-28T15:00"}},
+      {"protokoll": {"art": "FOLGE", "enthaelt": "Fernbedienung ins Schlüsselfach"}},
+      {"vorgang": {"fallart": "entschaedigung", "wohnung": "S05"}},
+      {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S05", "status": ["offen"]}}]}}},
+    {"pruefe": {"id": "S05#D1", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/liefertermin/", "wohnung": "S05"}},
+      {"kein": {"ticket": {"schluessel_beginnt": "handwerker/", "wohnung": "S05"}}}]}}},
+    {"pruefe": {"id": "S05#D5", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S05", "code_beginnt": "parken_hinweis", "vor": "2026-11-28T15:00"}},
+      {"protokoll": {"art": "FOLGE", "enthaelt": "Fernbedienung ins Schlüsselfach"}}]}}},
+    {"offen": "gilt_fuer.id nimmt keine Situationsnummer: Haus/PLZ von Sxx werden nicht aufgelöst (Kennung wäre Pakettext), Geltungsbereich leer bzw. nur die Meldewohnung — eingang/kern._bereich; außerdem geheim_sauber rot: Auftrags-IDs (8 Ziffern) in Ticket-Details von zusage/wissenskonflikt — praedikat/workflows",
+     "pruefe": {"id": "S05#D6", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S05", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
+      {"nachricht": {"res": "S09", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
+      {"nachricht": {"res": "S08", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/wissen/", "wohnung": "S09"}},
+      {"geheim_sauber": {}}]}}},
+    {"pruefe": {"id": "S05#D8", "ausdruck":
+      {"nachricht": {"res": "S05", "code_beginnt": "parken_zufahrt", "vor": "2026-11-28T15:00"}}}},
+    {"offen": "Tipp übernimmt den ganzen Wissenstext samt werktags-Option am Samstag; Prädikate kennen keinen Nachrichtentext, geprüft wird nur die Garagen-Nachricht — workflows/wunsch, praedikat",
+     "pruefe": {"id": "S05#D9", "ausdruck":
+      {"nachricht": {"res": "S05", "code_beginnt": "parken_zufahrt", "vor": "2026-11-28T15:00"}}}}
+  ]
+}
