@@ -1,0 +1,146 @@
+{
+  "name": "s02",
+  "beschreibung": "Paket S02 (Spec §34): späte Anreise im Studio. Akku-Wächter, Zugang mit Ersatzcode nur als Platzhalter, Rückruf in der Nacht; das Studio liegt im Vorderhaus mit dem Haus-Vorgang aus S04.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {"vorlauf": true},
+    {"verlauf": {"situation": "S02", "index": 2},
+     "verstanden": {"probleme": [{"fallart": "zugang", "objekt": "zugang:apartment_door"}],
+                    "ankunft_eta": "23:30", "sprache": "en"}},
+    {"verlauf": {"situation": "S02", "index": 3},
+     "verstanden": {"zusagen": [{"art": "spaete_anreise", "wert": "23:30"}], "sprache": "en"}},
+    {
+      "zeit": "2026-11-28T10:00",
+      "titel": "Vorlauf Stufe 0: ungelesene Wartungsmail der Hausverwaltung, vom Eigentümer weitergeleitet",
+      "mail": 2, "als": "hausverwaltung",
+      "verstanden": {"fallart": "gebaeude", "symptom": "kein_warmwasser", "wohnungen": ["S04", "S02"],
+                     "meldungen": [["umfang_bestaetigt", "ja"], ["dauer_bis", "2026-11-28T16:00"]]}
+    },
+    {"offen": "Akku-Wächter findet das Wohnungsschloss nicht: kern._schloesser_zuordnen merkt je Wohnung nur das erste Schloss der Check-in-Schritte (Tor), waechter/akku bekommt für das Wohnungsschloss keine Wohnung; ohne Batterie-Stopp keine Runde (kern, waechter/akku, runde)",
+     "pruefe": {"id": "S02#D1", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/batterien/", "wohnung": "S02", "vor": "2026-11-28T10:01"}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/runde/"}}
+    ]}}},
+    {"offen": "Zwei-Codes-Konflikt kommt nur aus Stufe 5 (gemini.pruefen); Paket-Tests laufen mit KeineKI ohne Aufzeichnung (gemini Stufe 5, workflows/wissenskonflikt)",
+     "pruefe": {"id": "S02#D2", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S02"}},
+      {"ticket": {"schluessel_beginnt": "lead_objektbetreuung/wissen_klaeren/", "wohnung": "S02"}},
+      {"kein": {"ticket": {"schluessel_beginnt": "gaestekommunikation/ersatzzugang/"}}}
+    ]}}},
+    {"pruefe": {"id": "S02#D5", "ausdruck": {"kein": {"vorgang": {"fallart": "zahlung", "wohnung": "S02"}}}}},
+    {
+      "zeit": "2026-11-28T10:30", "annahme": true,
+      "titel": "Lead Objektbetreuung bestätigt die Quelle des Ersatzcodes",
+      "als": "lead_objektbetreuung", "absender": "Lead Objektbetreuung", "wohnung": "S02",
+      "text": "Der Code der Schlüsselbox im Fahrradraum ist geprüft und gilt.",
+      "verstanden": {"probleme": [{"fallart": "zugang", "objekt": "zugang:apartment_door",
+                                   "meldungen": [["code_bestaetigt", "ja"]]}]}
+    },
+    {"paket": {"situation": "S02", "nummer": 1},
+     "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "schloss_akku", "objekt": "zugang:apartment_door",
+                                  "meldungen": [["akku_prozent", "5"], ["geraet_ereignis", "akku"]]}]}},
+    {"offen": "Folgt aus S02#D1: kein Batterie-Ticket um 10:00, daher NEU statt GEÄNDERT um 18:30 (kern._schloesser_zuordnen, waechter/akku)",
+     "pruefe": {"id": "S02#1", "ausdruck": {"alle": [
+      {"fakt": {"fakt": "akku_prozent", "wert": "5", "wohnung": "S02"}},
+      {"protokoll": {"art": "GEÄNDERT", "enthaelt": "objektbetreuung/batterien/"}}
+    ]}}},
+    {"paket": {"situation": "S02", "nummer": 2},
+     "verstanden": {"probleme": [{"fallart": "zugang", "objekt": "zugang:apartment_door"}],
+                    "ankunft_eta": "23:40", "sprache": "en"}},
+    {"pruefe": {"id": "S02#2", "ausdruck": {"alle": [
+      {"fakt": {"fakt": "ankunft_eta", "wert": "23:40", "wohnung": "S02"}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/batterien/", "wohnung": "S02"}}
+    ]}}},
+    {"pruefe": {"id": "S02#P1", "ausdruck": {"alle": [
+      {"fakt": {"fakt": "ankunft_eta", "wohnung": "S02"}},
+      {"vorgang": {"fallart": "zusage", "wohnung": "S02"}},
+      {"kein": {"ticket": {"schluessel_beginnt": "lead_gaesteservice/nachtdienst/"}}}
+    ]}}},
+    {
+      "zeit": "2026-11-28T23:40", "uhr": true, "annahme": true,
+      "titel": "Die Runde ist vor 23:46 nicht erledigt, das Schloss hat noch die alten Batterien"
+    },
+    {"paket": {"situation": "S02", "nummer": 3},
+     "verstanden": {"probleme": [{"fallart": "zugang", "objekt": "zugang:apartment_door",
+                                  "meldungen": [["zutritt_tor", "ja"]]}]}},
+    {"pruefe": {"id": "S02#3", "ausdruck": {"fakt": {"fakt": "zutritt_tor", "wert": "ja", "wohnung": "S02"}}}},
+    {"paket": {"situation": "S02", "nummer": 4},
+     "verstanden": {"probleme": [{"fallart": "zugang", "objekt": "zugang:apartment_door",
+                                  "meldungen": [["zutritt_haus", "ja"], ["eingezogen", "ja"]]}]}},
+    {"pruefe": {"id": "S02#4", "ausdruck": {"fakt": {"fakt": "zutritt_haus", "wert": "ja", "wohnung": "S02"}}}},
+    {"pruefe": {"id": "S02#D4", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S02", "code_beginnt": "haus_stoerung", "vor": "2026-11-28T23:30"}},
+      {"protokoll": {"art": "VERKNÜPFT", "enthaelt": "Anreise in der Geltungszeit"}}
+    ]}}},
+    {"paket": {"situation": "S02", "nummer": 5},
+     "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door",
+                                  "meldungen": [["defekt", "ja"], ["geraet_ereignis", "code_ohne_schloss"]]}]}},
+    {"offen": "Szenario-Läufer kennt keine Geräte-Schrittform; das Paket-Ereignis kommt über eingang.aus_paket als Text mit `verstanden`, nicht als Signal `geraet` (szenario, eingang.aus_paket)",
+     "pruefe": {"id": "S02#D3", "ausdruck": {"alle": [
+      {"protokoll": {"art": "EINGANG", "enthaelt": "geraet von"}},
+      {"fakt": {"fakt": "geraet_ereignis", "wert": "code_ohne_schloss", "wohnung": "S02"}},
+      {"vorgang": {"fallart": "zugang", "wohnung": "S02", "objekt_beginnt": "zugang:apartment_door"}}
+    ]}}},
+    {"pruefe": {"id": "S02#5", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "gaestekommunikation/ersatzzugang/", "res": "S02",
+                  "status": ["erledigt"], "vor": "2026-11-28T23:47"}},
+      {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang", "vor": "2026-11-28T23:47"}},
+      {"geheim_sauber": {}}
+    ]}}},
+    {"paket": {"situation": "S02", "nummer": 6},
+     "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door",
+                                  "meldungen": [["defekt", "ja"]]}],
+                    "merkmale": ["aerger"], "sprache": "en"}},
+    {"offen": "Dringlichkeit bewertet Zugangs-Vorgänge nicht (PRIO „kein Defekt-Vorgang“), Gast `hoch` fehlt (dringlichkeit, workflows/zugang)",
+     "pruefe": {"id": "S02#6", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang"}},
+      {"kein": {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang", "anzahl_min": 2}}},
+      {"protokoll": {"art": "PRIO", "enthaelt": "Gast hoch"}}
+    ]}}},
+    {
+      "zeit": "2026-11-28T23:52", "schluessel": "S02#7",
+      "titel": "Paket-Ereignis S02#7 als Anruf (Quelle telefon): nachts an das Nachttelefon weitergeleitet",
+      "als": "gast", "absender": "Gast", "reservierung": "S02", "quelle": "telefon",
+      "text": "Anruf auf der Gästenummer: Gast kommt nicht in die Wohnung.",
+      "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door",
+                                   "meldungen": [["defekt", "ja"]]}],
+                     "merkmale": ["aerger"], "sprache": "en"}
+    },
+    {"pruefe": {"id": "S02#7", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "telefonservice_extern/rueckruf/", "res": "S02"}},
+      {"kein": {"ticket": {"schluessel_beginnt": "telefonservice_extern/rueckruf/", "status": ["wartet_freigabe"]}}}
+    ]}}},
+    {"paket": {"situation": "S02", "nummer": 8},
+     "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door"}],
+                    "merkmale": ["aerger", "kurz"], "sprache": "en"}},
+    {"offen": "Auf die Nachfrage mit Merkmal `kurz` geht keine neue Gastnachricht raus; Länge ≤ 300 Zeichen ist zudem im Prädikat nicht prüfbar (workflows/zugang, formulieren, praedikat)",
+     "pruefe": {"id": "S02#8", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang"}},
+      {"nachricht": {"res": "S02", "anzahl_min": 3}},
+      {"geheim_sauber": {}}
+    ]}}},
+    {"paket": {"situation": "S02", "nummer": 9},
+     "wenn": {"ticket": {"schluessel_beginnt": "gaestekommunikation/ersatzzugang/", "res": "S02"}},
+     "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door"}],
+                    "sprache": "en"}},
+    {"offen": "Rückfrage nach dem Box-Code löst keine erneute Code-Nachricht aus; Folgeaufgabe Ersatzschlüssel erst mit gast_drin (workflows/zugang)",
+     "pruefe": {"id": "S02#9", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang", "anzahl_min": 2}},
+      {"protokoll": {"art": "FOLGE", "enthaelt": "Ersatzschlüssel"}},
+      {"geheim_sauber": {}}
+    ]}}},
+    {"paket": {"situation": "S02", "nummer": 10},
+     "wenn": {"ticket": {"schluessel_beginnt": "gaestekommunikation/ersatzzugang/", "res": "S02"}},
+     "verstanden": {"probleme": [
+       {"fallart": "zugang", "objekt": "zugang:apartment_door", "meldungen": [["gast_drin", "ja"]]},
+       {"fallart": "defekt", "symptom": "kein_warmwasser", "meldungen": [["defekt", "ja"]]}],
+       "merkmale": ["aerger"], "sprache": "en"}},
+    {"offen": "Kind des Haus-Vorgangs ohne Handwerker klappt, aber kein Heizlüfter-Stopp und keine Runde (workflows/gebaeude, workflows/sonderweg, runde)",
+     "pruefe": {"id": "S02#10", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "defekt", "wohnung": "S02", "weg": "extern"}},
+      {"kein": {"ticket": {"schluessel_beginnt": "handwerker/auftrag", "wohnung": "S02"}}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/runde/", "status": ["offen", "ausgefuehrt"]}}
+    ]}}}
+  ]
+}
