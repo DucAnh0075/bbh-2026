@@ -31,29 +31,46 @@ export default function Live({ gehe, waehlePerspektive, neuerFallSignal = 0 }) {
 
   const [panelOffen, setPanelOffen] = useState(true);
   const [warteAufChat, setWarteAufChat] = useState(false);
+  const basisIdsRef = useRef(new Set());
+  const basisSchrittRef = useRef(0);
 
   const vRoh = s.auswahl != null ? s.vorgaenge[s.auswahl] : null;
   const v = warteAufChat ? null : vRoh;
   const oeffneAbt = (abt) => (waehlePerspektive ? waehlePerspektive(abt) : gehe?.(`rollen/${abt}`));
+
+  const starteLeerenChatModus = () => {
+    basisIdsRef.current = new Set((s.liste || []).map((x) => x.id));
+    basisSchrittRef.current = Number(s.szenario?.schritt || 0);
+    setPanelOffen(true);
+    setWarteAufChat(true);
+  };
 
   // Reaktion auf „Neuen Fall starten“ in der linken ArbioOS-Sidebar
   const letztesSignal = useRef(neuerFallSignal);
   useEffect(() => {
     if (neuerFallSignal !== letztesSignal.current) {
       letztesSignal.current = neuerFallSignal;
-      setPanelOffen(true);
-      setWarteAufChat(true);
+      starteLeerenChatModus();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [neuerFallSignal]);
 
-  // Sobald ein neues Gespräch oder ein Szenario-Schritt einen Fall berührt, Bühne zeigen
-  const letzteAuswahl = useRef(s.auswahl);
+  // Leeren Wartezustand NUR verlassen, wenn tatsächlich ein NEUER Fall entstanden ist oder ein neuer Demo-Schritt lief
   useEffect(() => {
-    if (warteAufChat && (s.auswahl !== letzteAuswahl.current || s.szenario?.schritt > 0)) {
-      if (s.auswahl != null) setWarteAufChat(false);
+    if (!warteAufChat) return;
+    const neuerFall = (s.liste || []).find(
+      (x) => !basisIdsRef.current.has(x.id) && x.fallart !== "hinweis" && x.fallart !== "wissenskonflikt",
+    );
+    if (neuerFall) {
+      setWarteAufChat(false);
+      a.waehlen(neuerFall.id);
+      return;
     }
-    letzteAuswahl.current = s.auswahl;
-  }, [s.auswahl, s.szenario?.schritt, warteAufChat]);
+    const aktSchritt = Number(s.szenario?.schritt || 0);
+    if (aktSchritt > basisSchrittRef.current) {
+      setWarteAufChat(false);
+    }
+  }, [warteAufChat, s.liste, s.szenario?.schritt, a]);
 
   const starteHausDemo = async () => {
     setWarteAufChat(false);
@@ -74,7 +91,7 @@ export default function Live({ gehe, waehlePerspektive, neuerFallSignal = 0 }) {
         />
 
         <div className="owner-content">
-          {s.szenario?.name && (
+          {!warteAufChat && s.szenario?.name && (
             <DemoPlaybar
               info={s.szenario}
               onWeiter={async () => { setWarteAufChat(false); await a.schritt(); }}
@@ -113,8 +130,8 @@ export default function Live({ gehe, waehlePerspektive, neuerFallSignal = 0 }) {
           v={v}
           warteAufChat={warteAufChat}
           neuerFallSignal={neuerFallSignal}
-          onNeuerChat={() => setWarteAufChat(true)}
-          onChatAktiv={() => setWarteAufChat(false)}
+          onNeuerChat={starteLeerenChatModus}
+          onChatAktiv={() => {}}
           onSchliessen={() => setPanelOffen(false)}
           onSpringeZu={(vid) => { setWarteAufChat(false); a.waehlen(vid); }}
         />
@@ -195,6 +212,11 @@ function OwnerKopf({ v, warteAufChat, panelOffen, onOeffnePanel, onWaehlen, en }
         </div>
 
         <div className="owner-header-right">
+          {warteAufChat && sichtbarListe.length > 0 && (
+            <button type="button" className="knopf klein" onClick={() => onWaehlen(sichtbarListe[0].id)}>
+              {en ? `Existing cases (${sichtbarListe.length})` : `Offene Fälle (${sichtbarListe.length})`}
+            </button>
+          )}
           <button
             type="button"
             className={`reiter-folgen ${s.folgen ? "an" : ""}`}
@@ -212,7 +234,7 @@ function OwnerKopf({ v, warteAufChat, panelOffen, onOeffnePanel, onWaehlen, en }
         </div>
       </div>
 
-      {sichtbarListe.length > 0 && (
+      {!warteAufChat && sichtbarListe.length > 0 && (
         <div className="case-strip-row">
           {sichtbarListe.length > 4 && (
             <select
@@ -332,7 +354,11 @@ function BuehneLeer({ warteAufChat, onStarteHausDemo, szenario, onWeiter, en }) 
             : "Schreib rechts als Gast oder ruf Clara an. Hier klappen nur die Karten auf, die das Gespräch auslöst — inkl. Live-Benachrichtigungen je Abteilung."}
         </p>
         <div className="buehne-leer-aktionen">
-          {szenario?.name && szenario.schritt < szenario.gesamt ? (
+          {warteAufChat ? (
+            <span className="status-pill pill-done">
+              {en ? "Waiting for your first guest message or call →" : "Wartet auf deine erste Gast-Nachricht oder Anruf rechts →"}
+            </span>
+          ) : szenario?.name && szenario.schritt < szenario.gesamt ? (
             <button type="button" className="portal-button" disabled={laeuft} onClick={onWeiter}>
               {en ? "Continue scenario →" : "Nächster Szenario-Schritt →"}
             </button>
@@ -1022,7 +1048,7 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveServer]);
 
-  // Reaktion auf „Neuen Fall starten“ in der Sidebar
+  // Reaktion auf „Neuen Fall starten“ in der Sidebar -> direkt auf leeren neuen Kunden wechseln!
   const letztesSig = useRef(neuerFallSignal);
   useEffect(() => {
     if (neuerFallSignal !== letztesSig.current) {
@@ -1030,8 +1056,12 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
       if (chatCallId) chatBeenden(chatCallId);
       setChatCallId(null);
       setLeererChat(true);
+      const ersterNeu = (phoneInfo?.guests || []).find(
+        (g) => g.scenario === "NEU" || String(g.id || "").startsWith("unknown-"),
+      );
+      if (ersterNeu) setGastId(ersterNeu.id);
     }
-  }, [neuerFallSignal, chatCallId]);
+  }, [neuerFallSignal, chatCallId, phoneInfo]);
 
   // Beim Demo-Szenario Gast-Dropdown sanft mitführen
   useEffect(() => {
@@ -1083,14 +1113,18 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
   }, [zeilen.length, chatLaeuft]);
 
   const feed = useMemo(
-    () => alleBenachrichtigungen(s.vorgaenge, { fokusVid: v?.id ?? s.auswahl, en, limit: 12 }),
-    [s.vorgaenge, v?.id, s.auswahl, en],
+    () => (warteAufChat ? [] : alleBenachrichtigungen(s.vorgaenge, { fokusVid: v?.id ?? s.auswahl, en, limit: 12 })),
+    [warteAufChat, s.vorgaenge, v?.id, s.auswahl, en],
   );
 
   const neuerChat = async () => {
     if (chatCallId) await chatBeenden(chatCallId);
     setChatCallId(null);
     setLeererChat(true);
+    const ersterNeu = (phoneInfo?.guests || []).find(
+      (g) => g.scenario === "NEU" || String(g.id || "").startsWith("unknown-"),
+    );
+    if (ersterNeu) setGastId(ersterNeu.id);
     onNeuerChat?.();
   };
 

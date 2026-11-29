@@ -113,9 +113,9 @@
 
 /* Demo-Playbar */
 .playbar-card { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
-.playbar-oben { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.playbar-meta { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.playbar-aktuell { font-size: 13px; font-weight: 500; color: var(--primary); }
+.playbar-oben { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.playbar-meta { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; overflow: hidden; }
+.playbar-aktuell { font-size: 13px; font-weight: 500; color: var(--primary); min-width: 0; }
 .playbar-aktionen { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .playbar-next { height: 32px; padding: 0 14px; font-size: 12px; }
 .playbar-vorschau { margin-top: -2px; }
