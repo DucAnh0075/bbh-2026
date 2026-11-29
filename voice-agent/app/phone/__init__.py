@@ -124,7 +124,7 @@ async def ws_phone(websocket: WebSocket, guest: str = "", sim_now: str | None = 
     await websocket.accept()
     if not keys_ready():
         await websocket.send_text(json.dumps({"type": "error",
-                                              "message": "ELEVENLABS_API_KEY / GEMINI_API_KEY fehlen in .env"}))
+                                              "message": "GRADIUM_API_KEY / GEMINI_API_KEY fehlen in .env"}))
         await websocket.close()
         return
     if sim_now:  # scenario time, as on the browser test page (global for the server)

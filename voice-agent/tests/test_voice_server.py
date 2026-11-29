@@ -18,7 +18,7 @@ def client(monkeypatch, tmp_path):
 
 @pytest.fixture
 def with_keys(monkeypatch):
-    s = dataclasses.replace(server.settings, elevenlabs_api_key="g", gemini_api_key="k",
+    s = dataclasses.replace(server.settings, gradium_api_key="g", gemini_api_key="k",
                             public_url="https://abc.ngrok-free.app")
     monkeypatch.setattr(server, "settings", s)
     return s
@@ -48,14 +48,14 @@ def test_twiml_inbound(client, with_keys):
 
 
 def test_twiml_without_keys_says_sorry(client, monkeypatch):
-    s = dataclasses.replace(server.settings, elevenlabs_api_key="", gemini_api_key="")
+    s = dataclasses.replace(server.settings, gradium_api_key="", gemini_api_key="")
     monkeypatch.setattr(server, "settings", s)
     xml = client.post("/twilio/voice", data={"From": "+49"}).text
     assert "<Say" in xml and "<Hangup" in xml
 
 
 def test_twiml_host_fallback(client, monkeypatch):
-    s = dataclasses.replace(server.settings, elevenlabs_api_key="g", gemini_api_key="k", public_url="")
+    s = dataclasses.replace(server.settings, gradium_api_key="g", gemini_api_key="k", public_url="")
     monkeypatch.setattr(server, "settings", s)
     xml = client.post("/twilio/voice", data={"From": "+49"}, headers={"host": "x.ngrok.app"}).text
     assert 'url="wss://x.ngrok.app/ws/twilio"' in xml
@@ -68,10 +68,10 @@ def test_twiml_outbound(client, with_keys):
 
 
 def test_start_requires_keys(client, monkeypatch):
-    s = dataclasses.replace(server.settings, elevenlabs_api_key="", gemini_api_key="")
+    s = dataclasses.replace(server.settings, gradium_api_key="", gemini_api_key="")
     monkeypatch.setattr(server, "settings", s)
     r = client.post("/start", json={})
-    assert r.status_code == 503 and "ELEVENLABS_API_KEY" in r.json()["detail"]
+    assert r.status_code == 503 and "GRADIUM_API_KEY" in r.json()["detail"]
 
 
 def test_call_cookie_and_start_session(client, with_keys):
@@ -94,44 +94,44 @@ def test_browser_context():
 
 
 def test_voice_api_roundtrip(client, monkeypatch):
-    monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, elevenlabs_api_key=""))
+    monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, gradium_api_key=""))
     r = client.get("/api/voice").json()
-    assert r["config"]["voices"]["de"] and any(v["name"] == "Sarah" for v in r["known_voices"])
-    assert r["stability_range"] == [0.0, 1.0] and r["account_error"] is None
-    r = client.post("/api/voice", json={"voices": {"de": "JBFqnCBsd6RMkjVDRZzb"}, "speed": 1.1, "stability": 0.3})
+    assert r["config"]["voices"]["de"] == "POGjiVFGry6yTV2R" and any(v["name"] == "Valerie" for v in r["known_voices"])
+    assert r["temp_range"] == [0.0, 1.4] and r["account_error"] is None
+    r = client.post("/api/voice", json={"voices": {"de": "2A2fFf8SkDEJ8nzx"}, "speed": -0.5, "temp": 0.9})
     assert r.status_code == 200
     again = client.get("/api/voice").json()["config"]
-    assert again["voices"]["de"] == "JBFqnCBsd6RMkjVDRZzb" and again["speed"] == 1.1 and again["stability"] == 0.3
+    assert again["voices"]["de"] == "2A2fFf8SkDEJ8nzx" and again["speed"] == -0.5 and again["temp"] == 0.9
     assert client.post("/api/voice", json={"voices": {"de": "bad id!"}}).status_code == 400
     assert "Voice settings" in client.get("/voice-settings").text
 
 
 def test_voice_api_lists_account_voices(client, monkeypatch):
-    monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, elevenlabs_api_key="xi"))
+    monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, gradium_api_key="gsk"))
 
     async def fake_voices():
-        return [{"id": "abcd1234", "name": "Hanna", "language": "de", "gender": "female", "category": "cloned"},
-                {"id": voice.DEFAULT_VOICE, "name": "Sarah", "language": "multi", "gender": "female",
-                 "category": "premade"}]
+        return [{"id": "abcd1234", "name": "Hanna", "language": "de", "gender": "female", "category": "custom"},
+                {"id": voice.DEFAULT_VOICES["de"], "name": "Valerie", "language": "de", "gender": "female",
+                 "category": "catalog"}]
 
     monkeypatch.setattr(voice, "account_voices", fake_voices)
     r = client.get("/api/voice").json()
     ids = [v["id"] for v in r["known_voices"]]
-    assert "abcd1234" in ids and ids.count(voice.DEFAULT_VOICE) == 1
+    assert "abcd1234" in ids and ids.count(voice.DEFAULT_VOICES["de"]) == 1
 
     async def no_permission():
-        raise RuntimeError("ElevenLabs 401: missing the permission voices_read")
+        raise RuntimeError("Gradium 401: invalid key")
 
     monkeypatch.setattr(voice, "account_voices", no_permission)
     r = client.get("/api/voice").json()
-    assert "voices_read" in r["account_error"] and any(v["name"] == "Sarah" for v in r["known_voices"])
+    assert "401" in r["account_error"] and any(v["name"] == "Valerie" for v in r["known_voices"])
 
 
 def test_preview_without_key(client, monkeypatch):
-    s = dataclasses.replace(voice.settings, elevenlabs_api_key="")
+    s = dataclasses.replace(voice.settings, gradium_api_key="")
     monkeypatch.setattr(voice, "settings", s)
     r = client.post("/api/voice/preview", json={"language": "de"})
-    assert r.status_code == 400 and "ELEVENLABS_API_KEY" in r.json()["error"]
+    assert r.status_code == 400 and "GRADIUM_API_KEY" in r.json()["error"]
 
 
 def test_ws_twilio_builds_context(client, with_keys, monkeypatch):

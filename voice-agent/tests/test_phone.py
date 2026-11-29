@@ -60,7 +60,7 @@ def test_routes_and_guests():
 
 
 def test_ws_phone_runs_a_call_as_the_chosen_guest(monkeypatch):
-    monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, elevenlabs_api_key="x",
+    monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, gradium_api_key="x",
                                                                 gemini_api_key="y"))
     seen = {}
 
@@ -79,9 +79,9 @@ def test_ws_phone_runs_a_call_as_the_chosen_guest(monkeypatch):
 
 
 def test_ws_phone_without_keys_says_why(monkeypatch):
-    monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, elevenlabs_api_key="",
+    monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, gradium_api_key="",
                                                                 gemini_api_key=""))
     c = TestClient(server.app)
     with c.websocket_connect("/ws/phone") as ws:
         msg = json.loads(ws.receive_text())
-    assert msg["type"] == "error" and "ELEVENLABS_API_KEY" in msg["message"]
+    assert msg["type"] == "error" and "GRADIUM_API_KEY" in msg["message"]

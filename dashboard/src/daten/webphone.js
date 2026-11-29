@@ -1,7 +1,7 @@
 // Eingebautes Web-Telefon direkt im Dashboard:
-// 1. Mit ElevenLabs + Gemini Keys (ready=true): echter WebSocket-Stream über WS /ws/phone (16 kHz PCM rein, 24 kHz raus).
-// 2. Ohne ElevenLabs-Key (ready=false): Browser-Sprachanruf über Web Speech API (Mikrofon -> /api/chat/send -> Sprachausgabe),
-//    damit Anrufe + Live-Mitschrift + Ticket-Pipeline auch lokal ohne ElevenLabs-Key sofort vorführbar sind.
+// 1. Mit Gradium + Gemini Keys (ready=true): echter WebSocket-Stream über WS /ws/phone (16 kHz PCM rein, 24 kHz raus).
+// 2. Ohne Gradium-Key (ready=false): Browser-Sprachanruf über Web Speech API (Mikrofon -> /api/chat/send -> Sprachausgabe),
+//    damit Anrufe + Live-Mitschrift + Ticket-Pipeline auch lokal ohne Voice-Key sofort vorführbar sind.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { basis, chatBeenden, chatSenden, chatStarten } from "./api.js";
 
@@ -142,7 +142,7 @@ export function useWebPhone({ onUpdate } = {}) {
   const anrufenBrowser = useCallback(async (guest) => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      setError("Browser unterstützt keine Spracherkennung (nutze Chrome/Safari oder trage ELEVENLABS_API_KEY in voice-agent/.env ein).");
+      setError("Browser unterstützt keine Spracherkennung (nutze Chrome/Safari oder trage GRADIUM_API_KEY in voice-agent/.env ein).");
       cleanup();
       return;
     }

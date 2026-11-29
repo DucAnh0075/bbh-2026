@@ -767,7 +767,7 @@ function Gespraech({ v }) {
                 className="knopf klein dunkel gs-call-btn"
                 onClick={() => phone.anrufen(gewaehlterGast, { elevenLabsBereit: Boolean(phoneInfo?.ready) })}
                 title={phoneInfo?.ready
-                  ? (en ? "Call Clara via neural voice (ElevenLabs)" : "Clara direkt per Mikrofon anrufen (ElevenLabs)")
+                  ? (en ? "Call Clara via neural voice (Gradium)" : "Clara direkt per Mikrofon anrufen (Gradium)")
                   : (en ? "Call Clara via browser voice" : "Clara direkt per Browser-Mikrofon anrufen")}
               >
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden>
