@@ -71,7 +71,7 @@
     {
       "zeit": "2026-11-28T10:30", "annahme": true,
       "titel": "Lead Objektbetreuung gibt den Notdienst-Auftrag frei",
-      "freigeben": "V21/handwerker/auftrag#1", "absender": "Lead Objektbetreuung"
+      "freigeben": {"vorgang_mit": "handwerker/auftrag#1", "wohnung": "S01"}, "absender": "Lead Objektbetreuung"
     },
 
     {
