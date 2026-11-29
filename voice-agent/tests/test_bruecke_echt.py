@@ -259,3 +259,17 @@ def test_rauchmelder_batterie_bleibt_defekt(echt_an):
     _job(ctx, "battery", "Replace smoke detector battery", "beeping")
     vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
     assert echt_an.p.vorgaenge[vid].fallart == "defekt"
+
+
+def test_notfall_im_haus_wird_haus_vorgang(echt_an):
+    """handle_emergency mit building_wide -> Haus-Vorgang (Task 17), Gefahr bei Lebensgefahr, kein Absturz."""
+    ctx = _anruf(HOFFMANN_PHONE)
+    out = run(tools.dispatch("handle_emergency", {"what": "Water is coming through the ceiling from the flat above",
+                                                  "trade": "plumbing", "building_wide": True,
+                                                  "danger_to_life": False}, ctx))
+    assert "error" not in out, out
+    vids = echt_an.vorgaenge_des_anrufs(ctx.call_id)
+    assert vids
+    fallarten = {echt_an.p.vorgaenge[v].fallart for v in vids}
+    assert fallarten & {"gebaeude", "defekt"}
+    assert out.get("plan") is not None

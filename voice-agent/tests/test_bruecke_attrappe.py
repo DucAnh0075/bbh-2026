@@ -385,3 +385,17 @@ def test_router_im_echtmodus(pipeline_an, at):
     assert c.post("/api/pipeline/ticket/erledigt", json={"id": "V9/x#1"}).status_code == 404
     p = c.get("/api/pipeline/protokoll", params={"seit": 1}).json()
     assert p["zeilen"][0]["nr"] == 1 and p["naechste"] == len(fake.protokoll.zeilen) + 1
+
+
+def test_umzug_meldet_die_pipeline(pipeline_an, at):
+    """relocate_guest: offener Defekt-Vorgang des Anrufs bekommt umzug_zustimmung und umgezogen."""
+    echt, fake = pipeline_an
+    ctx = _hoffmann(at)
+    _job(ctx, kind="repair", title="Shower broken", details="no water")
+    n = len(fake.signale)
+    bruecke.umzug(ctx, "unt-neu")
+    assert len(fake.signale) == n + 1
+    sig = fake.signale[-1]
+    assert sig.vorgang_id == 1
+    assert [(m.fakt, m.wert, m.bezug) for m in sig.vorverstanden.meldungen] == [
+        ("umzug_zustimmung", "ja", "unt-neu"), ("umgezogen", "ja", HOFFMANN)]

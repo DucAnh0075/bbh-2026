@@ -1044,6 +1044,7 @@ async def relocate_guest(args: dict, ctx: CallContext) -> dict:
     STATE.change_reservation(r["resourceId"], source=f"relocate_guest {ctx.call_id}", unitResourceId=new_uid,
                              listingName=pick["name"])
     ctx.unit_id = new_uid
+    bruecke.umzug(ctx, new_uid)  # PIPELINE=an: the pipeline learns the guest moved (no hold/offer for the old flat)
     v = store.unit_view(new_uid)
     case = _act(ctx, "note", "central_ops", f"Moved {r['guest']['fullName']} from {store.unit_name(old_uid)} to "
                 f"{pick['name']} ({start} to {r['departureDate']}): {reason}. Old flat blocked.",

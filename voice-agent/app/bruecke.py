@@ -516,6 +516,22 @@ def zusage(ctx: Any, art: str, wert: str) -> None:
                              f"Promised to the guest: {art} {wert}", HUB.senden))
 
 
+def umzug(ctx: Any, neue_wohnung: str) -> None:
+    """relocate_guest hat den Gast schon umgezogen (Voice-Welt): jeder offene Defekt-Vorgang des Anrufs erfährt
+    `umzug_zustimmung=ja` (Bezug neue Wohnung) und `umgezogen=ja` (Bezug Reservierung), damit die Pipeline nicht
+    weiter für die alte Wohnung plant (Hold, Umzugsangebot) und die Dringlichkeit neu rechnet."""
+    e = aktiv()
+    if e is None or not ctx.reservation_id:
+        return
+    for vid in e.vorgaenge_des_anrufs(ctx.call_id):
+        vd = _sicher(lambda: e.vorgang(vid))
+        if not vd or vd["fallart"] != "defekt" or vd["status"] == "erledigt":
+            continue
+        meldungen = [["umzug_zustimmung", "ja", neue_wohnung], ["umgezogen", "ja", ctx.reservation_id]]
+        _sicher(lambda: e.melden(ctx, {"fallart": "defekt", "symptom": None, "meldungen": meldungen,
+                                       "_vorgang": vid}, f"Guest moved to {neue_wohnung}", HUB.senden))
+
+
 def gespiegelt(case_id: str) -> bool:
     """True, wenn der Fall einen Pipeline-Vorgang spiegelt (dann schließt ihn die Pipeline, nicht das Tool)."""
     e = aktiv()
