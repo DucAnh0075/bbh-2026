@@ -181,8 +181,10 @@ function Zustand({ t, zustand, children }) {
 function Finanzbuch({ t, zustand }) {
   const d = zustand.daten;
   const buchungen = d?.buchungen || [];
-  const je = d?.je_vorgang || [];
-  const titel = Object.fromEntries(je.map((x) => [x.vorgang_id, x.titel]));
+  const alleJe = d?.je_vorgang || [];
+  const titel = Object.fromEntries(alleJe.map((x) => [x.vorgang_id, x.titel]));
+  // Nur Vorgänge mit Geld bekommen eine Kachel (bei 70 Vorgängen sonst eine Wand aus 0 €).
+  const je = alleJe.filter((x) => Number(x.zugesagt_eur || 0) !== 0 || Number(x.gebucht_eur || 0) !== 0);
 
   // Hervorheben: neue Buchungen und geänderte Salden.
   const werte = d
@@ -203,6 +205,13 @@ function Finanzbuch({ t, zustand }) {
       <Zustand t={t} zustand={zustand}>
         <div className="bu-salden">
           {je.length === 0 && <div className="leise klein">{t("buecher.keine_vorgaenge")}</div>}
+          {je.length > 0 && <div className="bu-summe-erst">{je.length > 1 && (
+            <div className="bu-saldo bu-summe">
+              <div className="bu-saldo-kopf">{t("buecher.summe")}{alleJe.length > je.length ? <span className="leise"> · {je.length}/{alleJe.length}</span> : null}</div>
+              <Zahl t={t} k="buecher.zugesagt" wert={d.summe?.zugesagt_eur} frisch={frisch.has("z:summe")} />
+              <Zahl t={t} k="buecher.gebucht" wert={d.summe?.gebucht_eur} frisch={frisch.has("g:summe")} />
+            </div>
+          )}</div>}
           {je.map((x) => (
             <div key={x.vorgang_id} className="bu-saldo">
               <div className="bu-saldo-kopf abschneiden" title={ohneCodes(x.titel)}>
@@ -212,13 +221,6 @@ function Finanzbuch({ t, zustand }) {
               <Zahl t={t} k="buecher.gebucht" wert={x.gebucht_eur} frisch={frisch.has(`g:${x.vorgang_id}`)} />
             </div>
           ))}
-          {je.length > 1 && (
-            <div className="bu-saldo bu-summe">
-              <div className="bu-saldo-kopf">{t("buecher.summe")}</div>
-              <Zahl t={t} k="buecher.zugesagt" wert={d.summe?.zugesagt_eur} frisch={frisch.has("z:summe")} />
-              <Zahl t={t} k="buecher.gebucht" wert={d.summe?.gebucht_eur} frisch={frisch.has("g:summe")} />
-            </div>
-          )}
         </div>
 
         <div className="scroll bu-tabelle-rahmen">
