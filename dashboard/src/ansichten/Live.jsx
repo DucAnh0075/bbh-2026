@@ -81,41 +81,54 @@ function VorgangReiter() {
   const { s, a } = useArbio();
   const t = useT();
   const en = t.sprache === "en";
-  const leiste = useRef(null);
-  const [alleHinweise, setAlleHinweise] = useState(false);
 
-  const hatViele = s.liste.length > 12;
-  const { sichtbar, kernAnzahl } = useMemo(() => {
-    const kern = s.liste.filter((x) => x.fallart !== "hinweis" || x.id === s.auswahl || (s.aenderungen[x.id] && Object.keys(s.aenderungen[x.id]).length > 0));
-    const basis = hatViele && !alleHinweise ? kern : s.liste;
-    const sortiert = hatViele
-      ? [...basis].sort((x, y) => vorgangGewicht(y, s.aenderungen) - vorgangGewicht(x, s.aenderungen) || x.id - y.id)
-      : basis;
-    return { sichtbar: sortiert, kernAnzahl: s.liste.filter((x) => x.fallart !== "hinweis").length };
-  }, [s.liste, s.auswahl, s.aenderungen, hatViele, alleHinweise]);
+  const { freigabenListe, kernListe, hinweisListe, schnellReiter } = useMemo(() => {
+    const fgZahl = (x) => (Array.isArray(x.freigaben_offen) ? x.freigaben_offen.length : Number(x.freigaben_offen || 0));
+    const sortiert = [...s.liste].sort((x, y) => vorgangGewicht(y, s.aenderungen) - vorgangGewicht(x, s.aenderungen) || x.id - y.id);
+    const fg = sortiert.filter((x) => fgZahl(x) > 0);
+    const kern = sortiert.filter((x) => fgZahl(x) === 0 && x.fallart !== "hinweis");
+    const hinw = sortiert.filter((x) => fgZahl(x) === 0 && x.fallart === "hinweis");
+    // Maximal 4 ruhige Schnell-Tabs: immer der gewählte Vorgang + geänderte/wichtigste Fälle.
+    const top = [];
+    const rein = (x) => { if (x && !top.some((y) => y.id === x.id)) top.push(x); };
+    rein(s.liste.find((x) => x.id === s.auswahl));
+    for (const x of sortiert) {
+      if (top.length >= 4) break;
+      if (x.fallart !== "hinweis") rein(x);
+    }
+    return { freigabenListe: fg, kernListe: kern, hinweisListe: hinw, schnellReiter: top };
+  }, [s.liste, s.auswahl, s.aenderungen]);
 
-  useEffect(() => {
-    const an = leiste.current?.querySelector(".reiter-knopf.an");
-    if (an?.scrollIntoView) an.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-  }, [s.auswahl, sichtbar.length]);
   if (!s.liste.length) return null;
+  const optText = (x) => `V${x.id} · ${ohneCodes(x.titel)}${x.wohnung?.name ? ` (${ohneCodes(x.wohnung.name)})` : ""}`;
+
   return (
-    <div className="reiter scroll" role="tablist" ref={leiste}>
-      {hatViele ? (
-        <div className="mini-tabs reiter-filter">
-          <button className={!alleHinweise ? "an" : ""} onClick={() => setAlleHinweise(false)}
-            title={en ? "Show core operational cases (hide unanswered-reply notices)" : "Operative Fälle zeigen (ohne reine Antwort-Hinweise)"}>
-            {en ? "Cases" : "Fälle"} <span className="mono">{kernAnzahl}</span>
-          </button>
-          <button className={alleHinweise ? "an" : ""} onClick={() => setAlleHinweise(true)}
-            title={en ? "Show all cases including watcher notices" : "Alle Vorgänge inkl. Wächter-Hinweise"}>
-            {en ? "All" : "Alle"} <span className="mono">{s.liste.length}</span>
-          </button>
-        </div>
-      ) : (
-        s.liste.length > 1 && <span className="reiter-summe mono leise">{s.liste.length}</span>
+    <div className="reiter" role="tablist">
+      {s.liste.length > 4 && (
+        <select
+          className="feld reiter-wahl"
+          value={s.auswahl ?? ""}
+          onChange={(e) => a.waehlen(Number(e.target.value))}
+          aria-label={en ? "Jump to case" : "Vorgang auswählen"}
+        >
+          {freigabenListe.length > 0 && (
+            <optgroup label={en ? `Approvals pending (${freigabenListe.length})` : `Offene Freigaben (${freigabenListe.length})`}>
+              {freigabenListe.map((x) => <option key={x.id} value={x.id}>{optText(x)}</option>)}
+            </optgroup>
+          )}
+          {kernListe.length > 0 && (
+            <optgroup label={en ? `Active cases (${kernListe.length})` : `Aktive Fälle (${kernListe.length})`}>
+              {kernListe.map((x) => <option key={x.id} value={x.id}>{optText(x)}</option>)}
+            </optgroup>
+          )}
+          {hinweisListe.length > 0 && (
+            <optgroup label={en ? `Watcher notices (${hinweisListe.length})` : `Wächter-Hinweise (${hinweisListe.length})`}>
+              {hinweisListe.map((x) => <option key={x.id} value={x.id}>{optText(x)}</option>)}
+            </optgroup>
+          )}
+        </select>
       )}
-      {sichtbar.map((x) => {
+      {schnellReiter.map((x) => {
         const geaendert = s.aenderungen[x.id] && Object.keys(s.aenderungen[x.id]).length > 0;
         const freigaben = Array.isArray(x.freigaben_offen) ? x.freigaben_offen.length : Number(x.freigaben_offen || 0);
         const wohn = x.wohnung?.name ? ` · ${ohneCodes(x.wohnung.name)}` : "";
@@ -152,9 +165,16 @@ function Vorgang({ v, oeffneAbt }) {
   );
 }
 
+function kurzGrund(text) {
+  if (!text) return "";
+  // Lange interne "(geprüft: ...)"-Listen aus der Kopfzeile raushalten (bleiben im Tooltip).
+  return ohneCodes(text).replace(/\s*\(geprüft:[^)]*\)\.?/gi, "").replace(/^dringend,\s*weil:\s*/i, "").trim();
+}
+
 function VorgangKopf({ v, oeffneAbt }) {
   const t = useT();
   const d = v.dringlichkeit || {};
+  const grundKurz = kurzGrund(d.grund);
   return (
     <header className="vk">
       <div className="vk-oben">
@@ -162,7 +182,6 @@ function VorgangKopf({ v, oeffneAbt }) {
           <div className="vk-meta">
             <span className="mono">V{v.id}</span>
             {v.fallart && <span>{t.w("fallart", v.fallart)}</span>}
-            {v.objekt && <span>· {ohneCodes(v.objekt)}</span>}
             {v.wohnung?.name && <span>· {ohneCodes(v.wohnung.name)}</span>}
             {v.gast?.name && <span>· {ohneCodes(v.gast.name)}{v.gast.sprache ? ` (${v.gast.sprache})` : ""}</span>}
             {v.gast?.reservierung_id && oeffneAbt && (
@@ -178,15 +197,15 @@ function VorgangKopf({ v, oeffneAbt }) {
       <div className="vk-dring">
         {d.gast && <span className={`chip ${d.gast === "hoch" ? "hoch" : ""}`}>{t("dringlichkeit.gast")}: {t.w("dringlichkeit", d.gast)}</span>}
         {d.reparatur && <span className={`chip ${d.reparatur === "dringend" ? "dringend" : d.reparatur === "hoch" ? "hoch" : ""}`}>{t("dringlichkeit.reparatur")}: {t.w("dringlichkeit", d.reparatur)}</span>}
-        {d.grund && <span className="vk-grund">{ohneCodes(d.grund)}</span>}
+        {grundKurz && <span className="vk-grund abschneiden" title={ohneCodes(d.grund)}>{grundKurz}</span>}
       </div>
     </header>
   );
 }
 
-const INTERNE_FAKTEN = new Set(["lage_schluessel", "lage", "frist_abgelaufen", "erledigt"]);
+const INTERNE_FAKTEN = new Set(["lage_schluessel", "lage", "frist_abgelaufen", "erledigt", "weg"]);
 
-/** Kompakte Leiste aller aus Telefonat/Chat/Signalen extrahierten Fakten (aktueller Stand). */
+/** Kompakte 1-Zeilen-Leiste der wichtigsten aus Telefonat/Chat extrahierten Fakten. */
 function ErkannteFakten({ v }) {
   const t = useT();
   const en = t.sprache === "en";
@@ -197,7 +216,7 @@ function ErkannteFakten({ v }) {
       const key = `${e.fakt}|${e.bezug || ""}`;
       map.set(key, e);
     }
-    return [...map.values()].slice(-8);
+    return [...map.values()].slice(-5);
   }, [v.tagebuch]);
   if (!fakten.length) return null;
   return (
@@ -413,11 +432,11 @@ function Freigaben() {
   const { s, a } = useArbio();
   const t = useT();
   const en = t.sprache === "en";
-  const [nurAktuell, setNurAktuell] = useState(false);
+  // Ruhiger Standard: zeigt nur die Freigabe des aktuellen Vorgangs (nicht alle 5 gestapelt).
+  const [alleZeigen, setAlleZeigen] = useState(false);
   const alle = Object.values(s.vorgaenge).flatMap(freigabenAus)
     .sort((x, y) => (x.vorgang_id === s.auswahl ? -1 : 0) - (y.vorgang_id === s.auswahl ? -1 : 0));
   const zumAktuellen = alle.filter((f) => f.vorgang_id === s.auswahl);
-  const liste = nurAktuell && zumAktuellen.length ? zumAktuellen : alle;
 
   if (!alle.length) {
     return (
@@ -427,14 +446,32 @@ function Freigaben() {
       </section>
     );
   }
+  if (!alleZeigen && !zumAktuellen.length) {
+    return (
+      <section className="freigaben-ruhig freigaben-hinweis">
+        <span className="punkt rot" />
+        <span className="klein wachsen">
+          {en ? `${alle.length} approval(s) in other cases` : `${alle.length} offene Freigaben in anderen Fällen`}
+        </span>
+        <button className="knopf klein" onClick={() => setAlleZeigen(true)}>
+          {en ? "Show all" : "Zeigen"}
+        </button>
+      </section>
+    );
+  }
+  const liste = alleZeigen ? alle : zumAktuellen;
   return (
     <section className="freigaben karte hat">
       <div className="fg-kopf-zeile">
         <h2 className="titel" style={{ margin: 0 }}>{t("freigaben")}<span className="zahl-dunkel">{alle.length}</span></h2>
-        {alle.length > 1 && zumAktuellen.length > 0 && zumAktuellen.length < alle.length && (
+        {alle.length > zumAktuellen.length && (
           <div className="mini-tabs">
-            <button className={nurAktuell ? "an" : ""} onClick={() => setNurAktuell(true)}>V{s.auswahl}</button>
-            <button className={!nurAktuell ? "an" : ""} onClick={() => setNurAktuell(false)}>{en ? "All" : "Alle"}</button>
+            {zumAktuellen.length > 0 && (
+              <button className={!alleZeigen ? "an" : ""} onClick={() => setAlleZeigen(false)}>V{s.auswahl}</button>
+            )}
+            <button className={alleZeigen ? "an" : ""} onClick={() => setAlleZeigen(true)}>
+              {en ? `All (${alle.length})` : `Alle (${alle.length})`}
+            </button>
           </div>
         )}
       </div>
@@ -500,8 +537,8 @@ function FreigabeKarte({ f, a, t, aktuell }) {
 // ------------------------------------------------------------------------------------------------ Rechts: Protokoll & Fakten-Tabs
 
 const WICHTIGE_ARTEN = new Set([
-  "EINGANG", "FAKT", "WEG", "NEU", "ZURÜCK", "ZURUECK", "GEGENZUG", "FREIGABE",
-  "BUCHUNG", "LAGER", "GELÖST", "ABSCHLUSS", "WIDERSPR", "BLOCKER", "LAGE", "VERKNÜPFT", "FOLGE",
+  "FAKT", "WEG", "NEU", "ZURÜCK", "ZURUECK", "GEGENZUG", "FREIGABE",
+  "BUCHUNG", "LAGER", "GELÖST", "ABSCHLUSS", "WIDERSPR", "BLOCKER", "LAGE",
 ]);
 
 function RechtsInspektor({ v }) {
@@ -647,6 +684,8 @@ function Gespraech({ v }) {
   const [qrOffen, setQrOffen] = useState(false);
   const [chatCallId, setChatCallId] = useState(null);
   const [chatLaeuft, setChatLaeuft] = useState(false);
+  // Startet standardmäßig mit einem komplett leeren Chat (für neuen Kunden/Fall), ohne alte S01-Nachrichten einzublenden.
+  const [leererChat, setLeererChat] = useState(true);
 
   const liveServer = s.modus === "echt" || s.modus === "beispiel";
 
@@ -668,6 +707,7 @@ function Gespraech({ v }) {
 
   const gaeste = phoneInfo?.guests || [];
   const gewaehlterGast = gaeste.find((g) => g.id === gastId) || gaeste[0] || null;
+  const istNeuModus = !gewaehlterGast || gewaehlterGast.scenario === "NEU" || String(gewaehlterGast.id || "").startsWith("unknown-");
   const gastVorgaenge = useMemo(() => {
     if (!gewaehlterGast || String(gewaehlterGast.id || "").startsWith("unknown-")) return [];
     return s.liste.filter((x) => x.gast?.reservierung_id === gewaehlterGast.id && x.fallart !== "hinweis");
@@ -675,35 +715,39 @@ function Gespraech({ v }) {
 
   // Alle Gespräche desselben Gastes (z. B. erst Telefonat, später Folge-Chat „oh geht doch!“) durchgehend anzeigen!
   const { zeilen, aktivAnruf, kopfWer } = useMemo(() => {
-    const rid = v?.gast?.reservierung_id || (gewaehlterGast && !gewaehlterGast.id.startsWith("unknown-") ? gewaehlterGast.id : null);
+    const gewaehlteRid = gewaehlterGast && !String(gewaehlterGast.id || "").startsWith("unknown-") ? gewaehlterGast.id : null;
     const passendeIds = s.anrufReihe.filter((id) => {
       const c = s.anrufe[id];
       if (!c) return false;
       if (id === phone.callId || id === chatCallId) return true;
-      if (rid && c.call?.reservation_id === rid) return true;
+      if (!leererChat && gewaehlteRid && c.call?.reservation_id === gewaehlteRid) return true;
       return false;
     });
-    const ids = passendeIds.length ? passendeIds : (s.anrufReihe.length && !v ? [s.anrufReihe[s.anrufReihe.length - 1]] : []);
-    if (!ids.length) {
-      return { zeilen: eingaenge(v, s.protokoll), aktivAnruf: null, kopfWer: null };
+    if (!passendeIds.length) {
+      // Im Leeren-Chat-Modus oder wenn ein anderer Gast gewählt ist: NIEMALS fremde Vorgangs-Nachrichten einblenden!
+      const passtZuV = Boolean(v && gewaehlteRid && v.gast?.reservierung_id === gewaehlteRid);
+      if (leererChat || istNeuModus || !passtZuV) {
+        return { zeilen: [], aktivAnruf: null, kopfWer: gewaehlterGast?.name || null };
+      }
+      return { zeilen: eingaenge(v, s.protokoll), aktivAnruf: null, kopfWer: v.gast?.name || null };
     }
     const zusammen = [];
-    ids.forEach((id, idx) => {
+    passendeIds.forEach((id, idx) => {
       const c = s.anrufe[id];
       if (!c) return;
-      if (ids.length > 1) {
+      if (passendeIds.length > 1) {
         const k = c.call?.channel === "text" ? t("gespraech.text") : c.call?.channel === "phone" ? t("gespraech.anruf") : t("gespraech.browser");
         zusammen.push({ rolle: "trenner", text: k, seq: `sep-${id}-${idx}` });
       }
       c.zeilen.forEach((z, j) => zusammen.push({ ...z, seq: `${id}-${z.seq ?? j}` }));
     });
-    const letzter = s.anrufe[ids[ids.length - 1]];
+    const letzter = s.anrufe[passendeIds[passendeIds.length - 1]];
     return {
       zeilen: zusammen,
       aktivAnruf: letzter,
       kopfWer: letzter?.call?.guest_name || gewaehlterGast?.name || null,
     };
-  }, [s.anrufReihe, s.anrufe, s.protokoll, v, phone.callId, chatCallId, gewaehlterGast, t]);
+  }, [s.anrufReihe, s.anrufe, s.protokoll, v, phone.callId, chatCallId, gewaehlterGast, leererChat, istNeuModus, t]);
 
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
@@ -712,19 +756,29 @@ function Gespraech({ v }) {
   const neuerChat = async () => {
     if (chatCallId) await chatBeenden(chatCallId);
     setChatCallId(null);
+    setLeererChat(true);
   };
 
   const telefonAktiv = phone.status !== "idle";
+  const neuGaeste = gaeste.filter((g) => g.scenario === "NEU" || String(g.id || "").startsWith("unknown-"));
+  const sitGaeste = gaeste.filter((g) => g.scenario !== "NEU" && !String(g.id || "").startsWith("unknown-"));
 
   return (
     <section className="gespraech">
       <div className="gs-kopf">
-        <h2 className="titel" style={{ margin: 0 }}>{aktivAnruf ? t("gespraech") : t("gespraech.eingang")}</h2>
-        {(aktivAnruf || telefonAktiv) && (
-          <span className={`gs-status ${aktivAnruf?.aktiv || telefonAktiv ? "live" : ""}`}>
-            <i />{telefonAktiv ? phone.elapsed : aktivAnruf?.aktiv ? t("gespraech.live") : t("gespraech.beendet")}
-          </span>
-        )}
+        <h2 className="titel" style={{ margin: 0 }}>{aktivAnruf ? t("gespraech") : (en ? "Guest chat & call" : "Gast-Chat & Anruf")}</h2>
+        <div className="zeile" style={{ gap: 6 }}>
+          {(aktivAnruf || telefonAktiv) && (
+            <span className={`gs-status ${aktivAnruf?.aktiv || telefonAktiv ? "live" : ""}`}>
+              <i />{telefonAktiv ? phone.elapsed : aktivAnruf?.aktiv ? t("gespraech.live") : t("gespraech.beendet")}
+            </span>
+          )}
+          {liveServer && !telefonAktiv && (
+            <button className="knopf klein" onClick={neuerChat} title={en ? "Start a clean blank chat" : "Komplett leeren neuen Chat starten"}>
+              + {en ? "New chat" : "Neuer Chat"}
+            </button>
+          )}
+        </div>
       </div>
 
       {liveServer && (
@@ -735,25 +789,46 @@ function Gespraech({ v }) {
               value={gastId}
               disabled={telefonAktiv}
               onChange={(e) => {
-                setGastId(e.target.value);
+                const id = e.target.value;
+                setGastId(id);
                 if (chatCallId) { chatBeenden(chatCallId); setChatCallId(null); }
+                const g = gaeste.find((x) => x.id === id);
+                const neu = !g || g.scenario === "NEU" || String(id).startsWith("unknown-");
+                setLeererChat(neu);
+                if (!neu) {
+                  const passend = s.liste.find((x) => x.gast?.reservierung_id === id && x.fallart !== "hinweis");
+                  if (passend) a.waehlen(passend.id);
+                }
               }}
               aria-label={en ? "Select guest" : "Gast wählen"}
             >
-              {gaeste.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}{g.scenario && g.scenario !== "-" ? ` (${g.scenario})` : ""}{g.detail ? ` · ${g.detail.split("·")[0].trim()}` : ""}
-                </option>
-              ))}
+              {neuGaeste.length > 0 && (
+                <optgroup label={en ? "New empty chat" : "Neuer leerer Chat"}>
+                  {neuGaeste.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.scenario === "NEU" ? `+ Neuer Fall · ${g.name} (${g.detail.split("·")[0].trim()})` : `+ ${g.name} · ${g.detail}`}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {sitGaeste.length > 0 && (
+                <optgroup label={en ? "All 14 Arbio situations (S01–S14)" : "Alle 14 Arbio-Situationen (S01–S14)"}>
+                  {sitGaeste.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.scenario} · {g.name} ({g.detail.split("·")[0].trim()})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           )}
-          {gastVorgaenge.length > 0 && (
+          {!istNeuModus && gastVorgaenge.length > 0 && (
             <div className="gs-gast-faelle">
-              {gastVorgaenge.map((x) => (
+              {gastVorgaenge.slice(0, 3).map((x) => (
                 <button
                   key={x.id}
                   className={`gs-fall-pill ${s.auswahl === x.id ? "an" : ""}`}
-                  onClick={() => a.waehlen(x.id)}
+                  onClick={() => { setLeererChat(false); a.waehlen(x.id); }}
                   title={`V${x.id} ${ohneCodes(x.titel)}`}
                 >
                   <span className="mono">V{x.id}</span> {ohneCodes(x.titel)}
@@ -782,11 +857,6 @@ function Gespraech({ v }) {
               >
                 QR
               </button>
-              {chatCallId && (
-                <button className="knopf klein" onClick={neuerChat} title={en ? "Start new chat" : "Neuen Chat starten"}>
-                  {en ? "New" : "Neu"}
-                </button>
-              )}
             </div>
           ) : (
             <div className="gs-call-live">
@@ -913,16 +983,22 @@ function eingaenge(v, global = []) {
 
 function faktText(fakt, wert) {
   const w = String(wert ?? "");
+  if (w.startsWith("[")) {
+    try {
+      const arr = JSON.parse(w);
+      if (Array.isArray(arr)) return `${fakt.replace(/_/g, " ")}: ${arr.map((x) => String(x).replace(/_/g, " ")).join(", ")}`;
+    } catch { /* egal */ }
+  }
   if (w.startsWith("{")) {
     try {
       const o = JSON.parse(w);
       const teile = [o.art, o.wert, o.faellig && `bis ${o.faellig}`].filter(Boolean).map((x) => String(x).replace(/_/g, " "));
-      return `${fakt}: ${teile.join(" ") || "…"}`;
+      return `${fakt.replace(/_/g, " ")}: ${teile.join(" ") || "…"}`;
     } catch {
-      return `${fakt}`;
+      return `${fakt.replace(/_/g, " ")}`;
     }
   }
-  return `${fakt} = ${w}`;
+  return `${fakt.replace(/_/g, " ")} = ${w.replace(/_/g, " ")}`;
 }
 
 function GastSchreiben({ v, a, t, liveServer, gewaehlterGast, chatCallId, setChatCallId, laeuft, setLaeuft }) {

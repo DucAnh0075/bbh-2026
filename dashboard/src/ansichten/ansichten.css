@@ -199,7 +199,7 @@
 .prot { display: grid; grid-template-columns: 38px 64px 1fr; gap: 6px; font-size: 11.5px; padding: 3px 4px; border-radius: 5px; }
 .prot-zeit { color: var(--muted); }
 .prot-art { font-size: 10px; color: var(--muted); padding-top: 1px; }
-.prot-text { min-width: 0; overflow-wrap: anywhere; }
+.prot-text { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .prot.ton-system .prot-art { color: var(--lime-dunkel); font-weight: 500; }
 .prot.ton-zurueck .prot-art { color: var(--fg-stark); font-weight: 500; }
 .prot.ton-freigabe .prot-art { color: var(--amber-text); font-weight: 500; }
@@ -223,6 +223,8 @@
 .fg-betrag-feld { margin-top: 8px; }
 .fg-warnung { margin-top: 8px; font-size: 11.5px; color: var(--amber-text); background: var(--amber-weich); border-radius: 6px; padding: 6px 8px; }
 .reiter-filter { flex-shrink: 0; margin-right: 4px; }
+.reiter-wahl { max-width: 240px; min-width: 170px; font-size: 12px; padding: 4px 8px; flex: none; background: var(--bg); }
+.freigaben-hinweis { justify-content: space-between; }
 .gs-gast-faelle { display: flex; flex-wrap: wrap; gap: 4px; }
 .gs-fall-pill { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--flaeche); font-size: 11px; color: var(--text); cursor: pointer; transition: background 0.12s, border-color 0.12s; }
 .gs-fall-pill:hover { border-color: var(--text); }

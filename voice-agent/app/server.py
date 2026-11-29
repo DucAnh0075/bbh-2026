@@ -34,17 +34,23 @@ from app.context import SUPPORTED_LANGUAGES, CallContext
 
 # --------------------------------------------------------------------------------------------- demo guests
 
-# (scenario, reservation id, simulated time that fits the scenario)
+# (scenario, reservation id, simulated time that fits the scenario) — NEU + alle 14 Arbio-Situationen S01–S14
 DEMO_RESERVATIONS = [
     ("NEU", "rsv-844fbcc19919", "2026-11-28T10:00:00+01:00"),
-    ("S06", "rsv-20f03ee86992", "2026-11-28T10:00:00+01:00"),
-    ("S02", "rsv-198d6c3f0eda", "2026-11-28T23:50:00+01:00"),
     ("S01", "rsv-3eeb36b503f1", "2026-11-28T10:00:00+01:00"),
+    ("S02", "rsv-198d6c3f0eda", "2026-11-28T23:50:00+01:00"),
     ("S03", "rsv-02979f46a940", "2026-11-28T10:00:00+01:00"),
     ("S04", "rsv-03585cf0370c", "2026-11-28T10:00:00+01:00"),
     ("S05", "rsv-7d4f21c4d58c", "2026-11-28T10:00:00+01:00"),
+    ("S06", "rsv-20f03ee86992", "2026-11-28T10:00:00+01:00"),
     ("S07", "rsv-42e3c5922f83", "2026-11-28T10:00:00+01:00"),
+    ("S08", "rsv-e4c67947410e", "2026-11-28T10:00:00+01:00"),
     ("S09", "rsv-c3c3c18f9dec", "2026-11-28T10:00:00+01:00"),
+    ("S10", "rsv-7cb7747f20b4", "2026-11-28T10:00:00+01:00"),
+    ("S11", "rsv-3a2725a885d0", "2026-11-28T10:00:00+01:00"),
+    ("S12", "rsv-4008fed7aa7f", "2026-11-28T10:00:00+01:00"),
+    ("S13", "rsv-972e641d2606", "2026-11-28T10:00:00+01:00"),
+    ("S14", "rsv-0a334b7e3d49", "2026-11-28T10:00:00+01:00"),
 ]
 DEMO_COOKIE = "demo_guest"
 UNKNOWN_PREFIX = "unknown-"  # unknown-de / unknown-en
