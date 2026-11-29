@@ -194,6 +194,19 @@ export default function DemoSteuerung({ schliessen }) {
         )}
       </div>
 
+      {s.modus === "echt" && (
+        <div className="demo-abschnitt">
+          <small className="demo-etikett">{t.sprache === "en" ? "Watchers" : "Wächter"}</small>
+          <div className="leise klein">{t.sprache === "en"
+            ? "Reset with look-back: the pipeline reads the past and finds today's problems before any guest writes."
+            : "Zurücksetzen mit Vorlauf: Die Pipeline liest die Vergangenheit und findet die Probleme des Tages, bevor ein Gast schreibt."}</div>
+          <button className="knopf klein demo-vonvorn" disabled={beschaeftigt}
+            onClick={() => laufen(async () => { await a.zuruecksetzen(true); window.location.hash = "waechter"; })}>
+            {t.sprache === "en" ? "Run look-back, show watchers" : "Vorlauf starten, Wächter zeigen"}
+          </button>
+        </div>
+      )}
+
       <div className="demo-abschnitt demo-fussleiste">
         <a className="knopf klein" href="/phone" target="_blank" rel="noreferrer">{t("demo.anruf")} ↗</a>
         <button className={`knopf klein ${sicher ? "rot" : ""}`} disabled={beschaeftigt} onClick={zuruecksetzen}>

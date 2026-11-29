@@ -310,8 +310,9 @@ export function ArbioProvider({ children }) {
       if (r?.jetzt) d({ t: "jetzt", jetzt: r.jetzt });
       return r;
     }),
-    zuruecksetzen: () => ausfuehren(async (q) => {
-      const r = await q.zuruecksetzen();
+    /** mitVorlauf: Pipeline liest die Vergangenheit ein, die Wächter finden die Probleme des Tages. */
+    zuruecksetzen: (mitVorlauf = false) => ausfuehren(async (q) => {
+      const r = await q.zuruecksetzen(mitVorlauf);
       if (q.art === "api") await gespraechZuruecksetzen();
       d({ t: "reset", jetzt: r?.jetzt });
       await allesLaden();

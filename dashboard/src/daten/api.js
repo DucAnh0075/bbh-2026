@@ -59,7 +59,7 @@ export function apiQuelle() {
     ticket: (aktion, body) => senden(`/ticket/${aktion}`, body),
     fakt: (body) => senden("/fakt", body),
     uhr: (body) => senden("/uhr", body),
-    zuruecksetzen: () => senden("/zuruecksetzen", {}),
+    zuruecksetzen: (mitVorlauf = false) => senden("/zuruecksetzen", mitVorlauf ? { vorlauf: true } : {}),
     /** Szenario (Bedarf an Session 2, OFFEN.md): GET /szenario -> {name, schritt, gesamt, naechster}; 404 = gibt es nicht. */
     szenario: () => holen(`${P}/szenario`).catch(() => null),
     schritt: (name = "dusche", neu = false) => senden("/szenario", { name, schritt: true, ...(neu ? { neu: true } : {}) }),
