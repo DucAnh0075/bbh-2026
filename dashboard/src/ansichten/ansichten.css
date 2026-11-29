@@ -177,3 +177,5 @@
 
 /* Zusammenfassung der letzten Änderung über dem Baum */
 .baum-gerade { margin-left: 4px; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: var(--fg-stark); background: var(--lime); border-radius: 6px; padding: 1px 8px; animation: marke 4.5s ease-out forwards; }
+.fg-betrag-feld { margin-top: 8px; }
+.fg-warnung { margin-top: 8px; font-size: 11.5px; color: var(--amber-text); background: var(--amber-weich); border-radius: 6px; padding: 6px 8px; }

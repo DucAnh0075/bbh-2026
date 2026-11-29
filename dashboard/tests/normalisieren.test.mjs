@@ -80,3 +80,11 @@ test("Buchungen ohne id: B1, B2, … und Gegenbuchung findet ihr Original", () =
   assert.equal(p[1].gegen[0].art, "gutschrift");
   assert.equal(p.length, 2);
 });
+
+test("Freigabe mit Buchung ohne Betrag wird erkannt", () => {
+  const v = { id: 9, titel: "x", freigaben_offen: [{ ticket_id: "V9/handwerker/teilkauf#1", betrag_eur: null }],
+    tickets: [{ id: "V9/handwerker/teilkauf#1", aktion: "teilkauf", status: "wartet_freigabe", betrag_eur: null,
+      kinder: [{ id: "V9/finanzen/ausgabe#1", aktion: "buchung", status: "offen", betrag_eur: null, kinder: [] }] }] };
+  assert.equal(freigabenAus(v)[0].buchung_ohne_betrag, true);
+  assert.equal(freigabenAus(v2)[0].buchung_ohne_betrag, false);
+});

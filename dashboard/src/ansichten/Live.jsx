@@ -290,11 +290,17 @@ function FreigabeKarte({ f, a, t, aktuell }) {
   const [laeuft, setLaeuft] = useState(null);
   const [grundOffen, setGrundOffen] = useState(false);
   const [grund, setGrund] = useState("");
+  // Ohne Betrag setzt der Lead ihn beim Freigeben (Spec §17.6); eine Freigabe ohne Betrag schickt die Oberfläche nie.
+  const ohneBetrag = f.betrag_eur == null;
+  const [betrag, setBetrag] = useState("");
+  const betragZahl = Number(String(betrag).replace(",", "."));
+  const gesperrt = !!f.buchung_ohne_betrag;
+  const betragOk = !gesperrt && (!ohneBetrag || (betrag !== "" && Number.isFinite(betragZahl) && betragZahl >= 0));
   const wer = f.bei || "lead";
   const los = async (aktion) => {
     setLaeuft(aktion);
     const extra = { absender: t.w("abteilung", wer) };
-    if (aktion === "freigeben" && f.betrag_eur != null) extra.betrag_eur = f.betrag_eur;
+    if (aktion === "freigeben") extra.betrag_eur = ohneBetrag ? betragZahl : f.betrag_eur;
     if (aktion === "ablehnen" && grund.trim()) extra.text = grund.trim();
     await a.ticket(aktion, f.ticket_id, extra, f.vorgang_id);
     setLaeuft(null);
@@ -309,12 +315,20 @@ function FreigabeKarte({ f, a, t, aktuell }) {
       <div className="fg-wofuer">{ohneCodes(f.wofuer)}</div>
       {f.grund && <div className="fg-grund leise">{ohneCodes(f.grund)}</div>}
       <div className="fg-bei leise klein">{t("freigaben.bei")} {t.w("abteilung", wer)}{f.seit ? ` ${t("freigaben.seit")} ` : ""}{f.seit && <span className="mono">{uhrzeit(f.seit)}</span>}</div>
+      {ohneBetrag && !gesperrt && (
+        <div className="zeile fg-betrag-feld">
+          <input className="feld mono wachsen" inputMode="decimal" placeholder={t.sprache === "en" ? "Amount € (required to approve)" : "Betrag € (zum Freigeben nötig)"}
+            value={betrag} onChange={(e) => setBetrag(e.target.value)} onKeyDown={(e) => e.key === "Enter" && betragOk && los("freigeben")} />
+        </div>
+      )}
       {grundOffen && (
         <input className="feld fg-feld" autoFocus placeholder={t("freigaben.grund_ablehnen")} value={grund}
           onChange={(e) => setGrund(e.target.value)} onKeyDown={(e) => e.key === "Enter" && los("ablehnen")} />
       )}
+      {f.buchung_ohne_betrag && <div className="fg-warnung">{t.sprache === "en" ? "Price missing in the backend: approving would create a booking without an amount. Reject or clarify the price first." : "Preis fehlt im Backend: Freigeben würde eine Buchung ohne Betrag anlegen. Bitte ablehnen oder den Preis erst klären."}</div>}
       <div className="fg-knoepfe">
-        <button className="knopf dunkel" disabled={!!laeuft} onClick={() => los("freigeben")}>
+        <button className="knopf dunkel" disabled={!!laeuft || !betragOk} onClick={() => los("freigeben")}
+          title={betragOk ? "" : (t.sprache === "en" ? "Enter an amount first" : "Erst einen Betrag eintragen")}>
           {laeuft === "freigeben" ? <span className="lade hell" /> : t("freigaben.freigeben")}
         </button>
         <button className="knopf" disabled={!!laeuft} onClick={() => (grundOffen ? los("ablehnen") : setGrundOffen(true))}>

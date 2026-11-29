@@ -20,6 +20,12 @@ export function ticketFinden(vorgang, id) {
  * Offene Freigaben eines Vorgangs: Einträge aus `freigaben_offen` ({ticket_id, betrag_eur, wofuer, bei, seit, grund}),
  * dazu Tickets mit Status `wartet_freigabe`, die dort fehlen.
  */
+/** Hängt unter dem Ticket eine Buchung ohne Betrag? Freigeben würde sie ausführen (Finanzbuch ohne Betrag). */
+export function buchungOhneBetrag(ticket) {
+  return alleTickets(ticket?.kinder || []).some((x) => x.ticket.aktion === "buchung" && x.ticket.betrag_eur == null
+    && !ENDGUELTIG.has(x.ticket.status));
+}
+
 export function freigabenAus(vorgang) {
   if (!vorgang) return [];
   const aus = [];
@@ -37,6 +43,7 @@ export function freigabenAus(vorgang) {
       grund: f.grund || t?.grund || "",
       vorgang_id: vorgang.id,
       vorgang_titel: vorgang.titel,
+      buchung_ohne_betrag: buchungOhneBetrag(t),
     });
     gesehen.add(id);
   }
@@ -45,6 +52,7 @@ export function freigabenAus(vorgang) {
       aus.push({
         ticket_id: t.id, betrag_eur: t.betrag_eur ?? null, wofuer: t.ergebnis || t.id, bei: t.freigabe_bei || null,
         seit: null, grund: t.grund || "", vorgang_id: vorgang.id, vorgang_titel: vorgang.titel,
+        buchung_ohne_betrag: buchungOhneBetrag(t),
       });
     }
   }

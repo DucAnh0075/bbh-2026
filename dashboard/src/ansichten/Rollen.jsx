@@ -210,9 +210,17 @@ function FreigabeKarte({ f }) {
   const t = useTL();
   const { a } = useArbio();
   const [laeuft, setLaeuft] = useState(null);
+  // Ohne Betrag setzt der Lead ihn beim Freigeben (Spec §17.6); nie eine Freigabe ohne Betrag schicken.
+  const ohneBetrag = f.betrag_eur == null;
+  const [betrag, setBetrag] = useState("");
+  const zahl = Number(String(betrag).replace(",", "."));
+  const gesperrt = !!f.buchung_ohne_betrag;
+  const betragOk = !gesperrt && (!ohneBetrag || (betrag !== "" && Number.isFinite(zahl) && zahl >= 0));
   const klick = async (aktion) => {
     setLaeuft(aktion);
-    await a.ticket(aktion, f.ticket_id, { betrag_eur: f.betrag_eur, absender: ABSENDER.leitstand }, f.vorgang_id);
+    const extra = { absender: ABSENDER.leitstand };
+    if (aktion === "freigeben") extra.betrag_eur = ohneBetrag ? zahl : f.betrag_eur;
+    await a.ticket(aktion, f.ticket_id, extra, f.vorgang_id);
     setLaeuft(null);
   };
   return (
@@ -228,8 +236,14 @@ function FreigabeKarte({ f }) {
         {f.bei && <>{t("freigaben.bei")} <span className="rl-dunkel">{t.w("abteilung", f.bei)}</span></>}
         {f.seit && <> · {t("freigaben.seit")} <span className="mono">{uhrzeit(f.seit)}</span></>}
       </div>
+      {ohneBetrag && !gesperrt && (
+        <input className="feld mono" style={{ marginTop: 8, width: "100%" }} inputMode="decimal"
+          placeholder={t.sprache === "en" ? "Amount € (required to approve)" : "Betrag € (zum Freigeben nötig)"}
+          value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+      )}
+      {f.buchung_ohne_betrag && <div className="fg-warnung">{t.sprache === "en" ? "Price missing in the backend: approving would create a booking without an amount. Reject or clarify the price first." : "Preis fehlt im Backend: Freigeben würde eine Buchung ohne Betrag anlegen. Bitte ablehnen oder den Preis erst klären."}</div>}
       <div className="zeile rl-knoepfe">
-        <button className="knopf dunkel" disabled={!!laeuft} onClick={() => klick("freigeben")}>
+        <button className="knopf dunkel" disabled={!!laeuft || !betragOk} onClick={() => klick("freigeben")}>
           {laeuft === "freigeben" ? <span className="lade" /> : t("freigaben.freigeben")}
         </button>
         <button className="knopf" disabled={!!laeuft} onClick={() => klick("ablehnen")}>

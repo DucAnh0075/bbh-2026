@@ -116,3 +116,4 @@
 .gh-feld:focus { outline: 2px solid var(--fg-stark); outline-offset: -1px; border-color: transparent; }
 .gh-senden { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fg-stark); color: #fff; font-size: 16px; font-weight: 700; flex: none; }
 .gh-senden:disabled { background: var(--border-stark); cursor: default; }
+.fg-warnung { margin-top: 8px; font-size: 11.5px; color: var(--amber-text); background: var(--amber-weich); border-radius: 6px; padding: 6px 8px; }
