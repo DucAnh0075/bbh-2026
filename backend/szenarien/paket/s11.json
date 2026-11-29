@@ -1,0 +1,82 @@
+{
+  "name": "s11",
+  "beschreibung": "Situation S11 (Spec §34, R49, R50): Befall in Wohnung S11. Sperre über alle Kanäle, Eigentümer zuerst, Reinigung gestrichen, Hygiene-Hinweis, nächste Anreise gefährdet (Vorab-Umzug mit Hold auf Wohnung S10, gegen die neue Buchung aus S07#2), Selbsthilfe des Gastes, Termin der Schädlingsbekämpfung. Prüfpunkte = Zeilen S11 in docs/ABDECKUNG.md.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {"vorlauf": true, "titel": "Vorlauf"},
+    {"verlauf": {"situation": "S11", "index": 3},
+     "titel": "Gast S11 meldet Bettwanzen und schläft dort nicht mehr",
+     "verstanden": {"fallart": "befall", "symptom": "schaedlinge", "meldungen": [["defekt", "ja"]], "merkmale": ["gesundheit", "aerger"]}},
+    {"pruefe": {"id": "S11#D3", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#", "wohnung": "S11", "status": ["ausgefuehrt"]}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#", "wohnung": "S11", "status": ["offen"]}}
+    ]}}},
+    {"offen": "Die Meldung vom 19.11. liegt nur als Archiv-Eintrag `gespraech` ohne Symptomfamilie vor (Vorlauf ohne Text, auch mit Text keine Einordnung); W6 und befall.fruehere finden sie nicht — vorlauf/archiv, waechter/fruehere", "pruefe": {"id": "S11#D1", "ausdruck": {"fakt": {"fakt": "fruehere_meldungen", "wert": "1", "fallart": "befall", "wohnung": "S11"}}}},
+    {"offen": "Hygiene-Ticket nennt die Kraft der letzten fertigen Reinigung, nicht die der gestrichenen Reinigung am 29.11., deren nächster Einsatz Wohnung S10 ist — workflows/befall (_zuletzt_drin/_umplanen)", "pruefe": {"id": "S11#D5", "ausdruck": {"alle": [
+        {"ticket": {"schluessel_beginnt": "reinigung/streichen/", "wohnung": "S11", "status": ["erledigt"]}},
+        {"ticket": {"schluessel_beginnt": "reinigung/hygiene#", "wohnung": "S11", "status": ["ausgefuehrt", "erledigt"]}},
+        {"protokoll": {"art": "NEU", "enthaelt": "29.11. 11:00 {name:S10}"}}
+      ]}}},
+    {"pruefe": {"id": "S11#D6", "ausdruck": {"protokoll": {"art": "VERKNÜPFT", "enthaelt": ": anreise_gefaehrdet", "anzahl": 3}}}},
+    {"paket": {"situation": "S11", "nummer": 1},
+     "verstanden": {"fallart": "befall", "symptom": "schaedlinge", "meldungen": [["beleg_fotos", "ja"]]}},
+    {"offen": "Fakt beleg_fotos ist weder Kern-Fakt noch im Befall-Workflow vorgesehen (IGNORIERT) — kern.KERN_FAKTEN / workflows/befall", "pruefe": {"id": "S11#1", "ausdruck": {"fakt": {"fakt": "beleg_fotos", "wert": "ja", "wohnung": "S11"}}}},
+    {"offen": "Befall wählt für den anwesenden Gast keinen Weg (keine Ausweich-Prüfung, kein Umzug-/Storno-Angebot, kein Hotel) — workflows/befall, wegwahl", "pruefe": {"id": "S11#P1", "ausdruck": {"alle": [
+        {"ticket": {"schluessel_beginnt": "zentrale_planung/sperre#", "wohnung": "S11", "status": ["ausgefuehrt"]}},
+        {"eines": [
+          {"vorgang": {"fallart": "befall", "wohnung": "S11", "weg": "umzug"}},
+          {"vorgang": {"fallart": "befall", "wohnung": "S11", "weg": "storno"}},
+          {"ticket": {"schluessel_beginnt": "gaestekommunikation/umzug_angebot/", "res": "S11"}},
+          {"ticket": {"schluessel_beginnt": "zentrale_planung/storno/", "res": "S11"}}
+        ]}
+      ]}}},
+    {"paket": {"situation": "S11", "nummer": 2},
+     "verstanden": {"fallart": "befall", "symptom": "schaedlinge", "meldungen": [["gast_selbsthilfe", "hotel"], ["auslage_eur", "148"]]}},
+    {"offen": "Erstattungen entstehen, aber der Befall-Vorgang schreibt keinen Weg `entschaedigen` — workflows/befall, wegwahl", "pruefe": {"id": "S11#2", "ausdruck": {"alle": [
+        {"protokoll": {"art": "WEG", "enthaelt": "entschaedigen"}},
+        {"ticket": {"schluessel_beginnt": "gaesteservice/erstattung/", "res": "S11", "status": ["wartet_freigabe"]}},
+        {"ticket": {"schluessel_beginnt": "gaesteservice/erstattung_restnaechte/", "res": "S11", "status": ["wartet_freigabe"]}}
+      ]}}},
+    {"paket": {"situation": "S11", "nummer": 3},
+     "verstanden": {"anliegen": [{"art": "gepaeck"}]}},
+    {"offen": "eingang.aus_paket ordnet das Ereignis der Buchung der Situation zu statt refs.reservationResourceId (Antwort geht an Gast S11); anreise_gefaehrdet nutzt vorab_umzug nicht (kein Umzugsangebot) — eingang, workflows/anreise_gefaehrdet", "pruefe": {"id": "S11#3", "ausdruck": {"alle": [
+        {"ticket": {"schluessel_beginnt": "gaestekommunikation/umzug_angebot/", "wohnung": "S11"}},
+        {"kein": {"nachricht": {"res": "S11", "code_beginnt": "gepaeck"}}}
+      ]}}},
+    {"zeit": "2026-11-28T14:20", "schluessel": "S07#2",
+     "titel": "Paket-Ereignis S07#2: neue Buchung für Wohnung S10 (29.11.–02.12.)",
+     "kalender": {"art": "buchung", "wohnung": "S10", "von": "2026-11-29", "bis": "2026-12-02"}},
+    {"offen": "anreise_gefaehrdet stellt nur die Frage vorab_loesung und die Wegwahl nimmt storno; kein Vorab-Umzug (Hold auf Wohnung S10, Angebot), daher lehnt kein Hold die Buchung aus S07#2 ab — workflows/anreise_gefaehrdet, wegwahl, vorab_umzug", "pruefe": {"id": "S11#D2", "ausdruck": {"alle": [
+        {"vorgang": {"fallart": "anreise_gefaehrdet", "wohnung": "S11"}},
+        {"ticket": {"schluessel_beginnt": "zentrale_planung/vorab_loesung/", "wohnung": "S11"}},
+        {"ticket": {"schluessel_beginnt": "zentrale_planung/hold/", "wohnung": "S11"}},
+        {"ticket": {"schluessel_beginnt": "gaestekommunikation/umzug_angebot/", "wohnung": "S11"}},
+        {"protokoll": {"art": "NEU", "enthaelt": "{name:S10} für den Umzug"}},
+        {"protokoll": {"art": "IGNORIERT", "enthaelt": "weil Hold"}}
+      ]}}},
+    {"offen": "Befall legt keinen Kostenposten Matratze/Wäsche an; kostentraeger kennt Eigentum des Eigentümers bei Befall nicht — workflows/befall, kostentraeger", "pruefe": {"id": "S11#D4", "ausdruck": {"ticket": {"schluessel_beginnt": "", "wohnung": "S11", "detail": {"posten": "Matratze", "traeger": "eigentuemer"}}}}},
+    {"paket": {"situation": "S11", "nummer": 4},
+     "verstanden": {"fallart": "befall", "symptom": "schaedlinge", "meldungen": [["eigentuemer_anwesend_noetig", "ja"]]}},
+    {
+      "zeit": "2026-11-28T15:45", "annahme": true,
+      "titel": "Objektbetreuung hat den Eigentümer erreicht: einverstanden, Firma nach Absprache",
+      "erledigt": "V21/objektbetreuung/eigentuemer_anruf#1",
+      "text": "Eigentümer erreicht, einverstanden; will beim Termin dabei sein",
+      "absender": "Objektbetreuung"
+    },
+    {"pruefe": {"id": "S11#4", "ausdruck": {"alle": [
+      {"fakt": {"fakt": "eigentuemer_anwesend_noetig", "wert": "ja", "fallart": "befall", "wohnung": "S11"}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#", "wohnung": "S11", "status": ["ausgefuehrt"], "detail": {"eigentuemer_anwesend_noetig": "ja"}}}
+    ]}}},
+    {"paket": {"situation": "S11", "nummer": 5},
+     "wenn": {"ticket": {"schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#", "wohnung": "S11", "status": ["ausgefuehrt"]}},
+     "verstanden": {"fallart": "befall", "symptom": "schaedlinge", "meldungen": [["termin", "2026-12-02"], ["termin2", "2026-12-16"]]}},
+    {"pruefe": {"id": "S11#5", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "zentrale_planung/sperre#", "wohnung": "S11", "status": ["ausgefuehrt"], "detail": {"bis": "2026-12-03"}}},
+      {"ticket": {"schluessel_beginnt": "zentrale_planung/sperre2#", "wohnung": "S11", "status": ["ausgefuehrt"], "detail": {"von": "2026-12-16"}}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#", "wohnung": "S11", "detail": {"termin": "2026-12-02"}}},
+      {"vorgang": {"fallart": "anreise_gefaehrdet", "wohnung": "S11"}}
+    ]}}}
+  ]
+}
