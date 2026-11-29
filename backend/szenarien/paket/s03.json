@@ -1,0 +1,544 @@
+{
+  "name": "s03",
+  "beschreibung": "Paket-Situation S03 (Spec §34): Schimmel, Kind mit Asthma, Umzugswunsch ohne Ausweich, Storno-Kette, Eigentümer abwesend und lehnt ab, Belege aus der Historie. Werte zur Laufzeit aus der Welt.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {
+      "vorlauf": true
+    },
+    {
+      "verlauf": {
+        "situation": "S03",
+        "index": 3
+      },
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "schimmel",
+        "sprache": "en",
+        "meldungen": [
+          [
+            "defekt",
+            "ja"
+          ],
+          [
+            "gefahr",
+            "ja"
+          ]
+        ],
+        "merkmale": [
+          "gesundheit"
+        ],
+        "anliegen": [
+          {
+            "art": "umzug",
+            "wert": "4"
+          }
+        ]
+      }
+    },
+    {
+      "verlauf": {
+        "situation": "S03",
+        "index": 5
+      },
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "schimmel",
+        "sprache": "en",
+        "meldungen": [
+          [
+            "defekt",
+            "ja"
+          ]
+        ],
+        "merkmale": [
+          "ablehnung"
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S03#P1",
+        "ausdruck": {
+          "alle": [
+            {
+              "vorgang": {
+                "wohnung": "S03",
+                "fallart": "defekt",
+                "reparatur": "dringend"
+              }
+            },
+            {
+              "fakt": {
+                "wohnung": "S03",
+                "fakt": "gefahr",
+                "wert": "ja"
+              }
+            },
+            {
+              "protokoll": {
+                "art": "LAGE"
+              }
+            }
+          ]
+        }
+      },
+      "offen": "Zeile LAGE kommt nur aus Stufe 2 mit KI-Aufnahme; im Test KeineKI (lage/gemini)"
+    },
+    {
+      "pruefe": {
+        "id": "S03#P2",
+        "ausdruck": {
+          "alle": [
+            {
+              "vorgang": {
+                "wohnung": "S03",
+                "fallart": "defekt",
+                "weg": "storno"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaestekommunikation/storno_angebot/",
+                "res": "S03"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "objektbetreuung/ueberbrueckung",
+                "wohnung": "S03"
+              }
+            },
+            {
+              "protokoll": {
+                "art": "PRIO",
+                "enthaelt": "(geprüft: "
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/sonderweg/hotel_nacht",
+                "wohnung": "S03",
+                "status": [
+                  "wartet_freigabe"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "offen": "bei Gefahr sucht dringlichkeit keinen Ausweich (kein Grund je Wohnung); Hotel nur über sonderweg mit KI (dringlichkeit, workflows/sonderweg)"
+    },
+    {
+      "paket": {
+        "situation": "S03",
+        "nummer": 1
+      },
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "schimmel",
+        "sprache": "en",
+        "frist_genannt": "2026-11-28T18:00",
+        "meldungen": []
+      }
+    },
+    {
+      "paket": {
+        "situation": "S03",
+        "nummer": 2
+      },
+      "wenn": {
+        "eines": [
+          {
+            "ticket": {
+              "schluessel_beginnt": "objektbetreuung/eigentuemer",
+              "wohnung": "S03"
+            }
+          },
+          {
+            "ticket": {
+              "schluessel_beginnt": "handwerker/auftrag",
+              "wohnung": "S03",
+              "status": [
+                "wartet_freigabe"
+              ]
+            }
+          }
+        ]
+      },
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "schimmel",
+        "meldungen": [
+          [
+            "eigentuemer_erreichbar",
+            "nein"
+          ]
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S03#2",
+        "ausdruck": {
+          "alle": [
+            {
+              "fakt": {
+                "wohnung": "S03",
+                "fakt": "eigentuemer_erreichbar",
+                "wert": "nein"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "handwerker/auftrag",
+                "wohnung": "S03",
+                "detail": {
+                  "freigabe": "leitung"
+                }
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "objektbetreuung/eigentuemer_info",
+                "wohnung": "S03"
+              }
+            }
+          ]
+        }
+      },
+      "offen": "Notfallregel (freigabe=leitung, eigentuemer_info) greift nur bei kosten_eur über eigentuemer_limit_eur; das Paket nennt keine Kosten, kein Limit im Faktenblatt (workflows/defekt)"
+    },
+    {
+      "zeit": "2026-11-28T14:00",
+      "annahme": true,
+      "titel": "Annahme: Objektbetreuung schätzt die Schimmelsanierung auf frühestens 04.12.",
+      "als": "objektbetreuung",
+      "absender": "Objektbetreuung",
+      "wohnung": "S03",
+      "text": "Schimmelsanierung ist frühestens am 04.12. möglich.",
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "schimmel",
+        "meldungen": [
+          [
+            "reparatur_fruehestens",
+            "2026-12-04"
+          ]
+        ]
+      }
+    },
+    {
+      "zeit": "2026-11-28T17:30",
+      "pruefe": {
+        "id": "S03#1",
+        "ausdruck": {
+          "nachricht": {
+            "res": "S03",
+            "vor": "2026-11-28T17:30",
+            "anzahl_min": 2
+          }
+        }
+      },
+      "offen": "frist_genannt (18:00) wird nicht zur Frist der nächsten Gastnachricht (17:30); nur das Storno-Angebot von 10:00 ging raus (kern/workflows/gast_info)"
+    },
+    {
+      "paket": {
+        "situation": "S03",
+        "nummer": 3
+      },
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "schimmel",
+        "sprache": "en",
+        "meldungen": [
+          [
+            "defekt",
+            "ja",
+            "kinderzimmer"
+          ]
+        ],
+        "merkmale": [
+          "aerger"
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S03#3",
+        "ausdruck": {
+          "alle": [
+            {
+              "protokoll": {
+                "art": "FAKT",
+                "enthaelt": "defekt=ja von Gast (gast): gilt"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaestekommunikation/nachfassen_storno/",
+                "res": "S03"
+              }
+            },
+            {
+              "nachricht": {
+                "res": "S03",
+                "vor": "2026-11-28T17:30"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "paket": {
+        "situation": "S03",
+        "nummer": 4
+      },
+      "wenn_nicht": {
+        "eines": [
+          {
+            "fakt": {
+              "wohnung": "S03",
+              "fakt": "storno_zustimmung",
+              "wert": "ja"
+            }
+          },
+          {
+            "fakt": {
+              "wohnung": "S03",
+              "fakt": "umgezogen",
+              "wert": "ja"
+            }
+          }
+        ]
+      },
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "schimmel",
+        "sprache": "en",
+        "meldungen": [
+          [
+            "storno_zustimmung",
+            "ja"
+          ]
+        ],
+        "merkmale": [
+          "gesundheit",
+          "ablehnung"
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S03#4",
+        "ausdruck": {
+          "alle": [
+            {
+              "fakt": {
+                "wohnung": "S03",
+                "fakt": "storno_zustimmung",
+                "wert": "ja"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/verkuerzen/",
+                "res": "S03",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaesteservice/erstattung/",
+                "res": "S03",
+                "status": [
+                  "wartet_freigabe"
+                ]
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/sperre",
+                "wohnung": "S03",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "vorgang": {
+                "wohnung": "S03",
+                "fallart": "anreise_gefaehrdet"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "paket": {
+        "situation": "S03",
+        "nummer": 5
+      },
+      "wenn": {
+        "eines": [
+          {
+            "ticket": {
+              "schluessel_beginnt": "objektbetreuung/eigentuemer",
+              "wohnung": "S03"
+            }
+          },
+          {
+            "fakt": {
+              "wohnung": "S03",
+              "fakt": "eigentuemer_erreichbar"
+            }
+          }
+        ]
+      },
+      "verstanden": {
+        "fallart": "defekt",
+        "symptom": "schimmel",
+        "meldungen": [
+          [
+            "eigentuemer_lehnt_ab",
+            "ja"
+          ]
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S03#5",
+        "ausdruck": {
+          "alle": [
+            {
+              "fakt": {
+                "wohnung": "S03",
+                "fakt": "eigentuemer_lehnt_ab",
+                "wert": "ja"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "lead_objektbetreuung/kosten_klaeren",
+                "wohnung": "S03"
+              }
+            }
+          ]
+        }
+      },
+      "offen": "kosten_klaeren hängt am Ursache-Vorgang; Kern ruft ursache.pruefen nicht auf (Kern-Haken ursache)"
+    },
+    {
+      "zeit": "2026-11-30T11:00",
+      "uhr": true
+    },
+    {
+      "pruefe": {
+        "id": "S03#D1",
+        "ausdruck": {
+          "alle": [
+            {
+              "fakt": {
+                "wohnung": "S03",
+                "fakt": "fruehere_meldungen"
+              }
+            },
+            {
+              "vorgang": {
+                "wohnung": "S03",
+                "fallart": "ursache"
+              }
+            },
+            {
+              "fakt": {
+                "wohnung": "S03",
+                "fakt": "beleg",
+                "fallart": "ursache"
+              }
+            }
+          ]
+        }
+      },
+      "offen": "Kern ruft ursache.pruefen nach dem Durchrechnen nicht auf: kein Ursache-Vorgang, keine Belegliste (Kern-Haken ursache)"
+    },
+    {
+      "pruefe": {
+        "id": "S03#D2",
+        "ausdruck": {
+          "alle": [
+            {
+              "vorgang": {
+                "wohnung": "S03",
+                "fallart": "ursache"
+              }
+            },
+            {
+              "fakt": {
+                "wohnung": "S03",
+                "fakt": "beleg",
+                "fallart": "ursache"
+              }
+            },
+            {
+              "protokoll": {
+                "art": "LAGE"
+              }
+            }
+          ]
+        }
+      },
+      "offen": "Beleg mit Zitat aus der Gebäudenotiz braucht Stufe 5 (KI-Aufnahme) und den Ursache-Haken im Kern (gemini.pruefen, ursache)"
+    },
+    {
+      "pruefe": {
+        "id": "S03#D3",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/sperre",
+                "wohnung": "S03",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "vorgang": {
+                "wohnung": "S03",
+                "fallart": "anreise_gefaehrdet"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/vorab_loesung/",
+                "wohnung": "S03"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S03#D4",
+        "ausdruck": {
+          "protokoll": {
+            "art": "FOLGE",
+            "enthaelt": "reinigung: Schimmelstellen bei jeder Abreise-Reinigung fotografieren"
+          }
+        }
+      },
+      "offen": "Folgeaufgabe an reinigung entsteht im Ursache-Vorgang; Kern ruft ursache.pruefen nicht auf (Kern-Haken ursache)"
+    }
+  ]
+}
