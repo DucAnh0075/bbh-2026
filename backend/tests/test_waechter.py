@@ -44,7 +44,8 @@ def arten(zeilen, art):
 def test_regeln_vollstaendig():
     namen = [r.__name__.rsplit(".", 1)[-1] for r in waechter.REGELN]
     assert namen == ["doppelbuchung", "akku", "unbeantwortet", "zusagen", "offene_betraege",
-                     "fruehere", "postfach", "reinigung", "nachtankunft", "wissen_veraltet"]
+                     "fruehere", "postfach", "reinigung", "nachtankunft", "wissen_veraltet",
+                     "stoerungen"]   # K2: Störungs-Sperre aus wissenskonflikt (T29)
 
 
 def test_ohne_vorlauf_still():
@@ -63,6 +64,7 @@ def test_doppelbuchung_gefunden():
     assert daten["bleibt"] == R5 and daten["zieht_um"] == R13
     assert daten["reservierungen"] == [R5, R13]
     assert v.tagebuch[0].gemeldet_um == t("2026-11-26T22:14")
+    assert v.eroeffnet_um == t("2026-11-28T10:00")      # R55: Entdeckung im Vorlauf
 
 
 def test_akku_vor_anreise():

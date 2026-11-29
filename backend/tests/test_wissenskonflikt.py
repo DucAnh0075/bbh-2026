@@ -3,14 +3,12 @@
 Abweichungen vom Brief-Text (im Bericht begründet):
 - Die Folgeaufgabe „Liefertermin klären“ ist ein Ticket `objektbetreuung/liefertermin/<job>#r`
   (Folgeaufgaben des Kerns entstehen erst beim Lösen; der Liefertermin gehört davor).
-- `haustiere_max` und `plaetze` stehen noch nicht im Faktenblatt (KERN-BEDARF): die Fixture
-  `stammdaten` ergänzt sie so, wie `fakten.abrufen` es tun soll.
+- `haustiere_max` und `plaetze` legt `fakten.abrufen` unter `stammdaten` ab (K2).
 - Stufe 5 und die Störungs-Sperre laufen über Hooks (`abgleich`, `stoerungen`), die der Kern
-  im Vorlauf bzw. als Wächter ruft (KERN-BEDARF); die Tests rufen bzw. registrieren sie selbst.
+  im Vorlauf bzw. als Wächter ruft (K2); die Tests rufen sie hier gezielt selbst.
 """
-import pytest
 
-from pipeline import eingang, fakten, waechter
+from pipeline import eingang, waechter
 from pipeline.einstellungen import MINIWELT
 from pipeline.finanzbuch import Finanzbuch
 from pipeline.kalender import Kalender
@@ -51,19 +49,6 @@ def waschmaschine(p, zeit="2026-11-28T08:56"):
                {"behauptungen": [{"quelle": "auto_reply", "gegenstand": "Washing machine",
                                   "aussage": "vorhanden"}]},
                absender="Auto-reply", reservierung=R1)
-
-
-@pytest.fixture
-def stammdaten(monkeypatch):
-    """KERN-BEDARF: `fakten.abrufen` legt `stammdaten` ab; bis dahin ergänzt der Test sie."""
-    original = fakten.abrufen
-
-    def abrufen(v, k):
-        blatt = original(v, k)
-        blatt.setdefault("stammdaten", wissenskonflikt.stammdaten(k.welt, v.wohnung_ids))
-        return blatt
-
-    monkeypatch.setattr(fakten, "abrufen", abrufen)
 
 
 # ---------- Regel ----------
@@ -142,7 +127,7 @@ def test_veralteter_eintrag_nach_wartung():
     assert not [k for k in v.tickets if k.startswith("gaestekommunikation/")]
 
 
-def test_inserat_widerspruch(stammdaten):
+def test_inserat_widerspruch():
     p = neu()
     sag(p, "2026-11-28T08:40", "gast", "Im Inserat steht, Haustiere auf Anfrage.",
         {"behauptungen": [{"quelle": "inserat", "gegenstand": "haustiere",

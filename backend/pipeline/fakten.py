@@ -188,4 +188,6 @@ def abrufen(v, k) -> dict:
     if wohnungen:
         blatt["zustaendige"] = _zustaendige(welt, v, k, wohnungen[0])
     blatt["mails"] = _mails(k, wohnungen)
+    from pipeline.workflows import wissenskonflikt   # spät: Workflows importieren fakten
+    blatt["stammdaten"] = wissenskonflikt.stammdaten(welt, wohnungen)
     return blatt

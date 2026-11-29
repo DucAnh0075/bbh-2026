@@ -4,8 +4,9 @@ Jede Regel ist ein Modul mit `pruefen(p, jetzt) -> list[Signal]` oder eine Funkt
 derselben Signatur. Signale tragen die Quelle `waechter` und eine stabile ID
 `waechter-<regel>-<schlüssel>`; der Kern liefert sie ein und erkennt Doppelte an der ID.
 `zeit` eines Signals ist der Zeitpunkt, an dem das Problem erkennbar wurde, nicht der
-Prüfzeitpunkt. Die Regeln dieses Pakets laufen erst ab dem Vorlauf (§17.4): vorher kennt
-die Pipeline die Vergangenheit nicht (Archiv, Gespräche, Gerätestand).
+Prüfzeitpunkt. Die Regeln dieses Pakets laufen erst ab dem Vorlauf (§17.4, `p.vorlauf_um`):
+vorher kennt die Pipeline die Vergangenheit nicht (Archiv, Gespräche, Gerätestand).
+`wissenskonflikt.stoerungen` (T29) folgt nur offenen Vorgängen und läuft immer.
 
 Jeder neue Fund schreibt eine Zeile `WAECHTER` und landet in `p.waechter_funde`
 (`art, wohnung, erkannt_um, unentdeckt_seit, vorgang_id, text`; Sicht GET /waechter).
@@ -25,17 +26,8 @@ QUELLE = "waechter"
 # ---------------------------------------------------------------- Hilfen der Regeln
 
 def aktiv(p) -> bool:
-    """Ist der Vorlauf gelaufen? `p.vorlauf_um` (falls gesetzt), sonst die Zeile
-    `EINGANG vorlauf: …`, die `vorlauf.vorlauf` vor den Wächtern schreibt."""
-    if getattr(p, "vorlauf_um", None) is not None or p.__dict__.get("_waechter_aktiv"):
-        return True
-    zeilen = p.protokoll.zeilen
-    start = p.__dict__.get("_waechter_gesehen", 0)
-    gefunden = any(z.art == "EINGANG" and z.text.startswith("vorlauf:") for z in zeilen[start:])
-    p.__dict__["_waechter_gesehen"] = len(zeilen)
-    if gefunden:
-        p.__dict__["_waechter_aktiv"] = True
-    return gefunden
+    """Ist der Vorlauf gelaufen? `vorlauf.vorlauf` setzt `p.vorlauf_um` vor den Wächtern."""
+    return getattr(p, "vorlauf_um", None) is not None
 
 
 def zeitpunkt(tag, uhr: str | None, standard: str = "15:00") -> datetime:
@@ -140,9 +132,11 @@ from pipeline.waechter import (  # noqa: E402  (die Regeln brauchen die Hilfen o
     zusagen,
 )
 
-# W1–W10 (Spec §18), in der Reihenfolge der Tabelle.
+from pipeline.workflows import wissenskonflikt  # noqa: E402
+
+# W1–W10 (Spec §18), in der Reihenfolge der Tabelle; dazu die Störungs-Sperre (T29, §22).
 REGELN: list = [doppelbuchung, akku, unbeantwortet, zusagen, offene_betraege, fruehere,
-                postfach, reinigung, nachtankunft, wissen_veraltet]
+                postfach, reinigung, nachtankunft, wissen_veraltet, wissenskonflikt.stoerungen]
 
 
 def pruefen(p, jetzt) -> list:

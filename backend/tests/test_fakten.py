@@ -5,7 +5,7 @@ from pipeline import eingang, fakten, praedikat
 from pipeline.kern import bauen
 from tests.conftest import M1, N1, R1, R8, t
 
-SCHLUESSEL = {"ausstattung", "auftraege", "wissen", "gespraech", "schloesser", "belegung",
+SCHLUESSEL = {"ausstattung", "auftraege", "wissen", "gespraech", "schloesser", "belegung", "stammdaten",
               "zustaendige", "mails"}
 
 
