@@ -179,6 +179,10 @@ Every open checkpoint carries its reason next to it in the scenario files ([back
 | 11 | Building emergency | `workflows/gebaeude`, watcher `postfach`: one case for the whole building |
 | | Not covered in HOW_WE_WORK: pests, noise, pets | `workflows/befall`, `workflows/hausregel` |
 
+## Partner tech
+
+Google Gemini powers the agent's reasoning and Gradium provides the voice (STT and TTS). Tavily crawls current market prices for replacement parts and hotel nights (`backend/werkzeug/preise_tavily.py`, used with `PREISE_LIVE=an`), and Aikido scans the repository and protects the voice server at runtime with its Zen firewall (active with `AIKIDO_TOKEN`).
+
 ## Run it
 
 ```

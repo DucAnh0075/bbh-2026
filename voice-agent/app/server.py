@@ -15,6 +15,18 @@ Routes
 
 from __future__ import annotations
 
+import os
+
+# Aikido Zen: In-App-Firewall (SQL-/Shell-Injection, SSRF, Path Traversal). Muss vor FastAPI geladen
+# werden. Nur mit AIKIDO_TOKEN aktiv, damit lokale Läufe und Tests unverändert bleiben.
+from dotenv import load_dotenv
+
+load_dotenv()
+if os.environ.get("AIKIDO_TOKEN", "").strip():
+    import aikido_zen
+
+    aikido_zen.protect()
+
 import asyncio
 import json
 import uuid

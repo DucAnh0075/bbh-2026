@@ -1,0 +1,45 @@
+{
+  "_stand": "2026-11-29T12:26:47+00:00",
+  "_quelle": "Tavily Search",
+  "Mischbatterie": {
+    "eur": 20.0,
+    "treffer": 2,
+    "quellen": [
+      "https://www.billiger.de/show/kategorie/104607.htm"
+    ]
+  },
+  "Fernseher": {
+    "eur": 379.52,
+    "treffer": 10,
+    "quellen": [
+      "https://www.mediamarkt.de/de/category/43-zoll-fernseher-4713.html"
+    ]
+  },
+  "Heizlüfter": {
+    "eur": 99.0,
+    "treffer": 66,
+    "quellen": [
+      "https://www.hornbach.de/c/heizen-klima-lueftung/heizgeraete/elektrische-heizgeraete/heizluefter/S20420",
+      "https://www.amazon.de/2kw-Heizl%C3%BCfter-Baumarkt/s?k=2kw+Heizl%C3%BCfter&rh=n%3A80084031",
+      "https://vonroc.de/elektrischer-heizluefter-2000w-3000w-keramik"
+    ]
+  },
+  "High chair": {
+    "eur": 109.8,
+    "treffer": 11,
+    "quellen": [
+      "https://www.amazon.de/-/en/Hochstuehle/b?ie=UTF8&node=3969043031",
+      "https://www.babyone.de/sale/wohnen/hochstuehle",
+      "https://www.billiger.de/topics/12570-kinderhochstuhl"
+    ]
+  },
+  "hotel_nacht": {
+    "eur": 60.0,
+    "treffer": 7,
+    "quellen": [
+      "https://www.momondo.de/hotels/berlin/H-Hotel-Berlin-Mitte.mhd49904.ksp",
+      "https://www.kayak.de/Berlin-Hotels-B-B-HOTEL-Berlin-Mitte.1070820122.ksp",
+      "https://www.hotelspecials.de/hotels-in-berlin-mitte-gunstig-mit-fruhstuck"
+    ]
+  }
+}

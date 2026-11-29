@@ -10,6 +10,7 @@ google-genai
 twilio
 segno              # QR code for the web phone (/phone/qr.svg)
 httpx              # voice preview + voice list talk to the ElevenLabs HTTP API
+aikido_zen         # Aikido Zen in-app firewall, only active with AIKIDO_TOKEN
 pytest
 pytest-asyncio
 tzdata

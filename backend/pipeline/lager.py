@@ -1,5 +1,6 @@
 """Lager: Bestand je Teil und Bewegungen mit Bezug aufs Ticket (Spec §7)."""
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -52,4 +53,11 @@ def laden(datei: Path) -> Lager:
 
 
 def preise_laden(datei: Path) -> dict[str, float]:
-    return {k: float(v) for k, v in _ohne_hinweise(datei).items()}
+    preise = {k: float(v) for k, v in _ohne_hinweise(datei).items()}
+    live = Path(datei).with_name("preise_live.json")
+    if os.environ.get("PREISE_LIVE", "").strip().lower() == "an" and live.exists():
+        # Marktpreise aus werkzeug/preise_tavily.py überschreiben die Beispielwerte.
+        for k, v in _ohne_hinweise(live).items():
+            if isinstance(v, dict) and isinstance(v.get("eur"), (int, float)):
+                preise[k] = float(v["eur"])
+    return preise
