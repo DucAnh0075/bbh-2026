@@ -1,0 +1,585 @@
+{
+ "name": "s06",
+ "beschreibung": "Paket S06 (Pitch Rang 4): Wechseltag nach Uhrzeit. Die Abreisenden wollen länger bleiben, die Anreisenden früher rein, die Reinigung startet erst 12:00; Check-in und Check-out kommen aus dem Reinigungsplan. Der Rauchmelder piept seit der Nacht; Annahme: 14:30 ersetzt mit Foto.",
+ "start": "2026-11-28T10:00",
+ "stufe2": true,
+ "schritte": [
+  {
+   "vorlauf": true
+  },
+  {
+   "verlauf": {
+    "situation": "S06",
+    "index": 2
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "merkmale": [
+     "kind"
+    ],
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   }
+  },
+  {
+   "verlauf": {
+    "situation": "S06",
+    "index": 5
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "spaet_checkout",
+      "wert": "13:00"
+     }
+    ]
+   }
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 1
+   },
+   "verstanden": {
+    "anliegen": [
+     {
+      "art": "spaet_checkout",
+      "wert": "13:00"
+     }
+    ]
+   }
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 2
+   },
+   "verstanden": {
+    "fallart": "checkzeiten",
+    "meldungen": [
+     [
+      "reinigung_frueheste_start",
+      "12:00",
+      "S06"
+     ]
+    ]
+   }
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 3
+   },
+   "verstanden": {
+    "merkmale": [
+     "kind"
+    ],
+    "anliegen": [
+     {
+      "art": "frueh_checkin",
+      "wert": "09:00"
+     },
+     {
+      "art": "gepaeck"
+     }
+    ]
+   }
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 4
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "merkmale": [
+     "kind"
+    ],
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   }
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 5
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "wenn": {
+    "fakt": {
+     "fakt": "reinigung_frueheste_start",
+     "wert": "12:00",
+     "wohnung": "S06"
+    }
+   },
+   "titel": "Bedingung: Reinigung ist in der Wohnung (Start 12:00 gemeldet)"
+  },
+  {
+   "zeit": "2026-11-28T14:30",
+   "annahme": true,
+   "titel": "Rauchmelder ersetzt, Foto liegt vor (Rückmeldung auf den Auftrag)",
+   "als": "handwerker",
+   "absender": "Objektbetreuung",
+   "wohnung": "S06",
+   "text": "Rauchmelder im Kinderzimmer ersetzt, Foto anbei.",
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "meldungen": [
+     [
+      "nachweis",
+      "foto",
+      "S06"
+     ],
+     [
+      "defekt",
+      "nein"
+     ]
+    ]
+   }
+  },
+  {
+   "zeit": "2026-11-28T15:00",
+   "annahme": true,
+   "titel": "Reinigung fertig, Scan meldet bezugsfertig",
+   "als": "scan",
+   "absender": "Scan",
+   "wohnung": "S06",
+   "text": "Scan nach der Reinigung: Wohnung bereit.",
+   "verstanden": {
+    "meldungen": [
+     [
+      "reinigung_ende",
+      "15:00",
+      "S06"
+     ],
+     [
+      "bezugsfertig",
+      "ja",
+      "S06"
+     ]
+    ]
+   }
+  },
+  {
+   "paket": {
+    "situation": "S06",
+    "nummer": 6
+   },
+   "verstanden": {
+    "fallart": "defekt",
+    "symptom": "rauchmelder",
+    "meldungen": [
+     [
+      "defekt",
+      "ja"
+     ]
+    ]
+   },
+   "wenn_nicht": {
+    "ticket": {
+     "schluessel_beginnt": "handwerker/auftrag",
+     "wohnung": "S06",
+     "status": [
+      "erledigt"
+     ],
+     "vor": "2026-11-28T15:00"
+    }
+   },
+   "titel": "Bedingung: nichts getan (Melder vor 15:00 nicht ersetzt)"
+  },
+  {
+   "pruefe": {
+    "id": "S06#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/antworten/",
+        "res": "S06"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WAECHTER",
+        "enthaelt": "Gast {res:S06} wartet seit 28.11. 03:12 auf eine Antwort, Frist 28.11. 07:15"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/behebung#1",
+        "wohnung": "S06",
+        "status": [
+         "erledigt"
+        ],
+        "vor": "2026-11-28T15:00"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "GELÖST",
+        "enthaelt": "gelöst: rauchmelder"
+       }
+      },
+      {
+       "nachricht": {
+        "res": "S06",
+        "code_beginnt": "handwerker_kommt"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "waechter/unbeantwortet+welt.zeitfenster: Rufbereitschaft 23–07 zählt als Schicht (Frist 03:27 statt 07:15); workflows/defekt: Rauchmelder wird handwerker/auftrag (reparatur_spaeter) statt objektbetreuung/behebung vor_ort; Stand an die Abreisenden fehlt"
+  },
+  {
+   "pruefe": {
+    "id": "S06#P2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S06",
+        "detail": {
+         "stand": "{\"angebot\": \"12:00\", \"gebuehr\": false, \"wunsch\": \"13:00\"}"
+        }
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/verschieben/",
+        "res": "S06",
+        "detail": {
+         "neu": "2026-11-28T12:00:00+01:00"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft"
+  },
+  {
+   "pruefe": {
+    "id": "S06#P3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "wohnung": "S06",
+        "detail": {
+         "stand": "{\"bezugszeit\": \"15:00\", \"wunsch\": \"09:00\"}"
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/gepaeck_tipp#"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/bereit#"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft (Bezug 15:33 statt 15:00)"
+  },
+  {
+   "pruefe": {
+    "id": "S06#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S06",
+        "detail": {
+         "stand": "{\"angebot\": \"12:00\", \"gebuehr\": false, \"wunsch\": \"13:00\"}"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "finanzen/zusatz/",
+         "wohnung": "S06"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "reinigung/zusatzkraft/",
+         "wohnung": "S06"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft"
+  },
+  {
+   "pruefe": {
+    "id": "S06#D2",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/verschieben/",
+        "res": "S06",
+        "detail": {
+         "neu": "2026-11-28T12:00:00+01:00"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "reinigung/zusatzkraft/",
+         "wohnung": "S06"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft; die Notiz „3 Std.“ fließt nicht ein"
+  },
+  {
+   "pruefe": {
+    "id": "S06#D3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/zahlungslink/",
+        "wohnung": "S06",
+        "status": [
+         "erledigt"
+        ]
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "zugang/",
+         "wohnung": "S06"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S06#D4",
+    "ausdruck": {
+     "protokoll": {
+      "art": "FOLGE",
+      "enthaelt": "gleichen Typs (Smoke detector)"
+     }
+    }
+   },
+   "offen": "kern: ursache.pruefen/serie wird nach dem Durchrechnen nicht aufgerufen (Haken fehlt, auch nach K3)"
+  },
+  {
+   "pruefe": {
+    "id": "S06#D5",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "reinigung/aufbauen/",
+      "wohnung": "S06"
+     }
+    }
+   },
+   "offen": "workflows/wunsch: Abruf-Artikel nur auf Anliegen mit exaktem Artikelnamen (Paket-Text), nicht aus Belegung/Buchungsnotiz; dazu eingang.aus_paket/szenario: Ereignis mit refs.reservationResourceId der zweiten Buchung landet bei der ersten Buchung der Situation; zweite Buchung im Szenario nicht benennbar"
+  },
+  {
+   "pruefe": {
+    "id": "S06#D6",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/gepaeck_tipp#"
+       }
+      },
+      {
+       "kein": {
+        "protokoll": {
+         "art": "NACHRICHT",
+         "enthaelt": "gepaeck_ja"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S06#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S06",
+        "code_beginnt": "spaet_checkout"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S06",
+        "detail": {
+         "stand": "{\"angebot\": \"12:00\", \"gebuehr\": false, \"wunsch\": \"13:00\"}"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft"
+  },
+  {
+   "pruefe": {
+    "id": "S06#2",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "reinigung_frueheste_start",
+        "wert": "12:00",
+        "wohnung": "S06"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/bezugszeit#"
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "reinigung/zusatzkraft/",
+         "wohnung": "S06"
+        }
+       }
+      },
+      {
+       "kein": {
+        "ticket": {
+         "schluessel_beginnt": "finanzen/zusatz/",
+         "wohnung": "S06"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft (12:00 + 3,55 Std. > 15:00)"
+  },
+  {
+   "pruefe": {
+    "id": "S06#3",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "wohnung": "S06",
+        "detail": {
+         "stand": "{\"bezugszeit\": \"15:00\", \"wunsch\": \"09:00\"}"
+        }
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NACHRICHT",
+        "enthaelt": "/frueh_checkin#",
+        "anzahl": 1
+       }
+      }
+     ]
+    }
+   },
+   "offen": "checkzeiten.dauer/reinigungsplan: Median der Abreise-Reinigungen im Paket 3,55 Std. (2:19, 2:50, 4:16, 4:20) statt 3 Std. → Angebot 11:27, Bezug 15:33, Zusatzkraft (Bezug 15:33)"
+  },
+  {
+   "pruefe": {
+    "id": "S06#4",
+    "ausdruck": {
+     "nachricht": {
+      "res": "S06",
+      "code_beginnt": "rauchmelder"
+     }
+    }
+   },
+   "offen": "formulieren/Stufe 2: ohne Aufnahme keine Antwort aus Wissen (Melder abdrehen, Ersatz vor 15:00)"
+  },
+  {
+   "pruefe": {
+    "id": "S06#5",
+    "ausdruck": {
+     "alle": [
+      {
+       "protokoll": {
+        "art": "FAKT",
+        "enthaelt": "(reinigung): gilt"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "NEU",
+        "enthaelt": "rauchmelder in {name:S06}",
+        "anzahl": 1
+       }
+      }
+     ]
+    }
+   },
+   "offen": "eingang.aus_paket: partner_update wird Rolle objektbetreuung statt reinigung"
+  },
+  {
+   "pruefe": {
+    "id": "S06#6",
+    "ausdruck": {
+     "protokoll": {
+      "art": "SZENARIO",
+      "enthaelt": "S06#6 übersprungen"
+     }
+    }
+   }
+  }
+ ]
+}
