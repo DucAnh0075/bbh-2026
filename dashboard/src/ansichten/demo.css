@@ -32,3 +32,4 @@
 
 @keyframes demo-rein { from { opacity: 0; transform: translateY(-4px); } }
 .demo-vonvorn { width: 100%; margin-top: 6px; }
+.demo-tasten { margin-top: 6px; text-align: center; }

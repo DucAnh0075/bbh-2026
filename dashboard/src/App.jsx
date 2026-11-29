@@ -45,6 +45,23 @@ function Rahmen({ sprache, setSprache }) {
     return () => window.removeEventListener("hashchange", f);
   }, []);
   const gehe = (p) => { window.location.hash = p; setSeite(p); };
+
+  // Tasten für die Vorführung: Pfeil rechts oder N = nächster Szenario-Schritt, D = Demo-Fenster, 1–4 = Bildschirme.
+  useEffect(() => {
+    const taste = (e) => {
+      const ziel = e.target;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (ziel && (ziel.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(ziel.tagName))) return;
+      if (e.key === "ArrowRight" || e.key === "n" || e.key === "N") {
+        const info = a.schritteInfo();
+        if (info?.name && info.schritt < info.gesamt) { e.preventDefault(); a.schritt(); }
+      } else if (e.key === "d" || e.key === "D") setDemoOffen((x) => !x);
+      else if (["1", "2", "3", "4"].includes(e.key)) gehe(SEITEN[Number(e.key) - 1]);
+    };
+    window.addEventListener("keydown", taste);
+    return () => window.removeEventListener("keydown", taste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a]);
   const freigaben = Object.values(s.vorgaenge).flatMap(freigabenAus).length;
   const verb = s.verbindung === "ok" ? (s.modus || "beispiel") : s.verbindung;
 

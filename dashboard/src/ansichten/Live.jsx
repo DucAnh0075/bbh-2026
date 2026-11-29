@@ -180,9 +180,21 @@ function Baum({ v }) {
   const tickets = useMemo(() => stabilSortieren(v.tickets || [], reihen.current[v.id]), [v.tickets, v.id]);
   const gruppen = nachAbteilung(tickets);
   const aenderungen = s.aenderungen[v.id] || {};
+  // Was sich gerade geändert hat, als ein Satz über dem Baum (verschwindet mit der Hervorhebung).
+  const zaehl = { neu: 0, zurueck: 0, geaendert: 0 };
+  for (const x of Object.values(aenderungen)) zaehl[x.art] = (zaehl[x.art] || 0) + 1;
+  const en = t.sprache === "en";
+  const teile = [
+    zaehl.neu && `${zaehl.neu} ${en ? "new" : "neu"}`,
+    zaehl.zurueck && `${zaehl.zurueck} ${en ? "withdrawn" : "zurückgezogen"}`,
+    zaehl.geaendert && `${zaehl.geaendert} ${en ? "changed" : "geändert"}`,
+  ].filter(Boolean);
   return (
     <section className="baum">
-      <h2 className="titel">{t("baum")}</h2>
+      <h2 className="titel">
+        {t("baum")}
+        {teile.length > 0 && <span key={teile.join()} className="baum-gerade">{en ? "Just now" : "Gerade"}: {teile.join(" · ")}</span>}
+      </h2>
       <div className="baum-liste scroll">
         {!gruppen.length && <div className="leer">{t("baum.leer")}</div>}
         {gruppen.map((g) => (

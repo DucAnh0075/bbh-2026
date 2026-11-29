@@ -174,3 +174,6 @@
   .weg { margin-top: 10px; }
   .baum { margin-top: 10px; }
 }
+
+/* Zusammenfassung der letzten Änderung über dem Baum */
+.baum-gerade { margin-left: 4px; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: var(--fg-stark); background: var(--lime); border-radius: 6px; padding: 1px 8px; animation: marke 4.5s ease-out forwards; }

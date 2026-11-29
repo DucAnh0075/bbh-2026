@@ -170,6 +170,7 @@ export default function DemoSteuerung({ schliessen }) {
             <button className="knopf dunkel demo-breit" disabled={beschaeftigt || fertig} onClick={() => laufen(() => a.schritt())}>
               {t("demo.weiter")}
             </button>
+            <div className="leise klein demo-tasten">{t.sprache === "en" ? "Keys: → next step · D demo panel · 1–4 screens" : "Tasten: → nächster Schritt · D Demo-Fenster · 1–4 Bildschirme"}</div>
             {schritt > 0 && (
               <button className="knopf klein demo-vonvorn" disabled={beschaeftigt} onClick={() => laufen(() => a.szenarioLaden(info.name))}>
                 {t.sprache === "en" ? "Restart scenario" : "Szenario von vorn"}
