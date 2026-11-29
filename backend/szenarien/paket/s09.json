@@ -1,0 +1,73 @@
+{
+  "name": "s09",
+  "beschreibung": "S09: Internet weg vor einem Kundentermin. Veralteter Wissenseintrag nach Router-Tausch, Gebietsstörung des Anbieters, Geste aus Präzedenz.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {"vorlauf": true},
+    {"verlauf": {"situation": "S09", "index": 3},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_internet", "frist_genannt": "2026-11-28T11:00", "sprache": "en",
+                    "meldungen": [["defekt", "ja"]]}},
+    {"verlauf": {"situation": "S09", "index": 4},
+     "verstanden": {"behauptungen": [{"quelle": "auto_reply", "gegenstand": "Router", "aussage": "Vodafone Station"}]}},
+    {"verlauf": {"situation": "S09", "index": 5},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_internet", "sprache": "en",
+                    "meldungen": [["defekt", "ja"], ["gast_reset", "ja"], ["altes_netz_sichtbar", "ja"]]}},
+    {"pruefe": {"id": "S09#D1", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S09"}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/wissen_sperren/", "wohnung": "S09", "status": ["erledigt"]}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/wissen/", "wohnung": "S09"}}]}}},
+    {"offen": "keine Korrektur an den Gast: Behauptung zum Router-Modell widerspricht keiner Regel (nur Ausstattungsstatus); Gast hoch nicht prüfbar — workflows/wissenskonflikt",
+     "pruefe": {"id": "S09#P1", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "defekt", "wohnung": "S09"}},
+      {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S09"}},
+      {"nachricht": {"res": "S09", "code_beginnt": "gaestekommunikation/korrektur"}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/wissen/", "wohnung": "S09"}}]}}},
+    {"paket": {"situation": "S09", "nummer": 1},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_internet", "merkmale": ["aerger"], "sprache": "en",
+                    "meldungen": [["defekt", "ja"]]}},
+    {"offen": "Wegwahl wählt storno (Handwerker am Samstag nicht erreichbar) statt reparatur_spaeter mit Überbrückungs-Nachricht — wegwahl, workflows/defekt",
+     "pruefe": {"id": "S09#1", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "defekt", "wohnung": "S09", "weg": "reparatur_spaeter"}},
+      {"nachricht": {"res": "S09", "code_beginnt": "ueberbrueckung"}},
+      {"ticket": {"schluessel_beginnt": "handwerker/auftrag", "wohnung": "S09"}}]}}},
+    {"paket": {"situation": "S09", "nummer": 2},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_internet",
+                    "meldungen": [["ursache_extern", "anbieter"], ["dauer_bis", "13:00"]],
+                    "gilt_fuer": {"ebene": "plz", "id": "S09", "von": "2026-11-28T10:50", "bis": "2026-11-28T13:00", "art": "stoerung"}}},
+    {"offen": "gilt_fuer.id nimmt keine Situationsnummer: Haus/PLZ von Sxx werden nicht aufgelöst (Kennung wäre Pakettext), Geltungsbereich leer bzw. nur die Meldewohnung — eingang/kern._bereich",
+     "pruefe": {"id": "S09#2", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "defekt", "wohnung": "S09", "weg": "extern"}},
+      {"protokoll": {"art": "WEG", "enthaelt": "extern"}},
+      {"ticket": {"schluessel_beginnt": "handwerker/auftrag", "wohnung": "S09", "status": ["zurueckgezogen"]}},
+      {"vorgang": {"fallart": "information", "wohnung": "S05"}}]}}},
+    {"offen": "gilt_fuer.id nimmt keine Situationsnummer: Haus/PLZ von Sxx werden nicht aufgelöst (Kennung wäre Pakettext), Geltungsbereich leer bzw. nur die Meldewohnung — eingang/kern._bereich",
+     "pruefe": {"id": "S05#D10", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "information", "wohnung": "S05"}},
+      {"kein": {"nachricht": {"res": "S05", "code_beginnt": "stoerung"}}}]}}},
+    {"paket": {"situation": "S09", "nummer": 3},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_internet", "merkmale": ["aerger"], "sprache": "en",
+                    "meldungen": [["gast_selbsthilfe", "telefon_treppenhaus"]]}},
+    {"pruefe": {"id": "S09#3", "ausdruck":
+      {"fakt": {"fakt": "gast_selbsthilfe", "wohnung": "S09"}}}},
+    {"paket": {"situation": "S09", "nummer": 4},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_internet", "sprache": "en", "meldungen": [["defekt", "nein"]]}},
+    {"offen": "„wieder da“ (Absender Gast aus aus_paket) widerspricht defekt=ja des namentlichen Absenders aus dem Verlauf, Wert bleibt ja, Vorgang bleibt offen — eingang/tagebuch",
+     "pruefe": {"id": "S09#4", "ausdruck": {"vorgang": {"fallart": "defekt", "wohnung": "S09", "weg": "extern", "status": ["erledigt"]}}}},
+    {"paket": {"situation": "S09", "nummer": 5},
+     "verstanden": {"anliegen": [{"art": "entschaedigung"}], "sprache": "en"}},
+    {"pruefe": {"id": "S09#5", "ausdruck":
+      {"ticket": {"schluessel_beginnt": "gaesteservice/entscheidung/", "res": "S09", "status": ["wartet_freigabe"]}}}},
+    {"offen": "frühere WLAN-Beschwerde liegt ohne Text (Vorlauf text=False) nur als Gespräch im Archiv, W6 findet keine Meldung der Familie internet, kein Präzedenz-Vorschlag — waechter/fruehere, vorlauf",
+     "pruefe": {"id": "S09#D3", "ausdruck": {"alle": [
+      {"fakt": {"fakt": "fruehere_meldungen", "wohnung": "S09"}},
+      {"ticket": {"schluessel_beginnt": "gaesteservice/entscheidung/", "res": "S09", "detail": {"vorschlag_grund": "frühere Geste"}}}]}}},
+    {"offen": "kein Mechanismus für sichtbares Alt-Netz (Fakt unbekannt, keine Folgeaufgabe Altgerät entfernen) — Stufe 5, runde",
+     "pruefe": {"id": "S09#D2", "ausdruck":
+      {"protokoll": {"art": "FOLGE", "enthaelt": "Altgerät"}}}},
+    {"pruefe": {"id": "S09#D4", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S09"}},
+      {"kein": {"ticket": {"schluessel_beginnt": "automatik/", "res": "S09"}}},
+      {"kein": {"ticket": {"schluessel_beginnt": "gaestekommunikation/guide", "res": "S09"}}}]}}}
+  ]
+}
