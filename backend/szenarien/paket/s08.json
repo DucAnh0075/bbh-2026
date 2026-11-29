@@ -1,0 +1,71 @@
+{
+  "name": "s08",
+  "beschreibung": "Situation S08 (Spec §34, R49, R50): Doppelbuchung, die der Wächter im Vorlauf findet. Die später angelegte Buchung zieht vor der Anreise in Wohnung S05 um, ihr Guide wird angehalten; Gepäckfrage der bleibenden Anreise. Prüfpunkte = Zeilen S08 in docs/ABDECKUNG.md.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {"vorlauf": true, "titel": "Vorlauf: Wächter finden die Doppelbuchung"},
+    {"pruefe": {"id": "S08#P1", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "doppelbuchung", "wohnung": "S08"}},
+      {"protokoll": {"art": "WAECHTER", "enthaelt": "(später angelegt) zieht um (erkennbar seit 26.11. 22:14)"}}
+    ]}}},
+    {"pruefe": {"id": "S08#D5", "ausdruck": {"vorgang": {"fallart": "doppelbuchung", "wohnung": "S08", "status": ["offen"]}}}},
+    {"pruefe": {"id": "S08#D1", "ausdruck": {"alle": [
+      {"protokoll": {"art": "NEU", "enthaelt": "zentrale_planung/hold/{res:S08}#1: {name:S05}"}},
+      {"ticket": {"schluessel_beginnt": "zentrale_planung/hold/", "res": "S08", "status": ["ausgefuehrt"]}},
+      {"ticket": {"schluessel_beginnt": "gaestekommunikation/umzug_angebot/", "res": "S08", "status": ["erledigt"], "vor": "2026-12-01T10:00"}}
+    ]}}},
+    {"offen": "Kette-Zeile nicht prüfbar: der Doppelbuchungs-Vorgang hat keine Dringlichkeit und damit keine Kette (wegwahl.kette), praedikat hat keine Form für die Kette — kern/wegwahl, praedikat", "pruefe": {"id": "S08#D3", "ausdruck": {"protokoll": {"art": "LAGE", "enthaelt": "Kette"}}}},
+    {
+      "zeit": "2026-11-28T18:00", "annahme": true,
+      "titel": "Gast S08 stimmt dem Umzug in Wohnung S05 zu",
+      "als": "gast", "absender": "Gast", "reservierung": "S08", "vorgang": 1,
+      "text": "Ja, der Umzug in die andere Wohnung passt für uns.",
+      "verstanden": {"meldungen": [["umzug_zustimmung", "ja"]]}
+    },
+    {"pruefe": {"id": "S08#D4", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "reinigung/streichen/", "res": "S08", "status": ["erledigt"]}},
+      {"ticket": {"schluessel_beginnt": "reinigung/anlegen/", "res": "S08", "status": ["erledigt"]}},
+      {"protokoll": {"art": "NEU", "enthaelt": "reinigung/anlegen/{res:S08}#1: Abreise-Reinigung von {res:S08} in {name:S05}"}},
+      {"protokoll": {"art": "NEU", "enthaelt": "reinigung/streichen/{res:S08}#1: Abreise-Reinigung von {res:S08} in {name:S08}"}}
+    ]}}},
+    {"paket": {"situation": "S08", "nummer": 1}, "verstanden": {"fallart": "doppelbuchung"}},
+    {"pruefe": {"id": "S08#1", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "zentrale_planung/umbuchung/", "res": "S08", "status": ["erledigt"]}},
+      {"protokoll": {"art": "NACHRICHT", "enthaelt": "gaestekommunikation/guide/{res:S08}#1: Gast den Guide für {name:S05}"}},
+      {"nachricht": {"res": "S08", "code_beginnt": "gaestekommunikation/guide"}}
+    ]}}},
+    {"zeit": "2026-12-01T10:05", "uhr": true, "titel": "S08#2: Termin der Automatik, Guide an den Umziehenden"},
+    {"pruefe": {"id": "S08#2", "ausdruck": {"eines": [
+      {"protokoll": {"art": "IGNORIERT", "enthaelt": "Guide {res:S08} nicht versendet: Automatik für diese Buchung (ausgesetzt)"}},
+      {"nachricht": {"res": "S08", "code_beginnt": "gaestekommunikation/guide"}}
+    ]}}},
+    {"pruefe": {"id": "S08#D2", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "automatik/aussetzen/", "res": "S08", "status": ["erledigt"], "vor": "2026-12-01T10:00"}},
+      {"protokoll": {"art": "IGNORIERT", "enthaelt": "Guide {res:S08} nicht versendet"}},
+      {"ticket": {"schluessel_beginnt": "gaestekommunikation/guide/", "res": "S08", "status": ["erledigt"]}},
+      {"protokoll": {"art": "NACHRICHT", "enthaelt": "gaestekommunikation/guide/{res:S08}#1: Gast den Guide für {name:S05}"}}
+    ]}}},
+    {"zeit": "2026-12-02T10:05", "uhr": true, "titel": "S08#3: Termin der Automatik, Guide an die Anreise am 04.12."},
+    {"offen": "Code-Wechsel ab 01.12. kommt nur über die Mail mit Geltung Haus (gilt_fuer ebene haus braucht die Haus-ID; das Szenario kann sie nicht als Sxx nennen), und praedikat kann die Anreise am 04.12. (keine Situationsbuchung) nicht nennen — kern._bereich/information.code_schluessel, praedikat", "pruefe": {"id": "S08#3", "ausdruck": {"alle": [
+        {"protokoll": {"art": "FAKT", "enthaelt": "code_wechsel"}},
+        {"protokoll": {"art": "NACHRICHT", "enthaelt": "Guide an"}}
+      ]}}},
+    {"paket": {"situation": "S08", "nummer": 4},
+     "verstanden": {"fallart": "doppelbuchung", "meldungen": [["anliegen", "{\"art\": \"gepaeck\", \"gegenstand\": \"\", \"wert\": \"\"}", "gepaeck"]]}},
+    {
+      "zeit": "2026-12-03T14:00", "annahme": true,
+      "titel": "Reinigung meldet Wohnung S08 nach der Abreise von Gast S09 fertig",
+      "fakt": "reinigung_ende", "wert": "2026-12-03T14:00", "vorgang": 1, "bezug": "S08",
+      "rolle": "reinigung", "absender": "Reinigung"
+    },
+    {"pruefe": {"id": "S08#4", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "gaestekommunikation/info/", "wohnung": "S08", "status": ["erledigt"], "vor": "2026-12-03T14:01"}},
+      {"protokoll": {"art": "NACHRICHT", "enthaelt": "/gepaeck_ja#1: Gast zum Gepäck antworten: ja"}}
+    ]}}},
+    {"paket": {"situation": "S08", "nummer": 5},
+     "wenn_nicht": {"ticket": {"schluessel_beginnt": "zentrale_planung/umbuchung/", "res": "S08", "status": ["erledigt"]}},
+     "verstanden": {"fallart": "doppelbuchung"}},
+    {"pruefe": {"id": "S08#5", "ausdruck": {"protokoll": {"art": "SZENARIO", "enthaelt": "S08#5 übersprungen"}}}}
+  ]
+}
