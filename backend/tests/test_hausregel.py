@@ -1,17 +1,13 @@
 """Task 34: Hausregeln, Lärm und Haustiere (Spec §28, A8, A10). Alles auf der Miniwelt.
 
 MAIL3 (30.11. 09:41, Lärm Bahnblick) betrifft M4, dort ist R6 (29.11.–03.12.) anwesend.
-Stufe 0 ersetzt `verstanden`. `frist_genannt` (ISO) steht zusätzlich als Meldung im Problem,
-bis der Kern sie selbst überträgt (KERN-BEDARF im Bericht).
+Stufe 0 ersetzt `verstanden`. `frist_genannt` (ISO) kommt aus Stufe 0; der Kern trägt sie
+als Meldung an jedes Problem (K3).
 """
 import json
 
-import pytest
-
 from pipeline import eingang
-from pipeline.aussenwelt import Aussenwelt
 from pipeline.kern import bauen
-from pipeline.workflows import hausregel
 from tests.conftest import K3, M2, M4, MAIL3, N2, R3, R6, R15, t
 
 WARNUNG = f"gaestekommunikation/info/{R6}/hausregel_warnung#1"
@@ -21,20 +17,22 @@ def neu(start="2026-11-30T09:00"):
     return bauen("mini", t(start), stufe2=False)
 
 
-def beschwerde(p, zeit, wohnung, symptom, meldungen=(), text="Beschwerde", absender="Hausverwaltung Süd"):
+def beschwerde(p, zeit, wohnung, symptom, meldungen=(), text="Beschwerde", absender="Hausverwaltung Süd",
+               frist=None):
     p.vorspulen(t(zeit))
+    verstanden = {"probleme": [{"fallart": "hausregel", "symptom": symptom, "objekt": "wohnung",
+                                "meldungen": [list(m) for m in meldungen]}]}
+    if frist:
+        verstanden["frist_genannt"] = frist          # Stufe 0; der Kern trägt sie ans Problem
     s = eingang.nachricht(t(zeit), "hausverwaltung", absender, text, p.welt, wohnung=wohnung,
-                          quelle="mail",
-                          verstanden={"probleme": [{"fallart": "hausregel", "symptom": symptom,
-                                                    "objekt": "wohnung",
-                                                    "meldungen": [list(m) for m in meldungen]}]})
+                          quelle="mail", verstanden=verstanden)
     return p.einliefern(s)
 
 
 def mail3(p):
     m = next(m for m in p.welt.mails if m["id"] == MAIL3)
     return beschwerde(p, "2026-11-30T09:41", M4, "laerm",
-                      [("beschwerde_nr", "3", MAIL3), ("frist_genannt", "2026-12-02")],
+                      [("beschwerde_nr", "3", MAIL3)], frist="2026-12-02",
                       text=f"{m['subject']}\n{m['body']}", absender=m["from"]["name"])
 
 
@@ -42,21 +40,6 @@ def vorgang(p, wohnung=M4):
     vs = [v for v in p.vorgaenge.values() if v.fallart == "hausregel" and wohnung in v.wohnung_ids]
     assert len(vs) == 1
     return vs[0]
-
-
-@pytest.fixture
-def storno_aktion(monkeypatch):
-    """Stand-in für den KERN-BEDARF in `aussenwelt.ausfuehren` (Aktion `storno_kulanz`)."""
-    alt = Aussenwelt.ausfuehren
-
-    def ausfuehren(self, tk, jetzt):
-        if tk.soll.aktion == "storno_kulanz":
-            beleg = hausregel.storno_ausfuehren(self, tk)
-            self.belege[tk.id] = beleg
-            return beleg
-        return alt(self, tk, jetzt)
-
-    monkeypatch.setattr(Aussenwelt, "ausfuehren", ausfuehren)
 
 
 def test_beschwerde_warnung_vor_ruhezeit():
@@ -161,7 +144,7 @@ def test_haustier_anfrage_inserat_falsch():
     assert not any(k.startswith("gaesteservice/storno_kulanz/") for k in v.tickets)
 
 
-def test_storno_ohne_gebuehr_freigabe(storno_aktion):
+def test_storno_ohne_gebuehr_freigabe():
     p = neu("2026-11-28T10:00")
     v = _haustier_anfrage(p)
     p.vorspulen(t("2026-11-29T11:00"))
@@ -203,7 +186,7 @@ def test_angebot_ohne_antwort_schliesst_anfrage():
 
 def test_frist_nicht_iso_gilt_als_nicht_genannt():
     p = neu()
-    beschwerde(p, "2026-11-30T09:41", M4, "laerm", [("frist_genannt", "Mittwoch")])
+    beschwerde(p, "2026-11-30T09:41", M4, "laerm", frist="Mittwoch")
     st = vorgang(p).tickets["objektbetreuung/stellungnahme#1"]
     assert st.soll.frist == t("2026-12-02T09:41")            # Standard 48 Std.
     assert st.soll.detail("frist_quelle") == "standard"

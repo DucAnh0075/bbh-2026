@@ -313,7 +313,7 @@ def folgen(v, k) -> list[tuple[int, Meldung]]:
 
 def folgevorgaenge(v, k) -> list[dict]:
     """Jede Anreise bis zur Freigabe: Vorgang „Anreise gefährdet“ (dort `vorab_umzug`, T39).
-    Der Kern legt je Fallart einen Folge-Vorgang an; die erste gefährdete Anreise zählt."""
+    Der Kern legt je Fallart und `betrifft_res` einen Folge-Vorgang an (K3)."""
     if _frei(v):
         return []
     w, von, bis = _w(v), _seit(v).date(), _sperre_bis(v)

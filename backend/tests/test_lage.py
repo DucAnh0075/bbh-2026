@@ -100,7 +100,7 @@ def test_kontext_positivliste(welt):
         assert set(a) == {"id", "name", "stockwerk", "plaetze", "betten", "ausstattung", "grund"}
     assert ki_kontext.verstehen(signal("Code 9876 geht nicht"), welt)["text"] == f"Code {token('9876')} geht nicht"
     vk = ki_kontext.verstehen(signal("x"), welt)
-    assert set(vk) == {"text", "rolle", "wohnung", "reservierung", "wohnungen", "fallarten", "symptome", "fakten",
+    assert set(vk) == {"text", "zeit", "rolle", "wohnung", "reservierung", "wohnungen", "fallarten", "symptome", "fakten",
                        "ausstattung", "ausstattung_haus"}   # T40
     assert "gast_selbsthilfe" in vk["fakten"] and "lage" not in vk["fakten"]
     assert ki_kontext.als_text(k)  # serialisierbar

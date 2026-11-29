@@ -86,6 +86,7 @@ KERN_FAKTEN = frozenset({
     "ankunft_eta", "gast_drin", "reinigung_start", "reinigung_ende", "akku_prozent",
     "zusage", "zusage_erfuellt", "behauptung", "anliegen", "gilt_fuer", "rueckbau_geklaert",
     "fruehere_meldungen", "betrag_entschieden", "nachscan", "geraet_ereignis",
+    "frist_genannt", "weg",           # K3: Frist aus Stufe 0; Weg schreibt der Kern (auch T39)
 })
 # Wer mit `defekt=nein` die Stufen 1–3 zugleich setzt (R40).
 BEHEBT_ROLLEN = frozenset({"handwerker", "objektbetreuung", "hausverwaltung", "scan", "mensch"})
@@ -175,6 +176,7 @@ class Pipeline:
         self._in_runde = False                   # runde.planen nicht verschachtelt
         self.vorlauf_um: datetime | None = None   # gesetzt von vorlauf.vorlauf; Wächter ab hier
         self._widerspr: set[tuple[int, str]] = set()   # Workflow-Widersprüche (§19 Schritt 7)
+        self._blocker_mengen: set[frozenset] = set()   # K3: BLOCKER je Ressourcen-Menge nur einmal
 
     # ------------------------------------------------------------------ Hilfen
 
@@ -504,16 +506,40 @@ class Pipeline:
             self._schreiben("ZUORDNEN", f"V{v.id}: Gastgeschichte, Fallart zusage", v.id)
         for z in vs.zusagen:
             abteilung = z.abteilung or signal.rolle
-            schluessel = f"{z.art}/{res or w or ''}"
-            wert = json.dumps({"art": z.art, "wert": z.wert, "abteilung": abteilung,
-                               "faellig": z.faellig.isoformat() if z.faellig else None,
-                               "von": signal.absender}, sort_keys=True, ensure_ascii=False)
+            daten = {"art": z.art, "wert": z.wert, "abteilung": abteilung,
+                     "faellig": z.faellig.isoformat() if z.faellig else None,
+                     "von": signal.absender}
+            schluessel = self._zusage_schluessel(v, f"{z.art}/{res or w or ''}", daten)
+            wert = json.dumps(daten, sort_keys=True, ensure_ascii=False)
             text = f"V{v.id}: {z.art}" + (f" {z.wert}" if z.wert else "")
             if z.faellig is not None:
                 text += f", fällig {z.faellig:%d.%m. %H:%M}"
             self._schreiben("ZUSAGE", zahlenschutz(f"{text} ({abteilung})"), v.id)
             self._eintragen(v, Meldung("zusage", wert, schluessel), signal)
         merken(v)
+
+    @staticmethod
+    def _zusage_schluessel(v: Vorgang, basis: str, daten: dict) -> str:
+        """K3/T25: weitere Zusagen gleicher Art je Buchung überschreiben nicht, sie bekommen
+        `<art>/<res>/<n>`. Gleiche Zusage (Wert, Fälligkeit, Abteilung) behält ihren Schlüssel.
+        Spät-Checkout und Früh-Check-in gibt es je Buchung nur einmal: die neue gilt."""
+        from pipeline.workflows import zusage as zusage_wf    # noqa: PLC0415
+        if daten["art"] in zusage_wf.ZEITEN:
+            return basis
+        gleich = ("wert", "faellig", "abteilung")
+        n = 1
+        while True:
+            key = basis if n == 1 else f"{basis}/{n}"
+            roh = v.wert("zusage", key)
+            if roh is None:
+                return key
+            try:
+                alt = json.loads(roh)
+            except ValueError:
+                alt = {}
+            if all(alt.get(f) == daten[f] for f in gleich):
+                return key
+            n += 1
 
     def _widerspricht(self, b, blatt: dict) -> str | None:
         """Regel aus `workflows.wissenskonflikt.widerspricht` (Tasks 26–39); fehlt sie,
@@ -590,7 +616,8 @@ class Pipeline:
                     merken(ziel)
                     continue
                 fallart = "sonstiges"
-            for v in self._zuordnen_problem(sig, vs, Problem(fallart, None, "wohnung", (m,)),
+            ms = tuple(self._mit_frist(vs, [m]))
+            for v in self._zuordnen_problem(sig, vs, Problem(fallart, None, "wohnung", ms),
                                             merken):
                 v.geschichte = v.geschichte or res
 
@@ -639,7 +666,12 @@ class Pipeline:
             return
         haus = gf["id"]
         h = next((o for o in self.vorgaenge.values()
-                  if o.umfang == "haus" and o.haus_id == haus and o.status == "offen"), None)
+                  if o.umfang == "haus" and o.haus_id == haus and o.status == "offen"
+                  and o.fallart == "gebaeude"            # K3/T25: nur der passende Haus-Vorgang
+                  and (any(i in self.vorgaenge
+                           and self.vorgaenge[i].wert("gilt_fuer", schluessel) is not None
+                           for i in o.verknuepft)
+                       or (gf.get("symptom") and o.symptom == gf.get("symptom")))), None)
         if h is None:
             h = self._vorgang_anlegen(signal)("gebaeude", gf.get("symptom"), bereich, haus)
             h.umfang = "haus"
@@ -648,6 +680,9 @@ class Pipeline:
             v.verknuepft.append(h.id)
             self._schreiben("VERKNÜPFT", f"V{h.id} entsteht aus V{v.id}: Haus-Vorgang "
                                          f"({gf.get('art')})", h.id)
+        elif v.id not in h.verknuepft:
+            h.verknuepft.append(v.id)
+            v.verknuepft.append(h.id)
         self._haus_fenster[h.id] = (eingang._zeit(gf.get("von")), eingang._zeit(gf.get("bis")))
         self._eintragen(h, Meldung("umfang_bestaetigt", "ja"), signal)
         merken(h)
@@ -877,12 +912,20 @@ class Pipeline:
         if not vs.probleme:
             objekt = signal.objekt or "wohnung"
             return [(Problem(vs.fallart, vs.symptom, objekt, tuple(vs.meldungen)),
-                     list(vs.meldungen))]
+                     self._mit_frist(vs, vs.meldungen))]
         paare = []
         for i, p in enumerate(vs.probleme):
             meldungen = list(p.meldungen) + (list(vs.meldungen) if i == 0 else [])
             paare.append((p, meldungen))
-        return paare
+        return [(p, self._mit_frist(vs, ms)) for p, ms in paare]
+
+    @staticmethod
+    def _mit_frist(vs: Verstaendnis, meldungen) -> list[Meldung]:
+        """K3: eine genannte Frist (Stufe 0) gilt für jedes Problem der Nachricht."""
+        meldungen = list(meldungen)
+        if vs.frist_genannt and not any(m.fakt == "frist_genannt" for m in meldungen):
+            meldungen.append(Meldung("frist_genannt", vs.frist_genannt))
+        return meldungen
 
     def _kalender(self, signal: Signal) -> None:
         d = signal.daten
@@ -893,6 +936,12 @@ class Pipeline:
                 self.kalender.buchen(wohnung, d["von"], d["bis"], d.get("reservierung"))
             except HoldKonflikt as fehler:
                 self._schreiben("IGNORIERT", str(fehler), fehler.vorgang_id)
+                holder = self.vorgaenge.get(fehler.vorgang_id)
+                if holder is not None and holder.status != "erledigt":   # K3/T39: Kosten am Holder
+                    wert = f"{d['von']:%Y-%m-%d}/{d['bis']:%Y-%m-%d}"
+                    self._eintragen(holder, Meldung("buchung_abgelehnt", wert, fehler.wohnung_id),
+                                    self._system_signal(holder))
+                    self._kaskade([holder], signal.zeit)
                 return
         elif art == "storno":
             res_id = d.get("reservierung")
@@ -966,6 +1015,11 @@ class Pipeline:
                 return
             if runde == MAX_FIXPUNKT:
                 self._ressourcen_stand = len(self.aw.ressourcen)
+                menge = frozenset((_art(self.aw.ressourcen[i].art), self.aw.ressourcen[i].id)
+                                  for i in neu)
+                if menge in self._blocker_mengen:
+                    return
+                self._blocker_mengen.add(menge)
                 self._schreiben("BLOCKER", f"keine stabile Lage nach {MAX_FIXPUNKT} Runden "
                                            "Ressourcen-Abgleich, an lead_objektbetreuung")
                 self.aw.posteingang.setdefault("lead_objektbetreuung", []).append(
@@ -1019,7 +1073,11 @@ class Pipeline:
 
         # 6a. Folge-Vorgänge
         for f in getattr(w, "folgevorgaenge", lambda v, k: [])(v, k):
-            if any(o.ursache == v.id and o.fallart == f["fallart"] for o in self.vorgaenge.values()):
+            betrifft = next((m.wert for m in f.get("meldungen", [])
+                             if m.fakt == "betrifft_res"), None)   # K3/T35: je Anreise einer
+            if any(o.ursache == v.id and o.fallart == f["fallart"]
+                   and (betrifft is None or o.wert("betrifft_res") == betrifft)
+                   for o in self.vorgaenge.values()):
                 continue
             vid = max(self.vorgaenge, default=0) + 1
             wohnungen = list(f.get("wohnung_ids") or v.wohnung_ids)
@@ -1120,7 +1178,9 @@ class Pipeline:
         v.ausweich_basis = {wid for wid, _ in d.geprueft}
 
         # 4a. Wegwahl
-        if v.fallart == "defekt" and v.wohnung_ids and v.wert("defekt", self._objekt_bezug(v)) != "nein":
+        if v.wohnung_ids and ((v.fallart == "defekt"
+                               and v.wert("defekt", self._objekt_bezug(v)) != "nein")
+                              or v.fallart == wegwahl.ANREISE_FALLART):   # K3/T39
             v.kette = wegwahl.kette(v, d, k)
             v.karte = wegwahl.karte(v, d, k)
             v.weg = v.karte[0]
@@ -1145,6 +1205,9 @@ class Pipeline:
         abgleich.abgleichen(v, soll, erledigt, self.aw, self.protokoll, self.uhr.jetzt(),
                             self.schwelle, self.beruhigung_min, self._freigeber(v))
         v.abhaengig = self._abhaengig(v)
+        liest = getattr(w, "liest", None)          # K3/T32: zusätzliche gelesene Ressourcen
+        if liest is not None:
+            v.abhaengig |= set(liest(v, k))
 
     def _sonderweg(self, v: Vorgang, k: Kontext, soll: list[SollTicket]) -> list[SollTicket]:
         """Task 20: `sonderweg.ergaenzen` ergänzt das Soll; Meldungen mit Rolle `gemini`,

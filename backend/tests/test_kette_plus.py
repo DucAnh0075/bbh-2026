@@ -125,11 +125,10 @@ def test_hold_lehnt_buchung_ab_kosten():
     assert p.kalender.belegung(M2, date(2026, 12, 4), date(2026, 12, 6),
                                ausser_vorgang=1) is None   # Buchung kam nicht an
 
-    # KERN-BEDARF (siehe Report): der Kern trägt die Ablehnung als Fakt
-    # `buchung_abgelehnt` (Bezug = gehaltene Wohnung) am Holder ein und rechnet ihn neu.
-    # Bis dahin setzt der Test den Stand direkt und rechnet die Karte nach.
-    v1.stand[("buchung_abgelehnt", M2)] = "2026-12-04/2026-12-06"
-    umzug = karte(v1, v1.dringlichkeit, p._kontext())[0]
+    # Der Kern trägt die Ablehnung als Fakt `buchung_abgelehnt` (Bezug = gehaltene Wohnung)
+    # am Holder ein und rechnet ihn neu (K3).
+    assert v1.wert("buchung_abgelehnt", M2) == "2026-12-04/2026-12-06"
+    umzug = v1.karte[0]
     assert umzug.name == "umzug"
     assert ("Entgangener Umsatz Musterhof 2: 2 Nächte", 300.0) in umzug.kosten
 

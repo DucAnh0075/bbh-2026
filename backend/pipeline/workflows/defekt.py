@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from pipeline import regeln
-from pipeline.dringlichkeit import frist_fuer, zuschlag_faellig
+from pipeline.dringlichkeit import frist_fuer, kauf_frist, zuschlag_faellig
 from pipeline.modell import BEZUG_STANDARD, Meldung, SollTicket, wer
 from pipeline.workflows import gast_info, selbsthilfe, storno
 
@@ -293,7 +293,7 @@ def soll(v, k) -> list[SollTicket]:
             out.append(SollTicket(
                 schluessel=kauf, abteilung="handwerker", aktion="teilkauf",
                 ergebnis=f"{T} kaufen", eltern=auftrag_key, betrag_eur=preis, betrag_offen=offen,
-                teuer=True, details=kauf_details, nachweis="teil_verbaut"))
+                frist=_kauf_frist(v, k), teuer=True, details=kauf_details, nachweis="teil_verbaut"))
             out.append(SollTicket(
                 schluessel=f"finanzen/ausgabe/{T}#{r}", abteilung="finanzen", aktion="buchung",
                 ergebnis=f"Ausgabe für {T} buchen", eltern=kauf, betrag_eur=preis,
@@ -428,3 +428,13 @@ def folgeaufgaben(v, k):
 
 def abgeschlossen(v, k) -> bool:
     return v.wert("defekt", _objekt(v)) == "nein"
+
+
+def _kauf_frist(v, k):
+    """K3/T39: Teilkauf bis Ladenschluss am Tag der Meldung `teil_noetig` (§31);
+    ohne offenen Laden keine Frist (die Lagerentnahme bleibt der Weg)."""
+    w = v.wohnung_ids[0] if v.wohnung_ids else None
+    if w is None or w not in k.welt.wohnungen:
+        return None
+    seit = v.seit.get(("teil_noetig", "")) or v.stufe_seit
+    return kauf_frist(seit, k.welt.wohnung(w).land) if seit is not None else None
