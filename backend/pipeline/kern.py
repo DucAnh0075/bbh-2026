@@ -489,8 +489,11 @@ class Pipeline:
         kandidaten = [v for v in self.vorgaenge.values()
                       if v.status != "erledigt" and v.fallart not in ausser
                       and (fallart is None or v.fallart == fallart)
-                      and ((res is not None and v.geschichte == res)
+                      and ((res is not None and v.geschichte == res
+                            and v.wert("betrifft_res") in (None, res))
                            or (res is None and w is not None and w in v.wohnung_ids))]
+        # K4: ein Folge-Vorgang für die Anreise eines anderen Gasts (betrifft_res) erbt die
+        # Gastgeschichte, gehört aber nicht diesem Gast.
         return max(kandidaten, key=lambda v: v.id) if kandidaten else None
 
     def _zusagen(self, signal: Signal, vs: Verstaendnis, merken) -> None:

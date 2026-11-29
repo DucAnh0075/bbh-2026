@@ -51,3 +51,25 @@ def test_klick_ticket_id_mit_platzhalter(welt):
     res = welt.aufloesen("S14", "reservierung")
     assert szenario.ticket_id("V1/gast_info/{res:S14}#1", welt) == f"V1/gast_info/{res}#1"
     assert szenario.ticket_id("V1/gast_info/S14#1", welt) == f"V1/gast_info/{res}#1"
+
+
+# ---------- 3: Anliegen an den eigenen Vorgang, nicht an fremde Anreise ----------
+
+def test_anliegen_nicht_an_fremde_anreise(monkeypatch):
+    from pipeline.modell import Meldung
+    from pipeline.workflows import defekt
+    from tests.conftest import R12
+
+    def folgevorgaenge(v, k):
+        return [{"fallart": "anreise_gefaehrdet", "meldungen": [
+            Meldung("betrifft_res", R12), Meldung("anreise", "2026-12-09"),
+            Meldung("reparatur_fruehestens", "2026-12-10")]}]
+    monkeypatch.setattr(defekt, "folgevorgaenge", folgevorgaenge, raising=False)
+    p = neu()
+    sag(p, "2026-12-03T09:00", "gast", "Dusche kaputt", DUSCHE, reservierung=R1)
+    kind = next(v for v in p.vorgaenge.values() if v.fallart == "anreise_gefaehrdet")
+    assert kind.id > 1
+    zeilen = sag(p, "2026-12-03T09:20", "gast", "Wir wollen umziehen.",
+                 {"anliegen": [{"art": "umzug"}]}, reservierung=R1)
+    ziel = [z for z in zeilen if z.art == "ZUORDNEN" and "Anliegen umzug" in z.text]
+    assert ziel and ziel[0].vorgang_id == 1
