@@ -5,6 +5,15 @@ import { useT } from "../i18n.js";
 import { ohneCodes, zeitpunkt } from "../format.js";
 import "./demo.css";
 
+/** "paket/s05" -> "Paket S05", "dusche" -> "Dusche in drei Akten" */
+function szenarioName(n, en) {
+  if (!n) return "";
+  if (n === "dusche") return en ? "Shower in three acts" : "Dusche in drei Akten";
+  const m = String(n).match(/^paket\/s(\d+)$/i);
+  if (m) return `${en ? "Pack" : "Paket"} S${m[1]}`;
+  return String(n).replace(/_/g, " ");
+}
+
 const LOKAL = {
   de: {
     "demo.plus15": "+15 Min.",
@@ -143,13 +152,15 @@ export default function DemoSteuerung({ schliessen }) {
       </div>
 
       <div className="demo-abschnitt">
-        <small className="demo-etikett">{info?.name && !["dusche", "Dusche in drei Akten"].includes(info.name) ? `${t.sprache === "en" ? "Scenario" : "Szenario"}: ${info.name}` : t("demo.szenario")}</small>
+        <small className="demo-etikett">{!info?.name ? (t.sprache === "en" ? "Scenario" : "Szenario")
+          : ["dusche", "Dusche in drei Akten"].includes(info.name) ? t("demo.szenario")
+            : `${t.sprache === "en" ? "Scenario" : "Szenario"}: ${szenarioName(info.name, t.sprache === "en")}`}</small>
         {info && !info.name && info.verfuegbar?.length ? (
           <>
             <div className="leise klein">{t.sprache === "en" ? "Load a scenario of the real pipeline:" : "Szenario der echten Pipeline laden:"}</div>
             <div className="zeile" style={{ marginTop: 6 }}>
               <select className="feld wachsen" value={wahl} onChange={(e) => setWahl(e.target.value)}>
-                {info.verfuegbar.map((n) => <option key={n} value={n}>{n}</option>)}
+                {info.verfuegbar.map((n) => <option key={n} value={n}>{szenarioName(n, t.sprache === "en")}</option>)}
               </select>
               <button className="knopf dunkel" disabled={beschaeftigt} onClick={() => laufen(() => a.szenarioLaden(wahl || info.verfuegbar[0]))}>
                 {t.sprache === "en" ? "Start" : "Starten"}
@@ -174,7 +185,7 @@ export default function DemoSteuerung({ schliessen }) {
             {info.verfuegbar?.length > 1 && (
               <div className="zeile" style={{ marginTop: 8 }}>
                 <select className="feld wachsen" value={wahl} onChange={(e) => setWahl(e.target.value)} aria-label="Szenario">
-                  {info.verfuegbar.map((n) => <option key={n} value={n}>{n}</option>)}
+                  {info.verfuegbar.map((n) => <option key={n} value={n}>{szenarioName(n, t.sprache === "en")}</option>)}
                 </select>
                 <button className="knopf klein" disabled={beschaeftigt} onClick={() => laufen(() => a.szenarioLaden(wahl))}>
                   {t.sprache === "en" ? "Load" : "Laden"}

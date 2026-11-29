@@ -187,8 +187,8 @@
     {
       "zeit": "2026-11-28T16:30",
       "annahme": true,
-      "titel": "Lead Gästeservice gibt die Verlängerung trotz offenem Betrag frei (V21 = Verlängerungs-Vorgang nach dem Vorlauf)",
-      "freigeben": "V21/gaesteservice/verlaengerung_freigabe/S07#1",
+      "titel": "Lead Gästeservice gibt die Verlängerung trotz offenem Betrag frei",
+      "freigeben": "V?/gaesteservice/verlaengerung_freigabe/S07#1",
       "absender": "Lead Gästeservice"
     },
     {
@@ -221,11 +221,11 @@
     {
       "zeit": "2026-11-28T17:00",
       "annahme": true,
-      "titel": "Gast S14 stimmt dem kostenlosen Vorab-Umzug zu (V21 = Verlängerungs-Vorgang nach dem Vorlauf)",
+      "titel": "Gast S14 stimmt dem kostenlosen Vorab-Umzug zu",
       "als": "gast",
       "absender": "Gast",
       "reservierung": "S14",
-      "vorgang": 21,
+      "vorgang": {"vorgang_mit": "gaestekommunikation/vorab_umzug/S14#1"},
       "text": "Sì, va benissimo, grazie!",
       "verstanden": {
         "sprache": "it",

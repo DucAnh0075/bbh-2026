@@ -258,7 +258,7 @@ const WERTE = {
   de: {
     status: { offen: "offen", wartet_freigabe: "wartet auf Freigabe", wartet_beruhigung: "wartet", ausgefuehrt: "ausgeführt",
       erledigt: "erledigt", zurueckgezogen: "zurückgezogen", blockiert: "blockiert", geloest: "gelöst" },
-    rueckbau: { laeuft: "läuft", wartet_auf_rueckgabe: "wartet auf Rückgabe", fertig: "fertig", gescheitert: "gescheitert" },
+    rueckbau: { laeuft: "läuft", wartet_auf_rueckgabe: "wartet auf Rückgabe", fertig: "fertig", erledigt: "erledigt", gescheitert: "gescheitert", keiner: "–" },
     dringlichkeit: { dringend: "dringend", hoch: "hoch", mittel: "mittel", niedrig: "niedrig", normal: "normal" },
     weg: { reparatur_jetzt: "Reparatur jetzt", reparatur_spaeter: "Reparatur später", umzug: "Umzug", storno_angebot: "Storno-Angebot",
       entschaedigen: "Entschädigen", extern: "Externe Ursache", teil_umzug: "Teil-Umzug", storno: "Storno-Angebot" },
@@ -292,7 +292,7 @@ const WERTE = {
   en: {
     status: { offen: "open", wartet_freigabe: "awaiting approval", wartet_beruhigung: "waiting", ausgefuehrt: "executed",
       erledigt: "done", zurueckgezogen: "withdrawn", blockiert: "blocked", geloest: "solved" },
-    rueckbau: { laeuft: "running", wartet_auf_rueckgabe: "awaiting return", fertig: "done", gescheitert: "failed" },
+    rueckbau: { laeuft: "running", wartet_auf_rueckgabe: "awaiting return", fertig: "done", erledigt: "done", gescheitert: "failed", keiner: "–" },
     dringlichkeit: { dringend: "urgent", hoch: "high", mittel: "medium", niedrig: "low", normal: "normal" },
     weg: { reparatur_jetzt: "Repair now", reparatur_spaeter: "Repair later", umzug: "Move guest", storno_angebot: "Cancellation offer",
       entschaedigen: "Compensate", extern: "External cause", teil_umzug: "Partial move", storno: "Cancellation offer" },

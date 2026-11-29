@@ -29,6 +29,10 @@ Erzählt wird **eine** Geschichte: die Dusche in drei Akten auf den echten Daten
 
 Sonderstück, wenn Zeit und Netz da sind (statt 0:00–0:25): **am Handy über `/phone` anrufen** und sagen „Die Dusche ist nur kalt“. Links läuft die Mitschrift live mit, Codes erscheinen als ••••, und der Vorgang des Anrufs wird automatisch gewählt.
 
+## Weitere Szenarien
+
+In der Demo-Steuerung stehen auch die Paket-Szenarien **Paket S01 bis S14** (Auswahl → Laden, dann →). Alle 15 Szenarien laufen über die Schnittstelle ohne Fehler durch (geprüft 02:30). Für Rückfragen der Jury eignet sich zum Beispiel S05: ein Ja im Chat verschiebt die Reinigung und fordert eine zweite Kraft an.
+
 ## Plan B
 
 - **Server läuft nicht oder die Pipeline hängt:** `/dashboard?quelle=offline` öffnen, oder `arbioos-dashboard_1.html` direkt im Browser. Die Offline-Demo spielt dieselbe Dusche in 10 Schritten mit erfundenen Miniwelt-Daten, inklusive Kulanz-Freigabe (40 €) in Schritt 8. Gleiche Klicks: Demo → Nächster Schritt.

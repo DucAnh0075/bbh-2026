@@ -19,7 +19,7 @@
     {
       "zeit": "2026-11-28T18:00", "annahme": true,
       "titel": "Gast S08 stimmt dem Umzug in Wohnung S05 zu",
-      "als": "gast", "absender": "Gast", "reservierung": "S08", "vorgang": 1,
+      "als": "gast", "absender": "Gast", "reservierung": "S08", "vorgang": {"vorgang_mit": "gaestekommunikation/umzug_angebot/S08#1"},
       "text": "Ja, der Umzug in die andere Wohnung passt für uns.",
       "verstanden": {"meldungen": [["umzug_zustimmung", "ja"]]}
     },
@@ -56,7 +56,7 @@
     {
       "zeit": "2026-12-03T14:00", "annahme": true,
       "titel": "Reinigung meldet Wohnung S08 nach der Abreise von Gast S09 fertig",
-      "fakt": "reinigung_ende", "wert": "2026-12-03T14:00", "vorgang": 1, "bezug": "S08",
+      "fakt": "reinigung_ende", "wert": "2026-12-03T14:00", "vorgang": {"vorgang_mit": "gaestekommunikation/umzug_angebot/S08#1"}, "bezug": "S08",
       "rolle": "reinigung", "absender": "Reinigung"
     },
     {"pruefe": {"id": "S08#4", "ausdruck": {"alle": [
