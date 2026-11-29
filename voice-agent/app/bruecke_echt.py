@@ -68,14 +68,26 @@ def _sauber(text: str | None) -> str | None:
 
 # ---------------------------------------------------------------------------------------------------- Pipeline bauen
 
-def pipeline_bauen() -> Any:
-    """Eine Pipeline auf dem Datenpaket des Voice-Agents, Start = Voice-Uhr. Wirft ImportError ohne Backend/Kern."""
+def vorlauf_an() -> bool:
+    """PIPELINE_VORLAUF=an: beim Bauen den Vorlauf (Plan Task 25) laufen lassen, damit die Wächter Funde haben."""
+    return os.environ.get("PIPELINE_VORLAUF", "aus").strip().lower() in ("an", "on", "1", "true", "ja")
+
+
+def pipeline_bauen(vorlauf: bool | None = None) -> Any:
+    """Eine Pipeline auf dem Datenpaket des Voice-Agents, Start = Voice-Uhr. Wirft ImportError ohne Backend/Kern.
+    Mit Vorlauf (Schalter oder Argument) liest sie Aufträge, Schlösser, Gespräche und Mails ohne Gemini ein
+    und lässt die Wächter einmal laufen."""
     from app.config import DATA_DIR
     from pipeline import einstellungen, kern  # noqa: PLC0415  Backend ist optional
     from pipeline.ki import KeineKI
 
     os.environ["ARBIO_PACK_DIR"] = str(DATA_DIR)  # eine Welt: immer das Paket des Voice-Agents
-    return kern.bauen("paket", clock.now(), einstellungen=einstellungen.laden(), ki=KeineKI(), stufe2=False)
+    p = kern.bauen("paket", clock.now(), einstellungen=einstellungen.laden(), ki=KeineKI(), stufe2=False)
+    if vorlauf_an() if vorlauf is None else vorlauf:
+        from pipeline import vorlauf as vorlauf_modul  # noqa: PLC0415
+
+        vorlauf_modul.vorlauf(p, text=False)
+    return p
 
 
 # ---------------------------------------------------------------------------------------------------- Vorgang -> JSON
@@ -443,9 +455,20 @@ class Echt:
             try:
                 from pipeline import sichten  # noqa: PLC0415  ab Task 26 gefüllt
 
-                return list(sichten.waechter_daten(self.p))
+                funde = list(sichten.waechter_daten(self.p))
             except (ImportError, AttributeError):
                 return []
+            for f in funde:  # wohnung wie im Vorgang: {id, name, haus}
+                w = f.get("wohnung")
+                if isinstance(w, str):
+                    try:
+                        wo = self.p.welt.wohnung(w)
+                        f["wohnung"] = {"id": wo.id, "name": wo.name, "haus": wo.haus}
+                    except KeyError:
+                        f["wohnung"] = {"id": w, "name": None, "haus": None}
+                if f.get("text"):
+                    f["text"] = _sauber(f["text"])
+            return funde
 
     def protokoll(self, seit: int = 0) -> dict[str, Any]:
         with self.lock:
@@ -623,16 +646,23 @@ class Echt:
             return ({"ok": True, "jetzt": jetzt, "zeilen": self._zeilen_json(zeilen)},
                     self._nach(zeilen) + [{"art": "uhr", "vorgang_id": None, "jetzt": jetzt}])
 
-    def zuruecksetzen(self) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    def zuruecksetzen(self, body: dict[str, Any] | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """Demo auf Start. `{"vorlauf": true}` lässt danach den Vorlauf laufen (Wächter-Funde, §6.6)."""
         from app.config import settings  # noqa: PLC0415  SIM_NOW wie beim Serverstart
 
+        body = body or {}
         with self.lock:
             clock.start_at(settings.sim_now)
-            self.p = self._fabrik()
+            if "vorlauf" in body and self._fabrik is pipeline_bauen:
+                self.p = pipeline_bauen(vorlauf=bool(body["vorlauf"]))
+            else:
+                self.p = self._fabrik()
             self._neu_anfangen()
             cases.reset(transcripts=False)
+            ereignisse = self._nach([])  # Vorgänge aus dem Vorlauf gleich spiegeln
             jetzt = _iso(self.p.uhr.jetzt())
-            return {"ok": True, "jetzt": jetzt}, [{"art": "vorgang", "vorgang_id": None},
+            return {"ok": True, "jetzt": jetzt, "vorgaenge": len(self.p.vorgaenge)}, ereignisse + [
+                {"art": "vorgang", "vorgang_id": None},
                                                   {"art": "uhr", "vorgang_id": None, "jetzt": jetzt}]
 
     # ------------------------------------------------------------------ Demo-Szenario (Wunsch Session 3)

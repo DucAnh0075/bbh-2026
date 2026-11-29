@@ -221,7 +221,7 @@ class Beispiel:
         jetzt = self._jetzt.isoformat()
         return {"ok": True, "jetzt": jetzt, "zeilen": []}, [{"art": "uhr", "vorgang_id": None, "jetzt": jetzt}]
 
-    def zuruecksetzen(self) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    def zuruecksetzen(self, body: dict[str, Any] | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         self._jetzt = datetime.fromisoformat(START)
         self._laden()
         return ({"ok": True, "jetzt": self._jetzt.isoformat()},

@@ -301,7 +301,12 @@ async def api_uhr(request: Request) -> JSONResponse:
 
 @router.post("/zuruecksetzen")
 async def api_zuruecksetzen(request: Request) -> JSONResponse:
-    return _aendern(lambda: quelle().zuruecksetzen())
+    """Demo auf Start. Optionaler Body `{"vorlauf": true}` (nur echt): Vorlauf mit Wächter-Funden."""
+    try:
+        body = await _body(request) if (await request.body()).strip() else {}
+    except Fehler as e:
+        return _json({"fehler": e.text}, e.status)
+    return _aendern(lambda: quelle().zuruecksetzen(body))
 
 
 def _szenario_quelle() -> Any:

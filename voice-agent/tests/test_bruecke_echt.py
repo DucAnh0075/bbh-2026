@@ -210,3 +210,18 @@ def test_spaeter_checkout_bleibt_gewaehrt(echt_an, at):
     ctx = _anruf(HOFFMANN_PHONE)
     out = run(tools.dispatch("offer_goodwill", {"kind": "late_checkout", "time": "", "reason": "train at 14:30"}, ctx))
     assert "error" not in out  # gewährt oder begründet abgelehnt wie bisher; die Zusage geht nur zusätzlich mit
+
+
+def test_zuruecksetzen_mit_vorlauf_bringt_waechter(echt_an):
+    app = FastAPI()
+    app.include_router(bruecke.router)
+    c = TestClient(app)
+    r = c.post("/api/pipeline/zuruecksetzen", json={"vorlauf": True})
+    assert r.status_code == 200, r.json()
+    w = c.get("/api/pipeline/waechter").json()
+    assert w, "Vorlauf liefert Wächter-Funde"
+    for f in w:
+        assert {"art", "wohnung", "erkannt_um", "unentdeckt_seit", "vorgang_id"} <= set(f)
+        assert isinstance(f["wohnung"], dict) and "name" in f["wohnung"]
+    assert c.post("/api/pipeline/zuruecksetzen").status_code == 200  # ohne Body: ohne Vorlauf
+    assert c.get("/api/pipeline/vorgaenge").json() == []
