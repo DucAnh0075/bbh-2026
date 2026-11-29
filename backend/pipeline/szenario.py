@@ -7,7 +7,10 @@ Paket-Ereignis, Mail, Fakt oder nur Uhr. Fassung 4 (Spec §34, R49, R50): `verla
 (Nachricht aus dem Gesprächsverlauf, Zeit aus den Daten), `paket` mit `nummer` (ab 1),
 `pruefe` (Prüfpunkt nach `p.pruefpunkte[id] = (ok, begruendung)`), `vorlauf`, und an jedem
 Schritt `wenn` / `wenn_nicht` (Prädikat aus `pipeline.praedikat`; nicht erfüllt → Protokoll
-`SZENARIO <Schlüssel> übersprungen: <Begründung>`). Wohnungen und Reservierungen stehen als
+`SZENARIO <Schlüssel> übersprungen: <Begründung>`). Vorgänge ohne feste Nummer (K4): Klicks nehmen
+`"V?/<ticket-schlüssel>"` oder `{"vorgang_mit": "<ticket-schlüssel>"}`, `vorgang` an Nachricht
+und Fakt dieselben Formen; gesucht wird der Vorgang, der das Ticket hat (jüngster offener).
+`Sxx` und `{res:Sxx}`/`{wohnung:Sxx}`/`{name:Sxx}` gelten in Schlüssel, Bezug und Wert. Wohnungen und Reservierungen stehen als
 Situationsnummer und werden über die Welt aufgelöst; hier steht keine Situation selbst.
 
 Der Läufer schreibt keine Dateien. Wer Läufe auf dem Paket speichert, schreibt nur nach
@@ -102,6 +105,7 @@ def schritt_schluessel(schritt: dict, nr: int) -> str:
 
 def ticket_id(text: str, welt) -> str:
     """R11: jedes Segment `Sxx` (auch `Sxx#n`) wird zur Reservierungs-ID der Situation."""
+    text = praedikat.einsetzen(text, welt)   # K4: {res:Sxx} usw. auch in Klicks
     teile = []
     for seg in text.split("/"):
         treffer = _SITUATION.match(seg)
@@ -109,6 +113,40 @@ def ticket_id(text: str, welt) -> str:
             seg = welt.aufloesen(treffer.group(1), "reservierung") + (treffer.group(2) or "")
         teile.append(seg)
     return "/".join(teile)
+
+
+def vorgang_mit(p, schluessel: str) -> int:
+    """K4: Nummer des Vorgangs, der ein Ticket mit diesem Schlüssel hat (ohne `V<n>/`;
+    `Sxx` und `{res:Sxx}` werden aufgelöst). Mehrere: der jüngste noch offene, sonst der
+    jüngste. Keiner: ValueError."""
+    key = ticket_id(schluessel, p.welt)
+    treffer = sorted((v for v in p.vorgaenge.values() if key in v.tickets), key=lambda v: v.id)
+    if not treffer:
+        raise ValueError(f"Kein Vorgang mit Ticket {key}")
+    offen = [v for v in treffer if v.status != "erledigt"]
+    return (offen or treffer)[-1].id
+
+
+def klick_ticket(wert, p) -> str:
+    """Ticket-ID eines Klick-Schritts. Formen: `"V21/<schlüssel>"` (fest),
+    `"V?/<schlüssel>"` oder `{"vorgang_mit": "<schlüssel>"}` (Vorgang zur Laufzeit gesucht)."""
+    if isinstance(wert, dict):
+        schluessel = wert["vorgang_mit"]
+    elif wert.startswith("V?/"):
+        schluessel = wert[3:]
+    else:
+        return ticket_id(wert, p.welt)
+    key = ticket_id(schluessel, p.welt)
+    return f"V{vorgang_mit(p, key)}/{key}"
+
+
+def vorgang_von(wert, p) -> int | None:
+    """`vorgang` eines Schritts: Zahl, `"V?/<schlüssel>"` oder `{"vorgang_mit": "<schlüssel>"}`."""
+    if isinstance(wert, dict):
+        return vorgang_mit(p, wert["vorgang_mit"])
+    if isinstance(wert, str) and wert.startswith("V?/"):
+        return vorgang_mit(p, wert[3:])
+    return wert
 
 
 def _datum(wert) -> date | None:
@@ -148,15 +186,15 @@ def _ausfuehren(schritt: dict, p) -> None:
         _einliefern(p, s)
         return
     if "erledigt" in schritt:
-        p.erledigt(ticket_id(schritt["erledigt"], welt), schritt.get("text", ""),
+        p.erledigt(klick_ticket(schritt["erledigt"], p), schritt.get("text", ""),
                    schritt.get("absender", ""))
         return
     if "freigeben" in schritt:
-        p.freigeben(ticket_id(schritt["freigeben"], welt), schritt.get("absender", ""),
+        p.freigeben(klick_ticket(schritt["freigeben"], p), schritt.get("absender", ""),
                     schritt.get("betrag"))
         return
     if "ablehnen" in schritt:
-        p.ablehnen(ticket_id(schritt["ablehnen"], welt), schritt["grund"],
+        p.ablehnen(klick_ticket(schritt["ablehnen"], p), schritt["grund"],
                    schritt.get("absender", ""))
         return
     if "scan" in schritt:
@@ -198,8 +236,9 @@ def _ausfuehren(schritt: dict, p) -> None:
     if "fakt" in schritt:
         bezug = schritt.get("bezug", "")
         if bezug:
-            bezug = welt.aufloesen(bezug, "wohnung")
-        p.fakt(schritt["vorgang"], schritt["fakt"], schritt["wert"], bezug,
+            bezug = welt.aufloesen(praedikat.einsetzen(bezug, welt), "wohnung")
+        wert = praedikat.einsetzen(str(schritt["wert"]), welt)
+        p.fakt(vorgang_von(schritt["vorgang"], p), schritt["fakt"], wert, bezug,
                schritt.get("rolle", "mensch"), schritt.get("absender", ""), schritt.get("gilt_ab"))
         return
     if "text" in schritt and "als" in schritt:
@@ -207,7 +246,7 @@ def _ausfuehren(schritt: dict, p) -> None:
         _einliefern(p, eingang.nachricht(zeit, rolle, schritt.get("absender") or rolle.capitalize(),
                                        schritt["text"], welt, wohnung=schritt.get("wohnung"),
                                        reservierung=schritt.get("reservierung"),
-                                       vorgang=schritt.get("vorgang"),
+                                       vorgang=vorgang_von(schritt.get("vorgang"), p),
                                        verstanden=schritt.get("verstanden"),
                                        quelle=schritt.get("quelle", "chat")))
         return
