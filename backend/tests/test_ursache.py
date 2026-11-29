@@ -2,20 +2,17 @@
 
 Der Kern ruft `ursache.pruefen(p, v)` nach dem Durchrechnen eines Defekt-Vorgangs, sobald der
 Haken in `pipeline/kern.py` steht (Bericht Task 37). Jeder Test aus dem Bauplan steht zweimal:
-einmal wörtlich ohne eigenen Aufruf (braucht den Haken, sonst `skipif`) und einmal mit
+einmal wörtlich ohne eigenen Aufruf (über den Kern-Haken, K4) und einmal mit
 `pruefen` von Hand (`_direkt`), damit die Logik schon ohne Haken geprüft wird.
 """
 import pytest
 
-from pipeline import eingang, kern, kostentraeger, ursache
+from pipeline import eingang, kostentraeger, ursache
 from pipeline.kern import bauen
 from pipeline.modell import Vorgang
 from pipeline.workflows import ursache as workflow
 from tests.conftest import M1, M2, M3, N3, R1, t
 
-HAKEN = hasattr(kern, "ursache")
-braucht_haken = pytest.mark.skipif(
-    not HAKEN, reason="Kern-Haken fehlt: kern.py ruft ursache.pruefen nach dem Durchrechnen")
 
 THERME = {"fallart": "defekt", "symptom": "therme_stoerung", "meldungen": [["defekt", "ja"]]}
 SCHIMMEL = {"fallart": "defekt", "symptom": "schimmel", "meldungen": [["defekt", "ja"]]}
@@ -64,7 +61,6 @@ def _fruehere(direkt):
     return p, v, u
 
 
-@braucht_haken
 def test_fruehere_meldungen_zaehlen():
     _fruehere(False)
 
@@ -127,7 +123,6 @@ def _schimmel(direkt):
     assert fotos[0].wohnung_id == M3
 
 
-@braucht_haken
 def test_ursache_ticket_mit_angebot():
     _angebot(False)
     _schimmel(False)
@@ -183,7 +178,6 @@ def _lehnt_ab(direkt):
     assert v.weg.kosten and {tr for _, tr in v.weg.kosten_traeger} == {"arbio"}
 
 
-@braucht_haken
 def test_eigentuemer_lehnt_ab_belege():
     _lehnt_ab(False)
 
@@ -207,7 +201,6 @@ def _serie(direkt):
         assert len([f for f in p.folgeaufgaben if f.abteilung == "objektbetreuung"]) == 1
 
 
-@braucht_haken
 def test_serie_im_haus():
     _serie(False)
 

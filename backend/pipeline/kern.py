@@ -27,6 +27,7 @@ from pipeline import (
     lage,
     modell,
     regeln,
+    ursache,
     waechter,
     wegwahl,
     workflows,
@@ -1098,6 +1099,8 @@ class Pipeline:
         if self._abschluss(v, w, k):
             self._abgleichen(v, anlass, w, k)
         v.stufe = self._stufe(v)
+        if v.fallart == "defekt":
+            ursache.pruefen(self, v)
 
         for ziel in andere:
             if ziel != v.id:
