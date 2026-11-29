@@ -7,6 +7,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 
+from pipeline import praedikat
 from pipeline.einstellungen import TZ
 from pipeline.modell import Anliegen, Behauptung, Meldung, Problem, Signal, Verstaendnis, Zusage
 
@@ -55,10 +56,12 @@ def _wohnung_und_res(welt, wohnung: str | None, reservierung: str | None) -> tup
 
 def _meldung(roh, welt) -> Meldung:
     """`[fakt, wert]`, `[fakt, wert, bezug]` oder `[fakt, wert, bezug, gilt_ab_iso]`."""
-    fakt, wert = roh[0], roh[1]
+    fakt, wert = roh[0], str(roh[1])
     bezug = roh[2] if len(roh) > 2 and roh[2] else ""
+    if welt is not None:   # K4: Laufzeit-Platzhalter {res:Sxx}/{wohnung:Sxx}/{name:Sxx}
+        wert = praedikat.einsetzen(wert, welt)
     if bezug and welt is not None:
-        bezug = welt.aufloesen(bezug, "wohnung")
+        bezug = welt.aufloesen(praedikat.einsetzen(bezug, welt), "wohnung")
     gilt_ab = _zeit(roh[3]) if len(roh) > 3 else None
     return Meldung(str(fakt), str(wert), bezug, gilt_ab)
 

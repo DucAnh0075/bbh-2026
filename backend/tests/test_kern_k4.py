@@ -34,3 +34,20 @@ def test_teilkauf_gekauft_keine_frist():
     zeilen = p.vorspulen(t("2026-12-03T21:00"))
     assert not [z for z in zeilen if z.art == "FRIST" and "teilkauf" in z.text]
     assert v.wert("frist_abgelaufen", key) is None
+
+
+# ---------- 2: Laufzeit-Platzhalter in Meldungen, Fakten, Klicks ----------
+
+def test_meldung_loest_platzhalter_auf(welt):
+    res = welt.aufloesen("S14", "reservierung")
+    assert res != "S14"
+    m = eingang._meldung(["umzug_zustimmung", "ja", "{res:S14}"], welt)
+    assert m.bezug == res
+    m = eingang._meldung(["ausweich", "{wohnung:S14}", "S14"], welt)
+    assert m.wert == welt.aufloesen("S14", "wohnung") == m.bezug
+
+
+def test_klick_ticket_id_mit_platzhalter(welt):
+    res = welt.aufloesen("S14", "reservierung")
+    assert szenario.ticket_id("V1/gast_info/{res:S14}#1", welt) == f"V1/gast_info/{res}#1"
+    assert szenario.ticket_id("V1/gast_info/S14#1", welt) == f"V1/gast_info/{res}#1"

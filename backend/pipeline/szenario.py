@@ -102,6 +102,7 @@ def schritt_schluessel(schritt: dict, nr: int) -> str:
 
 def ticket_id(text: str, welt) -> str:
     """R11: jedes Segment `Sxx` (auch `Sxx#n`) wird zur Reservierungs-ID der Situation."""
+    text = praedikat.einsetzen(text, welt)   # K4: {res:Sxx} usw. auch in Klicks
     teile = []
     for seg in text.split("/"):
         treffer = _SITUATION.match(seg)
@@ -198,8 +199,9 @@ def _ausfuehren(schritt: dict, p) -> None:
     if "fakt" in schritt:
         bezug = schritt.get("bezug", "")
         if bezug:
-            bezug = welt.aufloesen(bezug, "wohnung")
-        p.fakt(schritt["vorgang"], schritt["fakt"], schritt["wert"], bezug,
+            bezug = welt.aufloesen(praedikat.einsetzen(bezug, welt), "wohnung")
+        wert = praedikat.einsetzen(str(schritt["wert"]), welt)
+        p.fakt(schritt["vorgang"], schritt["fakt"], wert, bezug,
                schritt.get("rolle", "mensch"), schritt.get("absender", ""), schritt.get("gilt_ab"))
         return
     if "text" in schritt and "als" in schritt:
