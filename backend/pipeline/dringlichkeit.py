@@ -6,6 +6,7 @@ Alles harte Daten, deshalb Regeln und nicht Gemini.
 """
 from datetime import date, datetime, time, timedelta
 
+from pipeline import regeln
 from pipeline.einstellungen import TZ
 from pipeline.modell import (
     GEFAHR_SYMPTOME as _GEFAHR_SYMPTOME,
@@ -118,7 +119,7 @@ def berechnen(v: Vorgang, welt, kalender, jetzt: datetime, gesperrt: dict[str, s
         res = None
 
     gefahr = v.wert("gefahr", w) == "ja" or v.symptom in GEFAHR_SYMPTOME
-    grundfunktion = v.symptom in GRUNDFUNKTION
+    grundfunktion = ist_grundfunktion(v.symptom, res)   # Task 39: WLAN bei Geschäftsreise
     ausweich: str | None = None
     geprueft: list[tuple[str, str]] = []
     umzug_anbieten = False
@@ -186,3 +187,51 @@ def frist_fuer(stufe: str, seit: datetime, naechste_anreise: date | None) -> dat
             return seit + timedelta(hours=24)
         return datetime.combine(naechste_anreise, time(12, 0), tzinfo=seit.tzinfo or TZ)
     raise ValueError(f"unbekannte Stufe: {stufe}")
+
+
+# --- Task 39: Buchungskette+ (Spec §31) ------------------------------------
+
+# WLAN ist Grundfunktion bei Geschäftsreisen ab so vielen Nächten (Spec §31).
+WLAN_SYMPTOM = "kein_internet"
+WLAN_GESCHAEFT_NAECHTE = 3
+
+# Läden schließen werktags um diese Uhrzeit (Spec §31, Kauf-Zeitfenster).
+LADEN_ZU = time(20, 0)
+
+
+def ist_grundfunktion(symptom: str | None, res: Reservierung | None) -> bool:
+    """Grundfunktion nach §4, dazu WLAN für Geschäftsreisende mit ≥ 3 Nächten (§31)."""
+    if symptom in GRUNDFUNKTION:
+        return True
+    return (symptom == WLAN_SYMPTOM and res is not None and res.zweck == "business"
+            and (res.abreise - res.anreise).days >= WLAN_GESCHAEFT_NAECHTE)
+
+
+def teil_ausweich_suchen(welt, kalender, res: Reservierung, jetzt: datetime, vorgang_id: int,
+                         geprueft: list[tuple[str, str]]) -> tuple[str, date] | None:
+    """Teil-Ausweich (§31): unter den geprüften Kandidaten, die nur der Kalender später
+    blockiert (`belegt ab …`), den mit den meisten freien Nächten ab heute.
+    Gibt `(wohnung, frei_bis)` zurück; `frei_bis` liegt vor der Abreise."""
+    tag = jetzt.date()
+    bester: tuple[str, date] | None = None
+    for kandidat, grund in geprueft:
+        if not grund.startswith("belegt ab"):
+            continue
+        da = kalender.anwesend(kandidat, jetzt)
+        if da is not None and da.id != res.id:
+            continue
+        bis = res.abreise - timedelta(days=1)
+        while bis > tag and not kalender.frei(kandidat, tag, bis, ausser_vorgang=vorgang_id):
+            bis -= timedelta(days=1)
+        if bis > tag and (bester is None or bis > bester[1]):
+            bester = (kandidat, bis)
+    return bester
+
+
+def kauf_frist(zeit: datetime, land: str) -> datetime | None:
+    """Kauf-Zeitfenster (§31, `regeln.LADENSCHLUSS`): heute bis Ladenschluss 20:00.
+    `None`, wenn heute kein Laden mehr offen hat (Ruhetag oder nach 20:00): nur Lager."""
+    if zeit.weekday() in regeln.LADENSCHLUSS.get(land, set()):
+        return None
+    zu = datetime.combine(zeit.date(), LADEN_ZU, tzinfo=zeit.tzinfo or TZ)
+    return zu if zeit < zu else None
