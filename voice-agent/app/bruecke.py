@@ -258,6 +258,23 @@ def api_waechter() -> JSONResponse:
     return _lesen(lambda: quelle().waechter())
 
 
+def _welt() -> Any:
+    q = quelle()
+    p = getattr(q, "p", None)
+    if p is None or not hasattr(p, "welt"):
+        raise Fehler("Wohnungen gibt es nur mit echter Pipeline und Datenpaket", 404)
+    from app.bruecke_welt import welt_daten  # noqa: PLC0415
+
+    with q.lock:
+        return welt_daten(p)
+
+
+@router.get("/welt")
+def api_welt() -> JSONResponse:
+    """Reiter „Wohnungen“: Lexikon je Wohnung, Personen, Postfach, Situationen S01–S14. 404 im Beispielmodus."""
+    return _lesen(_welt)
+
+
 @router.get("/protokoll")
 def api_protokoll(seit: int = 0) -> JSONResponse:
     return _lesen(lambda: quelle().protokoll(seit))

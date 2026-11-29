@@ -8,9 +8,10 @@ import Live from "./ansichten/Live.jsx";
 import Rollen, { ABTEILUNG_GRUPPEN, ROLLEN } from "./ansichten/Rollen.jsx";
 import Buecher from "./ansichten/Buecher.jsx";
 import Waechter from "./ansichten/Waechter.jsx";
+import Wohnungen from "./ansichten/Wohnungen.jsx";
 import DemoSteuerung from "./ansichten/DemoSteuerung.jsx";
 
-const SEITEN = ["live", "rollen", "buecher", "waechter"];
+const SEITEN = ["live", "rollen", "buecher", "waechter", "wohnungen"];
 const ABTEILUNGEN = [
   "objektbetreuung",
   "gaestekommunikation",
@@ -91,7 +92,7 @@ function Rahmen({ sprache, setSprache }) {
     }
   }, []);
 
-  // Tasten für die Vorführung: Pfeil rechts oder N = nächster Szenario-Schritt, D = Demo-Fenster, 1–4 = Bildschirme.
+  // Tasten für die Vorführung: Pfeil rechts oder N = nächster Szenario-Schritt, D = Demo-Fenster, 1–5 = Bildschirme.
   useEffect(() => {
     const taste = (e) => {
       const ziel = e.target;
@@ -101,7 +102,7 @@ function Rahmen({ sprache, setSprache }) {
         const info = a.schritteInfo();
         if (info?.name && info.schritt < info.gesamt) { e.preventDefault(); a.schritt(); }
       } else if (e.key === "d" || e.key === "D") setDemoOffen((x) => !x);
-      else if (["1", "2", "3", "4"].includes(e.key)) gehe(SEITEN[Number(e.key) - 1]);
+      else if (["1", "2", "3", "4", "5"].includes(e.key)) gehe(SEITEN[Number(e.key) - 1]);
     };
     window.addEventListener("keydown", taste);
     return () => window.removeEventListener("keydown", taste);
@@ -223,6 +224,7 @@ function Rahmen({ sprache, setSprache }) {
         ) : seite === "live" ? <Live gehe={gehe} waehlePerspektive={waehlePerspektive} />
           : seite === "rollen" ? <Rollen gehe={gehe} aktiveRolle={perspektive} waehlePerspektive={waehlePerspektive} />
           : seite === "buecher" ? <Buecher />
+          : seite === "wohnungen" ? <Wohnungen gehe={gehe} />
           : <Waechter gehe={gehe} />}
         {demoOffen && <DemoSteuerung schliessen={() => setDemoOffen(false)} />}
       </main>

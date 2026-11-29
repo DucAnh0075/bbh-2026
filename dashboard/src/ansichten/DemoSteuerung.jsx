@@ -181,7 +181,7 @@ export default function DemoSteuerung({ schliessen }) {
             <button className="knopf dunkel demo-breit" disabled={beschaeftigt || fertig} onClick={() => laufen(() => a.schritt())}>
               {t("demo.weiter")}
             </button>
-            <div className="leise klein demo-tasten">{t.sprache === "en" ? "Keys: → next step · D demo panel · 1–4 screens" : "Tasten: → nächster Schritt · D Demo-Fenster · 1–4 Bildschirme"}</div>
+            <div className="leise klein demo-tasten">{t.sprache === "en" ? "Keys: → next step · D demo panel · 1–5 screens" : "Tasten: → nächster Schritt · D Demo-Fenster · 1–5 Bildschirme"}</div>
             {info.verfuegbar?.length > 1 && (
               <div className="zeile" style={{ marginTop: 8 }}>
                 <select className="feld wachsen" value={wahl} onChange={(e) => setWahl(e.target.value)} aria-label="Szenario">

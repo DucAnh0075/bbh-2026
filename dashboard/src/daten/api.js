@@ -55,6 +55,8 @@ export function apiQuelle() {
     lager: () => holen(`${P}/lager`),
     waechter: () => holen(`${P}/waechter`),
     protokoll: (seit = 0) => holen(`${P}/protokoll?seit=${seit}`),
+    /** Reiter „Wohnungen“: Lexikon je Wohnung, Personen, Postfach, Situationen. 404 ohne Datenpaket. */
+    welt: () => holen(`${P}/welt`),
     signal: (body) => senden("/signal", body),
     ticket: (aktion, body) => senden(`/ticket/${aktion}`, body),
     fakt: (body) => senden("/fakt", body),
