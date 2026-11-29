@@ -64,23 +64,64 @@ function VorgangLeer() {
 
 // ------------------------------------------------------------------------------------------------ Reiter
 
+function vorgangGewicht(x, aenderungen) {
+  let g = 0;
+  if (aenderungen[x.id] && Object.keys(aenderungen[x.id]).length > 0) g += 200;
+  if (x.status === "erledigt") g -= 100;
+  const fg = Array.isArray(x.freigaben_offen) ? x.freigaben_offen.length : Number(x.freigaben_offen || 0);
+  if (fg > 0) g += 80;
+  if (x.dringlichkeit?.reparatur === "dringend") g += 40;
+  else if (x.dringlichkeit?.reparatur === "hoch") g += 20;
+  if (["defekt", "gebaeude", "befall", "doppelbuchung"].includes(x.fallart)) g += 15;
+  if (x.fallart === "hinweis") g -= 30;
+  return g;
+}
+
 function VorgangReiter() {
   const { s, a } = useArbio();
   const t = useT();
+  const en = t.sprache === "en";
   const leiste = useRef(null);
+  const [alleHinweise, setAlleHinweise] = useState(false);
+
+  const hatViele = s.liste.length > 12;
+  const { sichtbar, kernAnzahl } = useMemo(() => {
+    const kern = s.liste.filter((x) => x.fallart !== "hinweis" || x.id === s.auswahl || (s.aenderungen[x.id] && Object.keys(s.aenderungen[x.id]).length > 0));
+    const basis = hatViele && !alleHinweise ? kern : s.liste;
+    const sortiert = hatViele
+      ? [...basis].sort((x, y) => vorgangGewicht(y, s.aenderungen) - vorgangGewicht(x, s.aenderungen) || x.id - y.id)
+      : basis;
+    return { sichtbar: sortiert, kernAnzahl: s.liste.filter((x) => x.fallart !== "hinweis").length };
+  }, [s.liste, s.auswahl, s.aenderungen, hatViele, alleHinweise]);
+
   useEffect(() => {
     const an = leiste.current?.querySelector(".reiter-knopf.an");
     if (an?.scrollIntoView) an.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-  }, [s.auswahl, s.liste.length]);
+  }, [s.auswahl, sichtbar.length]);
   if (!s.liste.length) return null;
   return (
     <div className="reiter scroll" role="tablist" ref={leiste}>
-      {s.liste.length > 1 && <span className="reiter-summe mono leise">{s.liste.length}</span>}
-      {s.liste.map((x) => {
+      {hatViele ? (
+        <div className="mini-tabs reiter-filter">
+          <button className={!alleHinweise ? "an" : ""} onClick={() => setAlleHinweise(false)}
+            title={en ? "Show core operational cases (hide unanswered-reply notices)" : "Operative Fälle zeigen (ohne reine Antwort-Hinweise)"}>
+            {en ? "Cases" : "Fälle"} <span className="mono">{kernAnzahl}</span>
+          </button>
+          <button className={alleHinweise ? "an" : ""} onClick={() => setAlleHinweise(true)}
+            title={en ? "Show all cases including watcher notices" : "Alle Vorgänge inkl. Wächter-Hinweise"}>
+            {en ? "All" : "Alle"} <span className="mono">{s.liste.length}</span>
+          </button>
+        </div>
+      ) : (
+        s.liste.length > 1 && <span className="reiter-summe mono leise">{s.liste.length}</span>
+      )}
+      {sichtbar.map((x) => {
         const geaendert = s.aenderungen[x.id] && Object.keys(s.aenderungen[x.id]).length > 0;
         const freigaben = Array.isArray(x.freigaben_offen) ? x.freigaben_offen.length : Number(x.freigaben_offen || 0);
+        const wohn = x.wohnung?.name ? ` · ${ohneCodes(x.wohnung.name)}` : "";
         return (
           <button key={x.id} role="tab" aria-selected={s.auswahl === x.id}
+            title={`V${x.id} ${ohneCodes(x.titel)}${wohn}${x.gast?.name ? ` · ${ohneCodes(x.gast.name)}` : ""}`}
             className={`reiter-knopf ${s.auswahl === x.id ? "an" : ""} ${geaendert ? "regt" : ""} ${x.status === "erledigt" ? "fertig" : ""}`}
             onClick={() => a.waehlen(x.id)}>
             <span className="mono leise">V{x.id}</span>
@@ -91,8 +132,8 @@ function VorgangReiter() {
         );
       })}
       <button className={`reiter-folgen ${s.folgen ? "an" : ""}`} onClick={() => a.folgen(!s.folgen)}
-        title={t.sprache === "en" ? "Follow the case that changes" : "Dem Vorgang folgen, der sich ändert"}>
-        {t.sprache === "en" ? "follow" : "folgen"}
+        title={en ? "Follow the case that changes" : "Dem Vorgang folgen, der sich ändert"}>
+        {en ? "follow" : "folgen"}
       </button>
     </div>
   );
@@ -627,6 +668,10 @@ function Gespraech({ v }) {
 
   const gaeste = phoneInfo?.guests || [];
   const gewaehlterGast = gaeste.find((g) => g.id === gastId) || gaeste[0] || null;
+  const gastVorgaenge = useMemo(() => {
+    if (!gewaehlterGast || String(gewaehlterGast.id || "").startsWith("unknown-")) return [];
+    return s.liste.filter((x) => x.gast?.reservierung_id === gewaehlterGast.id && x.fallart !== "hinweis");
+  }, [s.liste, gewaehlterGast]);
 
   // Alle Gespräche desselben Gastes (z. B. erst Telefonat, später Folge-Chat „oh geht doch!“) durchgehend anzeigen!
   const { zeilen, aktivAnruf, kopfWer } = useMemo(() => {
@@ -701,6 +746,20 @@ function Gespraech({ v }) {
                 </option>
               ))}
             </select>
+          )}
+          {gastVorgaenge.length > 0 && (
+            <div className="gs-gast-faelle">
+              {gastVorgaenge.map((x) => (
+                <button
+                  key={x.id}
+                  className={`gs-fall-pill ${s.auswahl === x.id ? "an" : ""}`}
+                  onClick={() => a.waehlen(x.id)}
+                  title={`V${x.id} ${ohneCodes(x.titel)}`}
+                >
+                  <span className="mono">V{x.id}</span> {ohneCodes(x.titel)}
+                </button>
+              ))}
+            </div>
           )}
           {!telefonAktiv ? (
             <div className="gs-dock-zeile">

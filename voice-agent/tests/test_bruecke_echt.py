@@ -325,3 +325,66 @@ def test_szenario_name_mit_unterordner_laedt_nicht_neu(echt_an):
     assert r2.status_code == 200 and r2.json()["schritt"] == 2
     r3 = c.post("/api/pipeline/szenario", json={"name": "s06", "schritt": True})
     assert r3.status_code == 200 and r3.json()["schritt"] == 3
+
+
+@pytest.mark.skipif(not _paket_szenario("paket/tag"), reason="Paket-Szenario tag fehlt")
+def test_vorlauf_paket_laedt_alle_14_situationen_und_entwarnung_bleibt_gezielt(monkeypatch, spy, at):
+    """PIPELINE_VORLAUF=an spielt alle 14 Situationen (S01–S14) + Wächter zum 10:00-Stand ein;
+    eine spätere Entwarnung für einen neuen Dusch-Vorgang schließt nur diesen, nicht S06-Rauchmelder/Checkzeiten."""
+    from app.bruecke_echt import pipeline_bauen
+
+    monkeypatch.setenv("PIPELINE", "an")
+    monkeypatch.setenv("PIPELINE_VORLAUF", "an")
+    at("2026-11-28T10:00:00+01:00")
+    e = Echt(p=pipeline_bauen(vorlauf=True))
+    bruecke.setze_echt(e)
+    try:
+        vorgaenge = e.vorgaenge()
+        assert len(vorgaenge) >= 30
+        fallarten = {v["fallart"] for v in vorgaenge}
+        assert {"defekt", "gebaeude", "doppelbuchung", "zugang", "checkzeiten", "verlaengerung",
+                "hausregel", "befall", "entschaedigung", "wunsch", "wissenskonflikt"} <= fallarten
+        symptome = {v.symptom for v in e.p.vorgaenge.values() if v.symptom}
+        assert {"therme_stoerung", "schloss_akku", "schimmel", "kein_warmwasser",
+                "rauchmelder", "kein_internet", "laerm", "schaedlinge"} <= symptome
+        offene_freigaben = sum(
+            len(v["freigaben_offen"]) if isinstance(v["freigaben_offen"], list) else int(v["freigaben_offen"] or 0)
+            for v in vorgaenge
+        )
+        assert offene_freigaben >= 5
+        assert len(e.waechter()) >= 20
+        # Keine Geheimnisse in den vorgeladenen Vorgängen
+        text = json.dumps([e.vorgang(v["id"]) for v in vorgaenge], ensure_ascii=False)
+        assert not secrets_in(text)
+
+        # S06-Vorgänge (Rauchmelder + Checkzeiten) merken
+        s06_alt = {
+            vid: v.status
+            for vid, v in e.p.vorgaenge.items()
+            if v.fallart in ("defekt", "checkzeiten") and "unt-7c8c5824772c" in (v.wohnung_ids or [])
+        }
+        assert len(s06_alt) >= 2
+
+        # Neuer Anruf desselben Gastes (S06 Hoffmann): Dusche defekt
+        call_ctx = _anruf(HOFFMANN_PHONE)
+        _job(call_ctx, "repair", "Shower only cold", "only cold water")
+        dusch_vids = [vid for vid in e.vorgaenge_des_anrufs(call_ctx.call_id) if vid not in s06_alt]
+        assert len(dusch_vids) == 1
+        dusch_vid = dusch_vids[0]
+        assert e.p.finanzbuch.zugesagt(dusch_vid) > 0
+
+        # Späterer Chat: "Oh die Dusche geht doch wieder!" -> zieht NUR den Dusch-Vorgang zurück
+        chat_ctx = CallContext(channel="text", caller_number=HOFFMANN_PHONE)
+        run(tools.prepare_call(chat_ctx))
+        run(tools.dispatch("confirm_resolution", {
+            "fix_confirmed": True, "guest_confirmed": True, "self_resolved": True,
+            "summary": "Shower works again on its own",
+        }, chat_ctx))
+        assert e.p.vorgaenge[dusch_vid].status == "erledigt"
+        assert e.p.finanzbuch.zugesagt(dusch_vid) == 0
+        for alt_vid in s06_alt:
+            assert e.p.vorgaenge[alt_vid].status != "erledigt"
+    finally:
+        bruecke.setze_echt(None)
+        monkeypatch.setenv("PIPELINE", "aus")
+        monkeypatch.setenv("PIPELINE_VORLAUF", "aus")

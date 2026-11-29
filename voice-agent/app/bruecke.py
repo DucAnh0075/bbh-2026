@@ -378,8 +378,16 @@ SYMPTOM_WORTE: list[tuple[str, str, str]] = [
     (r"abfluss|drain|clog|verstopf", "abfluss_verstopft", "abfluss_verstopft"),
     (r"schloss|lock|keypad|tür|door", "kein_zugang", "kein_zugang"),
 ]
-OBJEKT = {"rauchmelder": "geraet:Smoke detector", "schloss_akku": "zugang:apartment_door",
-          "kein_zugang": "zugang:apartment_door", "zugang_fehlgeschlagen": "zugang:apartment_door"}
+OBJEKT = {
+    "rauchmelder": "geraet:Smoke detector",
+    "dusche_defekt": "geraet:Shower",
+    "kein_internet": "geraet:WiFi",
+    "abfluss_verstopft": "geraet:Drain",
+    "kein_wc": "geraet:Toilet",
+    "schloss_akku": "zugang:apartment_door",
+    "kein_zugang": "zugang:apartment_door",
+    "zugang_fehlgeschlagen": "zugang:apartment_door",
+}
 TRADE_SYMPTOM = {"plumbing": "wasserschaden", "electric": "kein_strom", "heating": "keine_heizung",
                  "locksmith": "kein_zugang"}
 
@@ -475,8 +483,10 @@ def notfall(ctx: Any, args: dict[str, Any]) -> dict[str, Any] | None:
     symptom = symptom_aus(what, TRADE_SYMPTOM.get(trade, "geraet_defekt"))
     gebaeude = bool(args.get("building_wide")) and _workflow_da("gebaeude")
     meldungen = [["defekt", "ja"]] + ([["gefahr", "ja"]] if args.get("danger_to_life") else [])
-    verstanden = {"fallart": "gebaeude" if gebaeude else "defekt", "symptom": symptom, "meldungen": meldungen,
-                  "merkmale": ["notfall"]}
+    verstanden: dict[str, Any] = {"fallart": "gebaeude" if gebaeude else "defekt", "symptom": symptom,
+                                  "meldungen": meldungen, "merkmale": ["notfall"]}
+    if not gebaeude and OBJEKT.get(symptom):
+        verstanden["_objekt"] = OBJEKT[symptom]
     return _melden(ctx, verstanden, what)
 
 
@@ -532,13 +542,32 @@ def abschluss(ctx: Any, fix_confirmed: bool, guest_confirmed: bool, summary: str
     if self_resolved or not vids:
         finder = getattr(e, "vorgaenge_fuer_gast", None)
         if callable(finder):
-            for vid in finder(getattr(ctx, "reservation_id", None), getattr(ctx, "unit_id", None)):
-                if vid not in vids:
-                    vids.append(vid)
+            gast_vids = [
+                vid for vid in finder(getattr(ctx, "reservation_id", None), getattr(ctx, "unit_id", None))
+                if vid not in vids
+            ]
+            # Bei mehreren offenen Paket-Vorgängen (z. B. S06 Rauchmelder + Checkzeiten + neuer Dusch-Anruf)
+            # gezielt nur passende Defekt-/Gebäude-Vorgänge treffen, nicht fremde Vorgänge schließen.
+            p_vorgaenge = getattr(getattr(e, "p", None), "vorgaenge", {})
+            kandidaten = [
+                vid for vid in gast_vids
+                if getattr(p_vorgaenge.get(vid), "fallart", None) in ("defekt", "gebaeude")
+            ]
+            if kandidaten:
+                ziel_symptom = symptom_aus(summary, "") if summary else ""
+                passend = [vid for vid in kandidaten if ziel_symptom and getattr(p_vorgaenge.get(vid), "symptom", None) == ziel_symptom]
+                if passend:
+                    vids.extend(passend)
+                else:
+                    # Sonst den zuletzt eröffneten nicht-sicherheitsrelevanten Defekt/Gebäude-Vorgang (typ. das vorherige Telefonat).
+                    nicht_sicher = [vid for vid in kandidaten if getattr(p_vorgaenge.get(vid), "symptom", None) not in _SICHERHEITSRELEVANT]
+                    vids.append((nicht_sicher or kandidaten)[-1])
 
     for vid in vids:
         vd = _sicher(lambda vid=vid: e.vorgang(vid))
         if not vd or vd["status"] == "erledigt":
+            continue
+        if vd["fallart"] not in ("defekt", "gebaeude", "nicht_sauber") and vd["status"] != "geloest":
             continue
         v_obj = getattr(getattr(e, "p", None), "vorgaenge", {}).get(vid)
         symptom = getattr(v_obj, "symptom", None)

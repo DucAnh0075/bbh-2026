@@ -41,7 +41,17 @@ function reducer(s, a) {
       // Vorgänge, die es nicht mehr gibt (Zurücksetzen, neues Szenario), fallen heraus.
       const ids = new Set(a.liste.map((v) => v.id));
       const vorgaenge = Object.fromEntries(Object.entries(s.vorgaenge).filter(([id]) => ids.has(Number(id)) || ids.has(id)));
-      const auswahl = s.auswahl != null && ids.has(s.auswahl) ? s.auswahl : a.liste[0]?.id ?? null;
+      const fg = (v) => (Array.isArray(v.freigaben_offen) ? v.freigaben_offen.length : Number(v.freigaben_offen || 0));
+      const beste = () => {
+        const offen = a.liste.filter((v) => v.status !== "erledigt");
+        return (
+          offen.find((v) => fg(v) > 0 && v.dringlichkeit?.reparatur === "dringend")
+          || offen.find((v) => fg(v) > 0)
+          || offen.find((v) => v.fallart !== "hinweis")
+          || a.liste[0]
+        )?.id ?? null;
+      };
+      const auswahl = s.auswahl != null && ids.has(s.auswahl) ? s.auswahl : beste();
       return { ...s, liste: a.liste, vorgaenge, auswahl, version: s.version + 1 };
     }
     case "laedt":
@@ -61,7 +71,7 @@ function reducer(s, a) {
         }
         if (d.weg) wegWechsel[a.v.id] = jetzt + HALTEZEIT_MS;
       }
-      const auswahl = s.folgen && alt && a.wichtig ? a.v.id : s.auswahl ?? a.v.id;
+      const auswahl = s.folgen && a.wichtig ? a.v.id : s.auswahl ?? a.v.id;
       return {
         ...s, vorgaenge: { ...s.vorgaenge, [a.v.id]: a.v }, laedt: { ...s.laedt, [a.v.id]: false },
         aenderungen, wegWechsel, auswahl, version: s.version + 1,
@@ -270,14 +280,20 @@ export function ArbioProvider({ children }) {
     }
   }
 
-  // Der Vorgang des laufenden Anrufs wird ausgewählt, sobald er existiert (gleiche Reservierung).
+  // Der Vorgang des laufenden Anrufs wird ausgewählt, sobald er existiert (gleiche Reservierung, neuester Fall zuerst).
   useEffect(() => {
     const id = s.anrufReihe[s.anrufReihe.length - 1];
     const call = id && s.anrufe[id]?.call;
     if (!call?.reservation_id || !s.folgen) return;
-    const treffer = s.liste.find((v) => v.gast?.reservierung_id === call.reservation_id);
+    const passend = s.liste.filter((v) => v.gast?.reservierung_id === call.reservation_id);
+    if (!passend.length) return;
+    const treffer = (
+      [...passend].reverse().find((v) => s.aenderungen[v.id] && Object.keys(s.aenderungen[v.id]).length > 0)
+      || [...passend].reverse().find((v) => v.fallart !== "hinweis")
+      || passend[passend.length - 1]
+    );
     if (treffer && treffer.id !== s.auswahl) d({ t: "waehlen", id: treffer.id, folgen: true });
-  }, [s.anrufReihe, s.anrufe, s.liste, s.folgen, s.auswahl]);
+  }, [s.anrufReihe, s.anrufe, s.liste, s.folgen, s.auswahl, s.aenderungen]);
 
   const melden = useCallback((art, text) => {
     d({ t: "meldung", m: { art, text, zeit: Date.now() } });

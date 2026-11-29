@@ -72,24 +72,66 @@ def _sauber(text: str | None) -> str | None:
 # ---------------------------------------------------------------------------------------------------- Pipeline bauen
 
 def vorlauf_an() -> bool:
-    """PIPELINE_VORLAUF=an: beim Bauen den Vorlauf (Plan Task 25) laufen lassen, damit die Wächter Funde haben."""
-    return os.environ.get("PIPELINE_VORLAUF", "aus").strip().lower() in ("an", "on", "1", "true", "ja")
+    """PIPELINE_VORLAUF=an: beim Bauen den kompletten 10:00-Paketstand (S01–S14 + Vorlauf + Wächter) einspielen."""
+    return os.environ.get("PIPELINE_VORLAUF", "aus").strip().lower() in ("an", "on", "1", "true", "ja", "paket", "voll", "nur_vorlauf")
+
+
+def paket_stand_einspielen(p: Any) -> int:
+    """Spielt den 10:00-Schnappschuss aller 14 Arbio-Situationen (S01–S14) inkl. Vorlauf, Mails & Wächter ein.
+
+    Nutzt die vorverstandenen Vor-10:00-Schritte aus `backend/szenarien/paket/tag.json` (ohne Gemini-Aufrufe,
+    damit der Server sofort startet und alle Situationen S01–S14 direkt in Pipeline, Abteilungen und Freigaben stehen).
+    """
+    from pipeline import szenario as sz_mod  # noqa: PLC0415
+
+    tag = sz_mod.laden("paket/tag")
+    grenze = str(tag.get("start") or "2026-11-28T10:00")
+    anzahl = 0
+    for schritt in tag.get("schritte") or []:
+        if "pruefe" in schritt:
+            continue
+        zeit = schritt.get("zeit")
+        ist_stand = (
+            bool(schritt.get("vorlauf"))
+            or "verlauf" in schritt
+            or (isinstance(zeit, str) and zeit <= grenze)
+            or schritt.get("herkunft") == "s13#4"
+        )
+        if not ist_stand:
+            continue
+        auszufuehren = schritt
+        if "mail" in schritt and isinstance(zeit, str) and zeit > grenze:
+            auszufuehren = dict(schritt, zeit=grenze)
+        sz_mod._ausfuehren(auszufuehren, p)
+        anzahl += 1
+    return anzahl
 
 
 def pipeline_bauen(vorlauf: bool | None = None) -> Any:
     """Eine Pipeline auf dem Datenpaket des Voice-Agents, Start = Voice-Uhr. Wirft ImportError ohne Backend/Kern.
-    Mit Vorlauf (Schalter oder Argument) liest sie Aufträge, Schlösser, Gespräche und Mails ohne Gemini ein
-    und lässt die Wächter einmal laufen."""
+    Mit Vorlauf (Schalter PIPELINE_VORLAUF=an oder vorlauf=True) spielt sie den kompletten 10:00-Stand des
+    Arbio-Datenpakets (Vorlauf, Wächter und alle 14 Situationen S01–S14) ein."""
     from app.config import DATA_DIR
     from pipeline import einstellungen, kern  # noqa: PLC0415  Backend ist optional
     from pipeline.ki import KeineKI
 
     os.environ["ARBIO_PACK_DIR"] = str(DATA_DIR)  # eine Welt: immer das Paket des Voice-Agents
     p = kern.bauen("paket", clock.now(), einstellungen=einstellungen.laden(), ki=KeineKI(), stufe2=False)
-    if vorlauf_an() if vorlauf is None else vorlauf:
-        from pipeline import vorlauf as vorlauf_modul  # noqa: PLC0415
+    aktiv = vorlauf_an() if vorlauf is None else vorlauf
+    if aktiv:
+        modus = os.environ.get("PIPELINE_VORLAUF", "an").strip().lower()
+        if modus == "nur_vorlauf":
+            from pipeline import vorlauf as vorlauf_modul  # noqa: PLC0415
 
-        vorlauf_modul.vorlauf(p, text=False)
+            vorlauf_modul.vorlauf(p, text=False)
+        else:
+            try:
+                paket_stand_einspielen(p)
+            except Exception as e:  # noqa: BLE001  Rückfall auf einfachen Vorlauf, falls tag.json fehlt
+                log.warning("Paket-Stand (S01–S14) konnte nicht geladen werden, nutze Vorlauf: %s", e)
+                from pipeline import vorlauf as vorlauf_modul  # noqa: PLC0415
+
+                vorlauf_modul.vorlauf(p, text=False)
     return p
 
 
@@ -225,7 +267,8 @@ def vorgang_dict(v: Any, p: Any, titel: str | None = None, res_id: str | None = 
     elif v.haus_id:
         wohnung = {"id": None, "name": None, "haus": v.haus_id}
     d = v.dringlichkeit
-    res_id = ((d.reservierung_id if d else None) or res_id
+    geschichte_res = v.geschichte if isinstance(v.geschichte, str) and v.geschichte.startswith("rsv-") else None
+    res_id = ((d.reservierung_id if d else None) or res_id or geschichte_res
               or _res_der_wohnung(welt, v.wohnung_ids[0] if v.wohnung_ids else None, v.eroeffnet_um.date()))
     gast = None
     if res_id:
@@ -400,6 +443,8 @@ class Echt:
         self.lock = threading.RLock()
         self.p = p if p is not None else fabrik()
         self._neu_anfangen()
+        if getattr(self.p, "vorgaenge", None):
+            self.spiegel.spiegeln(self._dicts(), self.ctx.get)
 
     def _neu_anfangen(self) -> None:
         self.spiegel = Spiegel()
@@ -591,14 +636,27 @@ class Echt:
         vids = self.vorgaenge_fuer_gast(reservation_id, unit_id)
         with self.lock:
             out: list[str] = []
-            for vid in vids:
+            for vid in reversed(vids):  # neueste zuerst (z. B. frischer Anruf vor älteren Paket-Fällen)
                 v = self.p.vorgaenge.get(vid)
-                if v is None:
+                if v is None or v.fallart in ("hinweis", "zahlung", "wissenskonflikt"):
                     continue
                 titel = _titel(v, self.titel.get(vid))
                 desc = self.titel.get(vid)
                 extra = f' — "{desc}"' if desc and desc != titel else ""
-                out.append(f"V{vid} {titel}{extra} ({v.fallart}, status {v.status})")
+                aktive_jobs = sum(
+                    1 for t in v.tickets.values()
+                    if t.soll.aktion == "auftrag" and t.status not in ("zurueckgezogen", "gescheitert", "erledigt")
+                )
+                obligo = self.p.finanzbuch.zugesagt(vid)
+                warn = ""
+                if aktive_jobs or obligo:
+                    teile = []
+                    if aktive_jobs:
+                        teile.append(f"{aktive_jobs} active technician/job")
+                    if obligo:
+                        teile.append(f"{obligo:.0f} EUR committed")
+                    warn = f" [{' · '.join(teile)} — MUST call confirm_resolution(self_resolved=true) to cancel if guest says it works again]"
+                out.append(f"V{vid} {titel}{extra} ({v.fallart}, status {v.status}){warn}")
             return out
 
     def offen(self, vid: int) -> bool:
