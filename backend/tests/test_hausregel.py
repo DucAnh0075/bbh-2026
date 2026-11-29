@@ -192,7 +192,11 @@ def test_angebot_ohne_antwort_schliesst_anfrage():
     v = _haustier_anfrage(p)
     p.vorspulen(t("2026-11-30T11:00"))                       # Angebotsfrist 30.11. 10:00 vorbei
     assert v.wert("frist_abgelaufen", f"gaestekommunikation/storno_angebot/{R15}#1") == "ja"
-    p.erledigt(v.tickets["zentrale_planung/inserat_korrektur#1"].id, absender="Planung")
+    # Seit K2 (Stammdaten im Faktenblatt) kann die Inserat-Korrektur am Wissenskonflikt-Vorgang hängen.
+    for o in list(p.vorgaenge.values()):
+        tk = o.tickets.get("zentrale_planung/inserat_korrektur#1")
+        if tk is not None and tk.status not in ("erledigt", "zurueckgezogen"):
+            p.erledigt(tk.id, absender="Planung")
     assert v.status in ("geloest", "erledigt")
     assert not any(k.startswith("gaesteservice/storno_kulanz/") for k in v.tickets)
 

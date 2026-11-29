@@ -174,7 +174,6 @@ def test_reinigung_vor_zusage_widerspruch():
     assert "11:30" in text and "12:30" in text
 
 
-@pytest.mark.xfail(strict=True, reason="KERN-BEDARF: Kern schreibt workflow.widersprueche als WIDERSPR")
 def test_reinigung_vor_zusage_widerspr_zeile():
     p = neu("2026-11-30T20:00")
     _, zeilen = _widerspruch(p)
