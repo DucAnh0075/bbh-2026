@@ -13,7 +13,10 @@ VORLAUF = timedelta(hours=48)
 
 
 def _wohnung(p, schloss: str) -> str | None:
-    zuordnung = getattr(getattr(p, "zugangscodes", None), "schloesser", None) or {}
+    codes = getattr(p, "zugangscodes", None)
+    if hasattr(codes, "wohnung_des_schlosses"):
+        return codes.wohnung_des_schlosses(schloss)
+    zuordnung = getattr(codes, "schloesser", None) or {}
     return next((w for w, s in zuordnung.items() if s == schloss), None)
 
 

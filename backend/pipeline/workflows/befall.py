@@ -17,7 +17,7 @@ from pipeline.workflows import gast_info
 QUELLE = "Spec §29, A4, A5, A13"
 FAKTEN: set[str] = {
     "defekt", "erledigt", "antwort", "frist_abgelaufen", "ausgezahlt",
-    "befall_frei", "termin", "termin2",
+    "befall_frei", "termin", "termin2", "beleg_fotos",
     "eigentuemer_anwesend_noetig", "eigentuemer_zustimmung_bis_eur", "eigentuemer_lehnt_ab",
     "gast_selbsthilfe", "auslage_eur",
 }
@@ -156,10 +156,12 @@ def _reinigung(v, k) -> list[SollTicket]:
         for j in gestrichen]
     partner = k.welt.reinigung(k.welt.wohnung(w).stadt)
     kraft = _zuletzt_drin(v, k, gestrichen)
-    umplanen = _umplanen(v, k, kraft, gestrichen)
+    kraefte = list(dict.fromkeys(x for x in (kraft, *(j.get("wer") for j in gestrichen)) if x))
+    umplanen = list(dict.fromkeys(u for x in kraefte for u in _umplanen(v, k, x, gestrichen)))
     ergebnis = f"Hygiene-Reinigung nach Befall in {k.welt.wohnung(w).name}"
-    if kraft:
-        ergebnis += f". Zuletzt drin: {kraft}"
+    if kraefte:
+        ergebnis += (f". Betroffene Kräfte: {', '.join(kraefte)}" if len(kraefte) > 1
+                     else f". Zuletzt drin: {kraefte[0]}")
         if umplanen:
             ergebnis += f", am selben Tag in keine andere Wohnung: {'; '.join(umplanen)} umplanen"
     out.append(SollTicket(

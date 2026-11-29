@@ -216,6 +216,11 @@ def _ausfuehren(schritt: dict, p) -> None:
                                       von=_datum(k.get("von")), bis=_datum(k.get("bis")),
                                       reservierung=k.get("reservierung"), welt=welt))
         return
+    if "plan" in schritt:
+        pl = schritt["plan"]
+        _einliefern(p, eingang.plan(zeit, pl["ereignis"], welt=welt, job=pl.get("job"),
+                                    res=pl.get("res"), wohnung=pl.get("wohnung")))
+        return
     if "transkript" in schritt:
         s = eingang.transkript(REPO / schritt["transkript"], zeit, welt)
         if schritt.get("verstanden") is not None:

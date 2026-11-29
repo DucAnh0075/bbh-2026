@@ -330,8 +330,7 @@
       }
      ]
     }
-   },
-   "offen": "workflows/hausregel: Fakt personen_anwesend nicht in FAKTEN (IGNORIERT); Belegung 4 wird nicht eingetragen"
+   }
   },
   {
    "pruefe": {
@@ -366,8 +365,7 @@
       "wohnung": "S10"
      }
     }
-   },
-   "offen": "workflows/hausregel: kein Ticket eigentuemer_antwort (Faktenpaket, Frist 18:00) auf Eigentümer-Anfrage; aus_paket gibt der Eigentümerin Rolle objektbetreuung"
+   }
   },
   {
    "pruefe": {

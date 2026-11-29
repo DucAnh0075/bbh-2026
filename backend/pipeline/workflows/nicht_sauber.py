@@ -17,7 +17,8 @@ ANREISE_UHR = time(15, 0)       # Übergabe an den Gast, Frist 3 Stunden davor
 
 
 def _nacharbeit(v) -> str:
-    return f"reinigung/nacharbeit#{v.runde}"
+    art = "nachkontrolle" if v.symptom == "unsauber_verdacht" else "nacharbeit"
+    return f"reinigung/{art}#{v.runde}"
 
 
 def _nachscan(v, raum: str) -> str:

@@ -89,9 +89,9 @@ def _offline(v) -> bool:
 
 
 def _schloss(v, k) -> str:
-    akku = _akku_eintraege(v)
+    akku = [e.bezug for e in _akku_eintraege(v) if e.bezug]   # K5: Meldung ohne Bezug hält das Schloss
     if akku:
-        return akku[-1].bezug
+        return akku[-1]
     for s in (v.faktenblatt or {}).get("schloesser", []):
         if s.get("id"):
             return s["id"]

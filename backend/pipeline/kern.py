@@ -110,7 +110,7 @@ KALENDER_ARTEN = frozenset({"kalender", "hold", "sperre"})
 # Live-Nachrichten, die in den Gesprächsverlauf gehören (W3), und Rollen, die keine sind.
 GESPRAECH_QUELLEN = frozenset({"chat", "voice", "mail", "telefon"})
 KEIN_GESPRAECH = frozenset({"system", "aussenwelt", "geraet", "kalender", "scan", "gemini",
-                            "handwerker", "lager", "reinigung", "hausverwaltung"})
+                            "handwerker", "lager", "reinigung", "hausverwaltung", "eigentuemer"})
 
 
 def _modul(name: str):
@@ -201,14 +201,17 @@ class Pipeline:
         finder = getattr(self.welt, "check_in_schritte", None)
         if finder is None:
             return
+        hinter = self.zugangscodes.schloss_wohnungen
         for w in getattr(self.welt, "wohnungen", {}) or {}:
             for schritt in finder(w):
                 schloss = (schritt.get("lock") or {}).get("smartLockResourceId")
                 if schloss and w not in self.zugangscodes.schloesser:
                     self.zugangscodes.schloesser[w] = schloss
+                if schloss and w not in hinter.setdefault(schloss, []):   # K5: jedes Schloss
+                    hinter[schloss].append(w)
 
     def _wohnung_des_schlosses(self, schloss: str) -> str | None:
-        return next((w for w, s in self.zugangscodes.schloesser.items() if s == schloss), None)
+        return self.zugangscodes.wohnung_des_schlosses(schloss)
 
     def _zugangspunkt(self, schloss: str, wohnung: str | None) -> str:
         finder = getattr(self.welt, "check_in_schritte", None)
@@ -425,6 +428,9 @@ class Pipeline:
                 v.merkmale |= set(vs.merkmale)
                 if ist_neu and vs.klar is False:
                     self._eintragen(v, Meldung("gast_unbekannt", "ja"), self._system_signal(v))
+                if v.fallart == "hausregel" and signal.rolle == "eigentuemer":
+                    self._eintragen(v, Meldung("eigentuemer_anfrage", signal.zeit.isoformat()),
+                                    signal)
                 for m in meldungen:
                     self._eintragen(v, m, signal)
                 merken(v)
@@ -826,6 +832,13 @@ class Pipeline:
             meldungen.append(Meldung("reinigung_start", zeit.isoformat(), w or ""))
             self.aw.ressourcen.append(Ressource("reinigung", w or "", zeit))
         elif ereignis == "reinigung_fertig":
+            if job is None and w:
+                kandidaten = [j for j in self.reinigungsplan.alle()
+                              if j.get("wohnung") == w and j.get("art") == "housekeeping"
+                              and j.get("status") not in ("finished", "gestrichen")
+                              and j.get("geplant") is not None and j["geplant"].date() == zeit.date()]
+                if kandidaten:
+                    job = sorted(kandidaten, key=lambda j: j["geplant"])[0]
             if job is not None:
                 self.reinigungsplan.fertig_melden(job["id"], zeit)
             meldungen.append(Meldung("reinigung_ende", zeit.isoformat(), w or ""))
@@ -1123,6 +1136,16 @@ class Pipeline:
 
         # 2. Stufe 1
         jetzt = self.uhr.jetzt()
+        if (v.fallart == "zugang" and v.wohnung_ids
+                and (v.symptom == "zugang_fehlgeschlagen"
+                     or any(f == "geraet_ereignis" and val == "code_ohne_schloss"
+                            for (f, _), val in v.stand.items()))):
+            res_id = v.geschichte
+            if not (res_id and v.wert("gast_drin", res_id) == "ja"):
+                return Dringlichkeit("dringend", "hoch",
+                                     "dringend (Gast hoch), weil: Zugang fehlgeschlagen, "
+                                     "Gast kommt nicht in die Wohnung",
+                                     True, res_id, None, False, [])
         if v.fallart != "defekt" or not v.wohnung_ids:
             return Dringlichkeit("niedrig", "normal", "kein Defekt-Vorgang", False, None, None,
                                  False, [])

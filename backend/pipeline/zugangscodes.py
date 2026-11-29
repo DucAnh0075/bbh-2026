@@ -30,6 +30,7 @@ class Zugangscodes:
                  schloesser: dict[str, str] | None = None):
         self.tresor = tresor
         self.schloesser: dict[str, str] = dict(schloesser or {})      # Wohnung → Schloss
+        self.schloss_wohnungen: dict[str, list[str]] = {}   # K5: Schloss → alle Wohnungen dahinter
         wohnung_von = {s: w for w, s in self.schloesser.items()}
         self._codes: list[dict] = [_normalisieren(c, wohnung_von) for c in codes]
 
@@ -49,6 +50,13 @@ class Zugangscodes:
                 codes.append({**c, "schloss": c.get("schloss", c.get("smartLockResourceId", sid)),
                               "wohnung": c.get("wohnung") or wohnung})
         return cls(codes, tresor, schloesser=zuordnung)
+
+    def wohnung_des_schlosses(self, schloss: str) -> str | None:
+        """Erste Wohnung hinter dem Schloss (alle Schlösser der Check-in-Schritte, K5);
+        sonst aus der Zuordnung Wohnung → Schloss."""
+        if self.schloss_wohnungen.get(schloss):
+            return self.schloss_wohnungen[schloss][0]
+        return next((w for w, s in self.schloesser.items() if s == schloss), None)
 
     # --- Lesen ----------------------------------------------------------
 

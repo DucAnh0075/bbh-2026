@@ -52,12 +52,19 @@ _ERLAUBT = re.compile("|".join([
 _CODE = re.compile(r"(?<![0-9A-Za-z])\d{4,}#?(?![0-9A-Za-z])")   # `_`/`-` davor zählt nicht als Kennung
 
 
-def ziffern_verstoesse(text: str) -> list[str]:
-    """Ziffernfolgen ≥ 4, die keine Ticket-Schlüssel, IDs, Zeiten oder Beträge sind."""
+def ziffern_verstoesse(text: str, kennungen=frozenset()) -> list[str]:
+    """Ziffernfolgen ≥ 4, die keine Ticket-Schlüssel, IDs, Zeiten oder Beträge sind.
+    `kennungen`: bekannte rein numerische IDs der Welt (Auftrags-IDs des Reinigungssystems),
+    die als ganze Ziffernfolge stehen dürfen."""
     if not text:
         return []
     rest = _ERLAUBT.sub(" ", str(text))
-    return _CODE.findall(rest)
+    return [f for f in _CODE.findall(rest) if f.rstrip("#") not in kennungen or f.endswith("#")]
+
+
+def _auftrags_ids(welt) -> frozenset[str]:
+    """Auftrags-IDs der Welt (`jobId`): Kennungen, nie Codes (K5)."""
+    return frozenset(a["id"] for a in getattr(welt, "auftraege", None) or [] if a.get("id"))
 
 
 def _texte(p):
@@ -82,8 +89,9 @@ def _texte(p):
 
 def _geheim_sauber(p) -> tuple[bool, str]:
     funde = []
+    kennungen = _auftrags_ids(getattr(p, "welt", None))
     for wo, text in _texte(p):
-        n = len(ziffern_verstoesse(text))
+        n = len(ziffern_verstoesse(text, kennungen))
         if n:
             funde.append(f"{wo} ({n})")
     if funde:   # Begründung nennt nur den Ort, nie die Ziffern

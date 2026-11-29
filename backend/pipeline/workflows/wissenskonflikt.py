@@ -47,6 +47,7 @@ GEGENSTAND_THEMEN: dict[str, tuple[str, ...]] = {
 THEMA_SYMPTOME: dict[str, frozenset[str]] = {
     "hot_water": frozenset({"kein_warmwasser", "therme_stoerung"}),
     "heating": regeln.FAMILIE["heizung"],
+    "technical": regeln.FAMILIE["heizung"] | frozenset({"kein_strom"}),
     "wifi": regeln.FAMILIE["internet"],
     "internet": regeln.FAMILIE["internet"],
     "electricity": frozenset({"kein_strom"}),
@@ -528,19 +529,21 @@ def stoerungen(p, jetzt: datetime) -> list[Signal]:
         themen = {t for t, sym in THEMA_SYMPTOME.items() if hv.symptom in sym}
         if not themen:
             continue
-        eintraege: dict[str, str] = {}
+        eintraege: dict[str, list[str]] = {}
         for w in p.welt.im_haus(hv.haus_id):
             for e in p.welt.wissen_fuer(w):
                 if set(e.get("tags") or ()) & themen:
-                    eintraege.setdefault(e["id"], w)
-        for eid, w in eintraege.items():
+                    liste = eintraege.setdefault(e["id"], [])
+                    if w not in liste:
+                        liste.append(w)
+        for eid, ws in eintraege.items():
             sid = f"waechter-wissen_stoerung-{hv.id}-{eid}"
             if hv.status == "offen":
                 signale.append(Signal(
                     id=sid, zeit=hv.eroeffnet_um, quelle="waechter", absender="Wächter",
-                    rolle="system", wohnung_id=w, text=f"Störung V{hv.id}: Auskunft sperren",
+                    rolle="system", wohnung_id=None, text=f"Störung V{hv.id}: Auskunft sperren",
                     vorverstanden=Verstaendnis(klar=True, fallart="wissenskonflikt",
-                                               wohnung_ids=[w],
+                                               wohnung_ids=ws,
                                                meldungen=[Meldung("stoerung", str(hv.id), eid)])))
                 continue
             ziel = next((o for o in p.vorgaenge.values() if o.fallart == "wissenskonflikt"
@@ -549,8 +552,8 @@ def stoerungen(p, jetzt: datetime) -> list[Signal]:
                 continue
             signale.append(Signal(
                 id=f"{sid}-ende", zeit=jetzt, quelle="waechter", absender="Wächter",
-                rolle="system", wohnung_id=w, vorgang_id=ziel.id,
+                rolle="system", wohnung_id=ws[0], vorgang_id=ziel.id,
                 text=f"Störung V{hv.id} beendet: Auskunft freigeben",
-                vorverstanden=Verstaendnis(klar=True, fallart="wissenskonflikt", wohnung_ids=[w],
+                vorverstanden=Verstaendnis(klar=True, fallart="wissenskonflikt", wohnung_ids=ws,
                                            meldungen=[Meldung("stoerung_ende", str(hv.id), eid)])))
     return signale

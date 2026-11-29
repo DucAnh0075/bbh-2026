@@ -95,7 +95,10 @@ def stand_berechnen(
                 gilt = True
             elif eintrag.wert == aktuell.wert:
                 gilt = rang(fakt, eintrag.rolle) > rang(fakt, aktuell.rolle)
-            elif eintrag.rolle == aktuell.rolle and eintrag.absender == aktuell.absender:
+            elif eintrag.rolle == aktuell.rolle and (
+                eintrag.absender == aktuell.absender
+                or (eintrag.rolle == "gast" and "Gast" in (eintrag.absender, aktuell.absender))
+            ):
                 gilt = True
             elif ALARM.get(fakt) == eintrag.wert:
                 gilt = True

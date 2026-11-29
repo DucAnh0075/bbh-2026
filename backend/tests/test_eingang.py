@@ -226,3 +226,28 @@ def test_aus_paket_miniwelt(welt):
     assert s.zeit == t("2026-11-28T10:40")
     assert s.text == welt.ereignis("S04", 0)["text"]
     assert s.vorverstanden is None
+
+
+def test_gilt_fuer_situationsnummer(welt):
+    """K5: `gilt_fuer.id` als Situationsnummer → Haus/PLZ/Wohnung der Situation."""
+    w = welt.wohnung(M2)
+    for ebene, erwartet in (("haus", w.haus), ("plz", w.plz), ("anlage", w.anlage), ("wohnung", M2)):
+        s = eingang.nachricht(t("2026-12-03T09:00"), "hausverwaltung", "HV", "x", welt, quelle="mail",
+                              verstanden={"gilt_fuer": {"ebene": ebene, "id": "S06", "art": "wartung"}})
+        assert s.vorverstanden.gilt_fuer["id"] == erwartet
+    s = eingang.nachricht(t("2026-12-03T09:00"), "hausverwaltung", "HV", "x", welt, quelle="mail",
+                          verstanden={"gilt_fuer": {"ebene": "haus", "id": w.haus}})
+    assert s.vorverstanden.gilt_fuer["id"] == w.haus
+
+
+def test_aus_paket_refs_buchung(welt, monkeypatch):
+    """K5: Nennt das Ereignis eine Buchung (`refs.reservationResourceId`), gehört es zu ihr."""
+    original = welt.ereignis
+    ereignis = {**original("S04", 0), "refs": {"reservationResourceId": R4}}
+    monkeypatch.setattr(welt, "ereignis", lambda s, i: ereignis)
+    s = eingang.aus_paket(welt, "S04", 0)
+    assert s.reservierung_id == R4
+    assert s.wohnung_id == welt.reservierung(R4).wohnung_id
+    ereignis["refs"] = {"reservationResourceId": "rsv-unbekannt"}
+    s = eingang.aus_paket(welt, "S04", 0)
+    assert s.reservierung_id == R9 and s.wohnung_id == N2

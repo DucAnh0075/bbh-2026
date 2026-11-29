@@ -66,6 +66,24 @@ def _meldung(roh, welt) -> Meldung:
     return Meldung(str(fakt), str(wert), bezug, gilt_ab)
 
 
+def _geltung_aufloesen(gf: dict, welt) -> dict:
+    """`gilt_fuer.id` als Situationsnummer → Kennung der Ebene (Haus, Anlage, PLZ, Wohnung)
+    der ersten Wohnung dieser Situation; alles andere bleibt unverändert."""
+    ziel, ebene = gf.get("id"), gf.get("ebene")
+    if not ziel or welt is None or ziel not in (getattr(welt, "situationen", None) or {}):
+        return gf
+    wohnung_id = _aufloesen(welt, ziel, "wohnung")
+    if wohnung_id is None:
+        return gf
+    if ebene == "wohnung":
+        return {**gf, "id": wohnung_id}
+    if ebene in ("haus", "anlage", "plz"):
+        wert = getattr(welt.wohnung(wohnung_id), ebene, None)
+        if wert:
+            return {**gf, "id": wert}
+    return gf
+
+
 def _verstaendnis(verstanden: dict, welt, wohnung_id: str | None) -> Verstaendnis:
     probleme = [
         Problem(
@@ -88,7 +106,7 @@ def _verstaendnis(verstanden: dict, welt, wohnung_id: str | None) -> Verstaendni
     anliegen = [Anliegen(art=a.get("art", ""), gegenstand=a.get("gegenstand", "") or "",
                          wert=str(a.get("wert", "") or ""))
                 for a in verstanden.get("anliegen", [])]
-    gilt_fuer = dict(verstanden.get("gilt_fuer") or {})
+    gilt_fuer = _geltung_aufloesen(dict(verstanden.get("gilt_fuer") or {}), welt)
     # Nur Zusagen, Behauptungen, Anliegen oder Geltung ohne Fallart: kein eigenes Problem.
     nur_weiteres = (not verstanden.get("fallart") and not probleme and not verstanden.get("meldungen")
                     and bool(zusagen or behauptungen or anliegen or gilt_fuer))
@@ -236,14 +254,38 @@ def transkript(datei: Path, zeit, welt) -> Signal:
     )
 
 
+def _paket_absender(welt, by: str | None) -> tuple[str, str]:
+    """Rolle und Absender eines Paket-Ereignisses aus `by` und `welt.personen` (kein Paket-Text)."""
+    if by == "guest":
+        return "gast", "Gast"
+    for p in getattr(welt, "personen", None) or ():
+        if p.get("name") == by:
+            typ = p.get("type") or ""
+            desc = (p.get("description") or "").lower()
+            if typ == "Cleaner" or (typ == "Team" and "cleaning" in desc):
+                return "reinigung", by
+            if typ == "Technician":
+                return "handwerker", by
+            if typ == "Owner":
+                return "eigentuemer", by
+            return "objektbetreuung", by
+    return "objektbetreuung", str(by or "Objektbetreuung")
+
+
 def aus_paket(welt, situation: str, index: int) -> Signal:
     """Freitext-Signal aus `whatCanStillHappen[index]` einer Situation."""
     ereignis = welt.ereignis(situation, index)
-    gast = ereignis.get("by") == "guest"
+    wohnung, reservierung = situation, situation
+    res = (ereignis.get("refs") or {}).get("reservationResourceId")
+    if res:   # K5: das Ereignis nennt seine Buchung (z. B. die zweite Buchung der Situation)
+        try:
+            wohnung, reservierung = welt.reservierung(res).wohnung_id, res
+        except KeyError:
+            pass
+    rolle, absender = _paket_absender(welt, ereignis.get("by"))
     return nachricht(
-        ereignis["at"], "gast" if gast else "objektbetreuung",
-        "Gast" if gast else str(ereignis.get("by") or "Objektbetreuung"),
-        ereignis.get("text", ""), welt, wohnung=situation, reservierung=situation,
+        ereignis["at"], rolle, absender,
+        ereignis.get("text", ""), welt, wohnung=wohnung, reservierung=reservierung,
     )
 
 

@@ -470,15 +470,17 @@ class Welt:
             for gewerk in liste
         }
 
-    def erreichbar(self, person: dict, zeit: datetime, stichwort: str | None = None) -> bool:
+    def erreichbar(self, person: dict, zeit: datetime, stichwort: str | None = None,
+                   ohne: str | None = None) -> bool:
         """Liegt `zeit` in einem Fenster der Erreichbarkeit (`attributes.availability`)?
-        Mit `stichwort` zählen nur Fenster, deren Abschnitt es enthält (z. B. „on call“)."""
+        Mit `stichwort` zählen nur Fenster, deren Abschnitt es enthält (z. B. „on call“),
+        mit `ohne` nur Fenster, deren Abschnitt es nicht enthält (K5)."""
         zeit = zeit.astimezone(TZ)
         verfuegbarkeit = (person.get("attributes") or {}).get("availability")
         return any(
             _im_fenster(f, zeit)
             for f in zeitfenster(verfuegbarkeit)
-            if stichwort is None or stichwort in f[3]
+            if (stichwort is None or stichwort in f[3]) and (ohne is None or ohne not in f[3])
         )
 
     def dienstleister(self, stadt: str, gewerk: str, zeit: datetime | None = None) -> dict | None:

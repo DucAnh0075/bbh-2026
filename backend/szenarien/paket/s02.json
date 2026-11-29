@@ -40,8 +40,7 @@
     {"paket": {"situation": "S02", "nummer": 1},
      "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "schloss_akku", "objekt": "zugang:apartment_door",
                                   "meldungen": [["akku_prozent", "5"], ["geraet_ereignis", "akku"]]}]}},
-    {"offen": "Folgt aus S02#D1: kein Batterie-Ticket um 10:00, daher NEU statt GEÄNDERT um 18:30 (kern._schloesser_zuordnen, waechter/akku)",
-     "pruefe": {"id": "S02#1", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S02#1", "ausdruck": {"alle": [
       {"fakt": {"fakt": "akku_prozent", "wert": "5", "wohnung": "S02"}},
       {"protokoll": {"art": "GEÄNDERT", "enthaelt": "objektbetreuung/batterien/"}}
     ]}}},
@@ -92,8 +91,7 @@
      "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door",
                                   "meldungen": [["defekt", "ja"]]}],
                     "merkmale": ["aerger"], "sprache": "en"}},
-    {"offen": "Dringlichkeit bewertet Zugangs-Vorgänge nicht (PRIO „kein Defekt-Vorgang“), Gast `hoch` fehlt (dringlichkeit, workflows/zugang)",
-     "pruefe": {"id": "S02#6", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S02#6", "ausdruck": {"alle": [
       {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang"}},
       {"kein": {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang", "anzahl_min": 2}}},
       {"protokoll": {"art": "PRIO", "enthaelt": "Gast hoch"}}

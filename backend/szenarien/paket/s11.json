@@ -13,7 +13,7 @@
       {"ticket": {"schluessel_beginnt": "objektbetreuung/schaedlingsbekaempfung#", "wohnung": "S11", "status": ["offen"]}}
     ]}}},
     {"offen": "Die Meldung vom 19.11. liegt nur als Archiv-Eintrag `gespraech` ohne Symptomfamilie vor (Vorlauf ohne Text, auch mit Text keine Einordnung); W6 und befall.fruehere finden sie nicht — vorlauf/archiv, waechter/fruehere", "pruefe": {"id": "S11#D1", "ausdruck": {"fakt": {"fakt": "fruehere_meldungen", "wert": "1", "fallart": "befall", "wohnung": "S11"}}}},
-    {"offen": "Hygiene-Ticket nennt die Kraft der letzten fertigen Reinigung, nicht die der gestrichenen Reinigung am 29.11., deren nächster Einsatz Wohnung S10 ist — workflows/befall (_zuletzt_drin/_umplanen)", "pruefe": {"id": "S11#D5", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S11#D5", "ausdruck": {"alle": [
         {"ticket": {"schluessel_beginnt": "reinigung/streichen/", "wohnung": "S11", "status": ["erledigt"]}},
         {"ticket": {"schluessel_beginnt": "reinigung/hygiene#", "wohnung": "S11", "status": ["ausgefuehrt", "erledigt"]}},
         {"protokoll": {"art": "NEU", "enthaelt": "29.11. 11:00 {name:S10}"}}
@@ -21,7 +21,7 @@
     {"pruefe": {"id": "S11#D6", "ausdruck": {"protokoll": {"art": "VERKNÜPFT", "enthaelt": ": anreise_gefaehrdet", "anzahl": 3}}}},
     {"paket": {"situation": "S11", "nummer": 1},
      "verstanden": {"fallart": "befall", "symptom": "schaedlinge", "meldungen": [["beleg_fotos", "ja"]]}},
-    {"offen": "Fakt beleg_fotos ist weder Kern-Fakt noch im Befall-Workflow vorgesehen (IGNORIERT) — kern.KERN_FAKTEN / workflows/befall", "pruefe": {"id": "S11#1", "ausdruck": {"fakt": {"fakt": "beleg_fotos", "wert": "ja", "wohnung": "S11"}}}},
+    {"pruefe": {"id": "S11#1", "ausdruck": {"fakt": {"fakt": "beleg_fotos", "wert": "ja", "wohnung": "S11"}}}},
     {"offen": "Befall wählt für den anwesenden Gast keinen Weg (keine Ausweich-Prüfung, kein Umzug-/Storno-Angebot, kein Hotel) — workflows/befall, wegwahl", "pruefe": {"id": "S11#P1", "ausdruck": {"alle": [
         {"ticket": {"schluessel_beginnt": "zentrale_planung/sperre#", "wohnung": "S11", "status": ["ausgefuehrt"]}},
         {"eines": [
