@@ -14,11 +14,11 @@ from pipeline.modell import Reservierung
 class HoldKonflikt(ValueError):
     """Ein Hold sperrt alle Kanäle: Buchung auf eine Wohnung mit Hold wird abgelehnt."""
 
-    def __init__(self, wohnung_id: str, hold_id: str, vorgang_id: int):
+    def __init__(self, wohnung_id: str, hold_id: str, vorgang_id: int, art: str = "Hold"):
         self.wohnung_id = wohnung_id
         self.hold_id = hold_id
         self.vorgang_id = vorgang_id
-        super().__init__(f"Buchung auf {wohnung_id} abgelehnt, weil Hold V{vorgang_id}")
+        super().__init__(f"Buchung auf {wohnung_id} abgelehnt, weil {art} V{vorgang_id}")
 
 
 @dataclass(frozen=True)
@@ -128,6 +128,9 @@ class Kalender:
             if (b.wohnung_id == wohnung_id and b.vorgang_id != ausser_vorgang
                     and _ueberlappt(b.von, b.bis, von, bis)):
                 raise HoldKonflikt(wohnung_id, b.id, b.vorgang_id)
+        for b in self._sperren.values():      # Task 35: eine Sperre gilt ebenso für alle Kanäle
+            if b.wohnung_id == wohnung_id and _ueberlappt(b.von, b.bis, von, bis):
+                raise HoldKonflikt(wohnung_id, b.id, b.vorgang_id, "Sperre")
         if res_id is None:
             self._neu += 1
             res_id = f"NEU-{self._neu}"

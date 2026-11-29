@@ -426,6 +426,15 @@ class Aussenwelt:
                                  for k in ("wohnung", "von", "bis")):
             self._hold_aufheben(t, self._beleg(t), alt)
             beleg = self._hold(t)
+        elif a == "sperre" and any(s.detail(k) != alt.detail(k)
+                                   for k in ("wohnung", "von", "bis")):   # Task 35
+            self.kalender.entsperren(self._beleg(t))
+            self._kalender_ressource("sperre", alt.detail("wohnung"), _tag(alt.detail("von")),
+                                     _tag(alt.detail("bis")))
+            beleg = self.kalender.sperren(s.detail("wohnung"), _tag(s.detail("von")),
+                                          _tag(s.detail("bis")), t.vorgang_id)
+            self._kalender_ressource("sperre", s.detail("wohnung"), _tag(s.detail("von")),
+                                     _tag(s.detail("bis")))
         else:
             return "ok"
         self.belege[t.id] = beleg
