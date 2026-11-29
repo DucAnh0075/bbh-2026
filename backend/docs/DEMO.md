@@ -10,16 +10,17 @@ Erzählt wird **eine** Geschichte: die Dusche in drei Akten auf den echten Daten
    - Windows: `cd voice-agent`, `set PIPELINE=an`, `.venv\Scripts\python -m app.server`
 2. `http://localhost:7860/dashboard` öffnen, Browser-Zoom 100 %, Sprache **DE**.
 3. Oben rechts muss **„Live-Pipeline“** mit grünem Punkt stehen. Bei „Beispieldaten“ fehlt `PIPELINE=an`, bei „Offline-Demo“ ist der Server nicht erreichbar (dann Plan B).
-4. **Demo** (oben rechts) → Szenario `dusche` → **Starten**. Die Uhr springt auf Do 03.12. 08:55, der Bildschirm ist leer, „Als Nächstes: Akt 1“. Demo-Fenster offen lassen (oder schließen: der leere Live-Bildschirm hat selbst einen Knopf für den ersten Schritt).
-5. Probelauf einmal komplett, danach **Szenario von vorn** (lädt neu, ohne Schritt).
+4. Probelauf: **Demo** (oben rechts, Taste D) → Szenario `dusche` → **Starten**, dann mit **→** alle 10 Schritte einmal durch.
+5. Für den Auftritt: Demo → **Vorlauf starten, Wächter zeigen**. Die Pipeline liest die Vergangenheit ein, der Bildschirm „Wächter“ zeigt die Funde des Tages (heute 20). So stehen lassen. Die Dusche wird erst im Auftritt geladen, weil das Laden den Vorlauf ersetzt.
 6. Tasten während der Vorführung: **→** (oder N) nächster Schritt, **D** Demo-Fenster auf/zu, **1–4** Live, Rollen, Bücher, Wächter. So bleibt das Demo-Fenster zu und die rechte Spalte frei. Über dem Ticket-Baum steht nach jedem Schritt kurz, was passiert ist („Gerade: 2 neu · 3 zurückgezogen · 1 geändert“).
 
 ## Ablauf
 
 | Zeit | Bildschirm | Klick | Satz |
 |---|---|---|---|
-| 0:00–0:25 | **Live**, Akt 1 | → zweimal (09:00, dann 09:10) | „Ein Gast schreibt: Die Dusche geht nicht. Rechts entsteht in derselben Sekunde der Vorgang mit Dringlichkeit und Begründung, einem Weg mit Kosten und den Tickets je Abteilung. Der Gast stimmt dem Umzug zu.“ |
-| 0:25–0:55 | Live, **Weg und Kosten** | → (Akt 2, 09:40 Scan) | „Die Reinigung scannt die Ausweich-Wohnung: Schaden. Die Pipeline rechnet neu, Umzug → Reparatur jetzt. Hold, Umbuchung und Bezugscheck werden zurückgezogen und bleiben mit Grund sichtbar. Ein Ticket-Tool hätte sie einfach stehen lassen.“ |
+| 0:00–0:15 | **Wächter** | (steht schon offen) | „Bevor ein Gast schreibt, hat die Pipeline die Probleme des Tages gefunden: eine Doppelbuchung, unbeantwortete Gäste, offene Beträge, veraltetes Wissen. Und sie sagt, wie lange jedes davon unentdeckt war.“ |
+| 0:15–0:30 | **Live**, Akt 1 | D → Szenario `dusche` → Starten, dann → zweimal (09:00, 09:10) | „Ein Gast schreibt: Die Dusche geht nicht. Rechts entsteht in derselben Sekunde der Vorgang mit Dringlichkeit und Begründung, einem Weg mit Kosten und den Tickets je Abteilung. Der Gast stimmt dem Umzug zu.“ |
+| 0:30–0:55 | Live, **Weg und Kosten** | → (Akt 2, 09:40 Scan) | „Die Reinigung scannt die Ausweich-Wohnung: Schaden. Die Pipeline rechnet neu, Umzug → Reparatur jetzt. Hold, Umbuchung und Bezugscheck werden zurückgezogen und bleiben mit Grund sichtbar. Ein Ticket-Tool hätte sie einfach stehen lassen.“ |
 | 0:55–1:20 | Live, **Baum** | → (Akt 3, 10:20) | „Der Handwerker braucht eine Mischbatterie. Die Pipeline fragt das Lager mit 20 Minuten Frist.“ |
 | 1:20–1:45 | **Rollen → Handwerker** | Fakt melden → `kosten_eur=450` → Melden, dann **Live** | „Der Handwerker meldet: wird teurer. Über dem Limit entscheidet ein Mensch, und zwar genau hier.“ Rechts oben steht die Entscheidung: 270 €, **Freigeben**. |
 | 1:45–2:20 | Live, **Baum** | → viermal (10:41 Frist, 10:55 gekauft, 11:05 Lager, 11:30 Rückgabe) | „Die Frist läuft ab, der Handwerker kauft. Dann meldet das Lager: liegt seit gestern hier. Der Kauf wird rückgebaut, die Rückgabe entsteht, das Lagerteil wird entnommen und verrechnet, die Gutschrift gebucht. Niemand musste etwas anfassen.“ |
