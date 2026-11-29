@@ -1,0 +1,417 @@
+{
+ "name": "s10",
+ "beschreibung": "Paket S10: Lärmbeschwerde der Hausverwaltung (dritte im Jahr). Warnung vor der Ruhezeit, Eigentümer nur über die Objektbetreuung, ehrliche Stellungnahme samt eigener Fehlauskunft, Schaden nach Abreise mit Kaution 0.",
+ "start": "2026-11-28T10:00",
+ "stufe2": true,
+ "schritte": [
+  {
+   "vorlauf": true
+  },
+  {
+   "verlauf": {
+    "situation": "S10",
+    "index": 3
+   },
+   "verstanden": {
+    "behauptungen": [
+     {
+      "quelle": "auto_reply",
+      "gegenstand": "besuch",
+      "aussage": "erlaubt",
+      "zitat": "Zusage zur Einladung"
+     }
+    ]
+   }
+  },
+  {
+   "zeit": "2026-11-28T09:41",
+   "mail": 4,
+   "als": "hausverwaltung",
+   "wohnung": "S10",
+   "reservierung": "S10",
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "laerm",
+      "objekt": "wohnung",
+      "meldungen": [
+       [
+        "beschwerde_nr",
+        "3",
+        "hausverwaltung"
+       ],
+       [
+        "frist_genannt",
+        "2026-11-30"
+       ],
+       [
+        "personen_anwesend",
+        "10",
+        "hausverwaltung"
+       ]
+      ]
+     }
+    ]
+   },
+   "titel": "Mail der Hausverwaltung (Lärmbeschwerde)"
+  },
+  {
+   "paket": {
+    "situation": "S10",
+    "nummer": 1
+   },
+   "verstanden": {
+    "sprache": "en",
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "laerm",
+      "objekt": "wohnung",
+      "meldungen": [
+       [
+        "personen_anwesend",
+        "6",
+        "gast"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "paket": {
+    "situation": "S10",
+    "nummer": 2
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "laerm",
+      "objekt": "wohnung"
+     }
+    ]
+   }
+  },
+  {
+   "zeit": "2026-11-28T14:20",
+   "annahme": true,
+   "titel": "Annahme aus S07#2: neue Buchung der Wohnung S10 (29.11.–02.12.)",
+   "kalender": {
+    "art": "buchung",
+    "wohnung": "S10",
+    "von": "2026-11-29",
+    "bis": "2026-12-02"
+   }
+  },
+  {
+   "paket": {
+    "situation": "S10",
+    "nummer": 3
+   },
+   "wenn_nicht": {
+    "nachricht": {
+     "res": "S10",
+     "code_beginnt": "hausregel_warnung"
+    }
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "laerm",
+      "objekt": "wohnung"
+     }
+    ]
+   },
+   "titel": "Bedingung: den Gästen wurde nichts gesagt"
+  },
+  {
+   "paket": {
+    "situation": "S10",
+    "nummer": 4
+   },
+   "verstanden": {
+    "probleme": [
+     {
+      "fallart": "hausregel",
+      "symptom": "schaden_gast",
+      "objekt": "wohnung",
+      "meldungen": [
+       [
+        "schaden",
+        "Schaden nach der Abreise (Meldung der Reinigung)"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "zeit": "2026-11-29T15:00",
+   "uhr": true,
+   "titel": "Uhr bis zur Anreise der neuen Buchung"
+  },
+  {
+   "pruefe": {
+    "id": "S10#P1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S10",
+        "code_beginnt": "hausregel_warnung",
+        "vor": "2026-11-28T20:00"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_info#1",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/stellungnahme#1",
+        "wohnung": "S10",
+        "detail": {
+         "frist_quelle": "genannt"
+        }
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "frist_genannt",
+        "wert": "2026-11-30",
+        "wohnung": "S10"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S10#D1",
+    "ausdruck": {
+     "alle": [
+      {
+       "vorgang": {
+        "fallart": "wissenskonflikt",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "WISSEN",
+        "enthaelt": "(auto_reply) widerspricht den Daten"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/stellungnahme#1",
+        "wohnung": "S10"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S10#D2",
+    "ausdruck": {
+     "protokoll": {
+      "art": "FOLGE",
+      "enthaelt": "Terrassentür"
+     }
+    }
+   },
+   "offen": "ursache/Stufe 5: keine vorbeugende Folgeaufgabe aus Wissen (Terrasse zu, Tür offen) für Hausregel-Vorgänge"
+  },
+  {
+   "pruefe": {
+    "id": "S10#D3",
+    "ausdruck": {
+     "protokoll": {
+      "art": "FOLGE",
+      "enthaelt": "Lautsprecher"
+     }
+    }
+   },
+   "offen": "waechter/zusagen: Eigentümer-Bitte steht nur im Wissenseintrag, nicht als Zusage im Verlauf; keine Folgeaufgabe"
+  },
+  {
+   "pruefe": {
+    "id": "S10#D4",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "gaesteservice/schadensmeldung/",
+      "res": "S10",
+      "detail": {
+       "traeger": "gast"
+      }
+     }
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S10#D5",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "beschwerde_nr",
+        "wert": "3",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "objektbetreuung/eigentuemer_info#1",
+        "wohnung": "S10",
+        "detail": {
+         "beschwerde_nr": "3"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S10#D6",
+    "ausdruck": {
+     "alle": [
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/sonderreinigung#1",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FRIST",
+        "enthaelt": "reinigung/sonderreinigung#1: Frist 29.11. 15:00"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S10#D7",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "personen_anwesend",
+        "wert": "10",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "personen_anwesend",
+        "wert": "6",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "fakt": {
+        "fakt": "personen_anwesend",
+        "wert": "4",
+        "wohnung": "S10"
+       }
+      }
+     ]
+    }
+   },
+   "offen": "workflows/hausregel: Fakt personen_anwesend nicht in FAKTEN (IGNORIERT); Belegung 4 wird nicht eingetragen"
+  },
+  {
+   "pruefe": {
+    "id": "S10#1",
+    "ausdruck": {
+     "alle": [
+      {
+       "nachricht": {
+        "res": "S10",
+        "code_beginnt": "hausregel_warnung"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaestekommunikation/info/",
+        "res": "S10",
+        "detail": {
+         "ruhezeit_quelle": "regel"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S10#2",
+    "ausdruck": {
+     "ticket": {
+      "schluessel_beginnt": "objektbetreuung/eigentuemer_antwort#1",
+      "wohnung": "S10"
+     }
+    }
+   },
+   "offen": "workflows/hausregel: kein Ticket eigentuemer_antwort (Faktenpaket, Frist 18:00) auf Eigentümer-Anfrage; aus_paket gibt der Eigentümerin Rolle objektbetreuung"
+  },
+  {
+   "pruefe": {
+    "id": "S10#3",
+    "ausdruck": {
+     "protokoll": {
+      "art": "SZENARIO",
+      "enthaelt": "S10#3 übersprungen"
+     }
+    }
+   }
+  },
+  {
+   "pruefe": {
+    "id": "S10#4",
+    "ausdruck": {
+     "alle": [
+      {
+       "fakt": {
+        "fakt": "schaden",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "reinigung/sonderreinigung#1",
+        "wohnung": "S10"
+       }
+      },
+      {
+       "protokoll": {
+        "art": "FRIST",
+        "enthaelt": "reinigung/sonderreinigung#1: Frist 29.11. 15:00"
+       }
+      },
+      {
+       "ticket": {
+        "schluessel_beginnt": "gaesteservice/schadensmeldung/",
+        "res": "S10"
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
