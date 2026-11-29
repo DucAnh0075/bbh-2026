@@ -774,7 +774,7 @@ function Gespraech({ v }) {
             </span>
           )}
           {liveServer && !telefonAktiv && (
-            <button className="knopf klein" onClick={neuerChat} title={en ? "Start a clean blank chat" : "Komplett leeren neuen Chat starten"}>
+            <button className="knopf klein dunkel" onClick={neuerChat} title={en ? "Start a clean blank chat" : "Komplett leeren neuen Chat starten"}>
               + {en ? "New chat" : "Neuer Chat"}
             </button>
           )}
@@ -806,7 +806,7 @@ function Gespraech({ v }) {
                 <optgroup label={en ? "New empty chat" : "Neuer leerer Chat"}>
                   {neuGaeste.map((g) => (
                     <option key={g.id} value={g.id}>
-                      {g.scenario === "NEU" ? `+ Neuer Fall · ${g.name} (${g.detail.split("·")[0].trim()})` : `+ ${g.name} · ${g.detail}`}
+                      {g.scenario === "NEU" ? `✦ Neuer Kunde · leerer Chat (${g.name})` : `✦ Neuer Gast · ${g.name} (${g.detail})`}
                     </option>
                   ))}
                 </optgroup>

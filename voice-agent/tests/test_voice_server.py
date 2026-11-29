@@ -96,7 +96,7 @@ def test_browser_context():
 def test_voice_api_roundtrip(client, monkeypatch):
     monkeypatch.setattr(server, "settings", dataclasses.replace(server.settings, gradium_api_key=""))
     r = client.get("/api/voice").json()
-    assert r["config"]["voices"]["de"] == "POGjiVFGry6yTV2R" and any(v["name"] == "Valerie" for v in r["known_voices"])
+    assert r["config"]["voices"]["de"] == "JpvkDpf2AmqY0U5C" and any(v["name"] == "Nam (Arbio)" for v in r["known_voices"])
     assert r["temp_range"] == [0.0, 1.4] and r["account_error"] is None
     r = client.post("/api/voice", json={"voices": {"de": "2A2fFf8SkDEJ8nzx"}, "speed": -0.5, "temp": 0.9})
     assert r.status_code == 200

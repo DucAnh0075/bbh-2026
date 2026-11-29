@@ -27,8 +27,10 @@ GRADIUM_ASR_URL = f"wss://{GRADIUM_HOST}/api/speech/asr"
 GRADIUM_API_BASE = f"https://{GRADIUM_HOST}"
 GRADIUM_PCM_RATE = 48000  # "pcm" output format, same assumption as pipecat's GradiumTTSService
 
-# Kuratierte, warme Concierge-/Support-Stimmen aus dem Gradium-Katalog (verifiziert über eu.api.gradium.ai).
+# Kuratierte Stimmen aus dem Gradium-Katalog + gewählte Arbio-Stimme (verifiziert über eu.api.gradium.ai).
 KNOWN_VOICES: dict[str, dict[str, str]] = {
+    # Gewählte Hauptstimme (multilingual)
+    "JpvkDpf2AmqY0U5C": {"name": "Nam (Arbio)", "language": "multi", "gender": "male", "category": "custom"},
     # Deutsch
     "POGjiVFGry6yTV2R": {"name": "Valerie", "language": "de", "gender": "female", "category": "catalog"},
     "2A2fFf8SkDEJ8nzx": {"name": "Nele", "language": "de", "gender": "female", "category": "catalog"},
@@ -55,14 +57,9 @@ KNOWN_VOICES: dict[str, dict[str, str]] = {
     "WKwj0aeum36qI5Yr": {"name": "Matilde", "language": "pt", "gender": "female", "category": "catalog"},
 }
 
-# Standardstimmen für Clara: warm, ruhig, einladend und natürlich im Telefon-Support.
-DEFAULT_VOICES: dict[str, str] = {
-    "de": "POGjiVFGry6yTV2R",  # Valerie (warm, polished, open inviting lift)
-    "en": "vjFyp2BcCyTlUmYb",  # Everly (rounded, soft-edged, relaxed)
-    "fr": "m8gFF1h4OyN25fRO",  # Clémence (rounded, approachable)
-    "es": "EQcQFGkYfMn5YJgx",  # Nerea (rounded, gentle lift)
-    "pt": "WKwj0aeum36qI5Yr",  # Matilde (rounded, calm)
-}
+# Standardstimme (von Jonas gewählt: Nam / JpvkDpf2AmqY0U5C) für alle unterstützten Sprachen.
+DEFAULT_VOICE = "JpvkDpf2AmqY0U5C"
+DEFAULT_VOICES: dict[str, str] = {lang: DEFAULT_VOICE for lang in SUPPORTED_LANGUAGES}
 
 SPEED_RANGE = (-2.0, 4.0)  # Gradium padding_bonus: negative = faster, positive = slower
 TEMP_RANGE = (0.0, 1.4)    # Gradium temp: higher = more expressive / varied

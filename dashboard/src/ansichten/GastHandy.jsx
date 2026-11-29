@@ -37,9 +37,9 @@ const LOKAL = {
 };
 
 const NEUER_FALL_GAESTE = [
-  { id: "rsv-844fbcc19919", name: "Tobias Keller", detail_de: "Neuer Fall · Kanalblick Loft (im Haus, kein Defekt)", detail_en: "New case · Kanalblick Loft (in-house, clean)", language: "de" },
-  { id: "unknown-de", name: "Neuer Gast (unbekannt, DE)", detail_de: "Spricht Deutsch · ganz ohne bestehende Zuordnung", detail_en: "Speaks German · unverified new caller", language: "de" },
-  { id: "unknown-en", name: "New Guest (unknown, EN)", detail_de: "Spricht Englisch · ganz ohne bestehende Zuordnung", detail_en: "Speaks English · unverified new caller", language: "en" },
+  { id: "rsv-844fbcc19919", name: "✦ Neuer Kunde · leerer Chat (Tobias Keller)", detail_de: "Kanalblick Loft · im Haus, kein Defekt", detail_en: "Kanalblick Loft · in-house, clean", language: "de" },
+  { id: "unknown-de", name: "✦ Neuer Gast · unbekannt (DE)", detail_de: "leerer Chat · Deutsch", detail_en: "empty chat · German", language: "de" },
+  { id: "unknown-en", name: "✦ New Guest · unknown (EN)", detail_de: "leerer Chat · Englisch", detail_en: "empty chat · English", language: "en" },
 ];
 
 function abteilungZuRolle(abt) {
