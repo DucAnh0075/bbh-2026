@@ -689,7 +689,11 @@ class Echt:
             return None
         if s.get("titel") or s.get("text"):
             return s.get("titel") or s.get("text")
-        for k in ("scan", "kalender", "erledigt", "freigeben", "ablehnen", "transkript", "mail", "paket"):
+        if s.get("vorlauf"):
+            return "Vorlauf: Daten einlesen, Wächter prüfen"
+        if "pruefe" in s:
+            return f"Prüfpunkt {(s['pruefe'] or {}).get('id', '')}".strip()
+        for k in ("scan", "kalender", "erledigt", "freigeben", "ablehnen", "transkript", "mail", "paket", "verlauf"):
             if k in s:
                 return f"{k}: {s[k]}" if isinstance(s[k], str) else k
         return "Uhr läuft weiter" if s.get("uhr") else "Schritt"
@@ -731,6 +735,11 @@ class Echt:
                 start = eingang._zeit(sz["start"])
                 clock.start_at(start)
                 self.p = sz_mod.pipeline_fuer(sz, body.get("welt") or "paket", ki=KeineKI())
+                vorbereiten = getattr(sz_mod, "_vergessen_behalten", None)  # wie szenario.abspielen
+                if vorbereiten is not None:
+                    vorbereiten(self.p)
+                if not hasattr(self.p, "pruefpunkte"):
+                    self.p.pruefpunkte = {}
                 self._neu_anfangen()
                 cases.reset(transcripts=False)
                 self._sz, self._sz_i = sz, 0
@@ -740,14 +749,27 @@ class Echt:
                 if self._sz_i >= len(schritte):
                     raise Fehler("Szenario ist zu Ende")
                 schritt = schritte[self._sz_i]
+                nr = self._sz_i + 1
                 n0 = len(self.p.protokoll.zeilen)
-                ziel = eingang._zeit(schritt["zeit"])
-                if ziel > clock.now():
-                    clock.start_at(ziel)
-                self.p.vorspulen(ziel)
-                if schritt.get("annahme"):
-                    self.p.protokoll.schreiben("SZENARIO", "Annahme: " + (self._schritt_text(schritt) or "Schritt"))
-                sz_mod._ausfuehren(schritt, self.p)
+                # genau wie szenario.abspielen: Zeit darf fehlen (Vorlauf, Prüfpunkt, Verlauf mit Zeit aus den
+                # Daten), Bedingungen `wenn`/`wenn_nicht` können den Schritt überspringen
+                zeit_von = getattr(sz_mod, "schritt_zeit", None)
+                ziel = (zeit_von(schritt, self.p.welt) if zeit_von is not None
+                        else eingang._zeit(schritt["zeit"]) if schritt.get("zeit") else None)
+                if ziel is not None:
+                    if ziel > clock.now():
+                        clock.start_at(ziel)
+                    self.p.vorspulen(ziel)
+                bedingung = getattr(sz_mod, "_bedingung", None)
+                erfuellt, grund = bedingung(schritt, self.p) if bedingung is not None else (True, "")
+                if not erfuellt:
+                    schluessel = getattr(sz_mod, "schritt_schluessel", lambda s, n: f"Schritt {n}")(schritt, nr)
+                    self.p.protokoll.schreiben("SZENARIO", f"{schluessel} übersprungen: {grund}")
+                else:
+                    if schritt.get("annahme"):
+                        self.p.protokoll.schreiben("SZENARIO", "Annahme: " + (schritt.get("titel") or schritt.get("text")
+                                                                              or "Schritt"))
+                    sz_mod._ausfuehren(schritt, self.p)
                 self._sz_i += 1
                 zeilen = self.p.protokoll.zeilen[n0:]
                 ereignisse += self._nach(zeilen)

@@ -285,3 +285,29 @@ def test_szenarien_auch_aus_unterordnern(echt_an, tmp_path, monkeypatch):
     (tmp_path / "szenarien" / "paket" / "s05.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(sz_mod, "__file__", str(tmp_path / "pipeline" / "szenario.py"))
     assert echt_an.szenario_status()["verfuegbar"] == ["dusche", "paket/s05"]
+
+
+def _paket_szenario(name: str) -> bool:
+    from pathlib import Path
+
+    from pipeline import szenario as sz_mod
+
+    return (Path(sz_mod.__file__).resolve().parent.parent / "szenarien" / f"{name}.json").exists()
+
+
+@pytest.mark.skipif(not _paket_szenario("paket/s06"), reason="Paket-Szenario s06 (Session 1) fehlt")
+def test_paket_szenario_schrittweise_ueber_die_bruecke(echt_an):
+    """Paket-Szenarien haben Schritte ohne `zeit` (Vorlauf, Verlauf, Prüfpunkt) und Bedingungen: die Brücke spielt
+    sie genau wie `szenario.abspielen`, ohne Fehler bis zum letzten Schritt (Demo-Steuerung von Session 3)."""
+    app = FastAPI()
+    app.include_router(bruecke.router)
+    c = TestClient(app)
+    assert "paket/s06" in c.get("/api/pipeline/szenario").json()["verfuegbar"]
+    r = c.post("/api/pipeline/szenario", json={"name": "paket/s06", "schritt": True})
+    assert r.status_code == 200, r.json()
+    gesamt = r.json()["gesamt"]
+    for _ in range(gesamt - 1):
+        r = c.post("/api/pipeline/szenario", json={"schritt": True})
+        assert r.status_code == 200, r.json()
+    assert r.json()["schritt"] == gesamt
+    assert c.get("/api/pipeline/vorgaenge").json()
