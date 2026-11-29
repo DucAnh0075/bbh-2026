@@ -60,7 +60,11 @@ def test_chat_send_auto_starts_for_unknown_guest(monkeypatch, at):
     r = c.post("/api/chat/send", json={"guest": "unknown-de", "text": "hallo"})
     assert r.status_code == 200, r.json()
     d = r.json()
-    assert d["ok"] and d["call_id"] and d["greeting"] and "Namen" in d["reply"]
+    # Im Chat schreibt der Gast zuerst: keine vorgezogene Telefon-Begrüßung vor seiner Nachricht.
+    assert d["ok"] and d["call_id"] and not d.get("greeting") and "Namen" in d["reply"]
+    session, _ = chat._SESSIONS[d["call_id"]]
+    assert session.ctx.transcript[0].role == "guest" and session.ctx.transcript[0].text == "hallo"
+    assert session.ctx.transcript[1].role == "agent"
 
 
 def test_chat_send_requires_text(monkeypatch):

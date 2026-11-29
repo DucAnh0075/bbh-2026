@@ -142,6 +142,7 @@ class TextSession:
         self.turns: list[Turn] = []
         self.tool_log: list[ToolCall] = []
         self.identify_result: dict[str, Any] | None = None
+        self._started: bool = False
 
     @property
     def client(self) -> Any:
@@ -171,14 +172,24 @@ class TextSession:
 
     # -------------------------------------------------------------- conversation
 
-    async def start(self) -> str:
-        """Identify the caller (if a phone is known), announce the call, return the greeting."""
+    async def start(self, speak_greeting: bool = True) -> str:
+        """Identify the caller (if a phone is known), announce the call, optionally emit the phone greeting."""
         from google.genai import types
 
         store.watch_call(self.ctx)
+        self._started = True
         if self.phone:
-            self.identify_result = await self._run_tool("identify_caller", {"phone": self.phone})
+            if speak_greeting:
+                self.identify_result = await self._run_tool("identify_caller", {"phone": self.phone})
+            else:
+                # Im Text-Chat still im Hintergrund zuordnen, damit kein Agent-Eintrag VOR der ersten Gast-Nachricht steht.
+                self.identify_result = _jsonable(
+                    await brain_tools.dispatch("identify_caller", {"phone": self.phone}, self.ctx)
+                )
             store.call_started(self.ctx)  # now with guest, apartment and language
+        if not speak_greeting:
+            self.history = []
+            return ""
         hello = brain_prompt.greeting(self.ctx)
         opening = "(The call has started.)"
         if self.phone:
@@ -207,7 +218,7 @@ class TextSession:
         """One guest utterance in, the agent's spoken reply out (after all tool calls)."""
         from google.genai import types
 
-        if not self.history:
+        if not self._started:
             await self.start()
         self._line("guest", guest_text)
         self.history.append(types.Content(role="user", parts=[types.Part.from_text(text=guest_text)]))

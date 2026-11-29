@@ -43,7 +43,12 @@ async def _body(request: Request) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-async def _create_session(guest: str = "", sim_now: str | None = None, channel: str = "text") -> tuple[TextSession, asyncio.Lock, str]:
+async def _create_session(
+    guest: str = "",
+    sim_now: str | None = None,
+    channel: str = "text",
+    speak_greeting: bool = True,
+) -> tuple[TextSession, asyncio.Lock, str]:
     from app import bruecke  # noqa: PLC0415
     from app.server import browser_context  # noqa: PLC0415
 
@@ -73,7 +78,7 @@ async def _create_session(guest: str = "", sim_now: str | None = None, channel: 
     ctx = browser_context(guest or "unknown-de")
     ctx.channel = channel if channel in ("phone", "browser", "text") else "text"
     session = TextSession(ctx)
-    greeting = await session.start()
+    greeting = await session.start(speak_greeting=speak_greeting)
     if not session.phone:
         # TextSession.start ruft call_started nur nach identify_caller mit Telefonnummer;
         # für unbekannte Gäste hier nachziehen, damit das Dashboard die Sitzung sofort anzeigt.
@@ -124,7 +129,8 @@ async def api_chat_send(request: Request) -> JSONResponse:
     greeting: str | None = None
     try:
         if entry is None:
-            session, lock, greeting = await _create_session(guest, sim_now, channel)
+            # Im Chat schreibt der Gast zuerst – keine vorgezogene Telefon-Begrüßung vor seiner Nachricht.
+            session, lock, greeting = await _create_session(guest, sim_now, channel, speak_greeting=False)
         else:
             session, lock = entry
         async with lock:
@@ -139,7 +145,7 @@ async def api_chat_send(request: Request) -> JSONResponse:
         return _err(f"KI-Antwort fehlgeschlagen: {e}", 503)
 
     out: dict[str, Any] = {"ok": True, **_meta(session), "reply": reply, "tool_calls": new_tools}
-    if greeting is not None:
+    if greeting:
         out["greeting"] = greeting
     return JSONResponse(out)
 
