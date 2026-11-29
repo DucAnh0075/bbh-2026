@@ -1479,6 +1479,9 @@ class Pipeline:
                     continue
                 if v.wert("frist_abgelaufen", key) is not None:
                     continue
+                # Teil schon gekauft, vor Ort oder verbaut: die Frist ist erfüllt (K4).
+                if self.aw.zustand.get(t.id) in ("gekauft", "vor_ort", "verbaut"):
+                    continue
                 laeuft = t.status in ("ausgefuehrt", "offen", "wartet_freigabe")
                 # Ein versendetes Angebot ist erledigt, wartet aber auf die Antwort.
                 angebot = (t.status == "erledigt" and t.soll.aktion == "angebot"
