@@ -32,7 +32,7 @@
         ]}
       ]}}},
     {"paket": {"situation": "S11", "nummer": 2},
-     "verstanden": {"fallart": "befall", "symptom": "schaedlinge", "meldungen": [["gast_selbsthilfe", "hotel"], ["auslage_eur", "148"]]}},
+     "verstanden": {"fallart": "befall", "symptom": "schaedlinge", "meldungen": [["gast_selbsthilfe", "hotel"]]}},
     {"offen": "Erstattungen entstehen, aber der Befall-Vorgang schreibt keinen Weg `entschaedigen` — workflows/befall, wegwahl", "pruefe": {"id": "S11#2", "ausdruck": {"alle": [
         {"protokoll": {"art": "WEG", "enthaelt": "entschaedigen"}},
         {"ticket": {"schluessel_beginnt": "gaesteservice/erstattung/", "res": "S11", "status": ["wartet_freigabe"]}},
