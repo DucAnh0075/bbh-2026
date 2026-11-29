@@ -235,6 +235,10 @@ from app.phone import router as phone_router  # noqa: E402  web phone: call the 
 
 app.include_router(phone_router)
 
+from app.chat import router as chat_router  # noqa: E402  live AI text chat in the unified dashboard
+
+app.include_router(chat_router)
+
 try:  # Session 2: /api/pipeline/* (Ticket-Pipeline, INTEGRATION.md §5); a broken bridge must not take the phone down
     from app.bruecke import router as pipeline_router
 

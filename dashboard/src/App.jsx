@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArbioProvider, useArbio } from "./daten/store.jsx";
 import { SpracheKontext, uebersetzer } from "./i18n.js";
-import { freigabenAus } from "./daten/normalisieren.js";
+import { alleTickets, ENDGUELTIG, freigabenAus } from "./daten/normalisieren.js";
 import { zeitpunkt } from "./format.js";
+import { ArbioWordmark } from "./komponenten/ArbioLogo.jsx";
 import Live from "./ansichten/Live.jsx";
 import Rollen from "./ansichten/Rollen.jsx";
 import Buecher from "./ansichten/Buecher.jsx";
@@ -44,7 +45,11 @@ function Rahmen({ sprache, setSprache }) {
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
   }, []);
-  const gehe = (p) => { window.location.hash = p; setSeite(p); };
+  const gehe = (ziel) => {
+    const haupt = String(ziel || "live").replace(/^#\/?/, "").split("/")[0];
+    window.location.hash = String(ziel || "live").replace(/^#\/?/, "");
+    setSeite(SEITEN.includes(haupt) ? haupt : "live");
+  };
 
   // Tasten für die Vorführung: Pfeil rechts oder N = nächster Szenario-Schritt, D = Demo-Fenster, 1–4 = Bildschirme.
   useEffect(() => {
@@ -62,22 +67,47 @@ function Rahmen({ sprache, setSprache }) {
     return () => window.removeEventListener("keydown", taste);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a]);
+
   const freigaben = Object.values(s.vorgaenge).flatMap(freigabenAus).length;
+  const offeneTickets = useMemo(() => {
+    let n = 0;
+    for (const v of Object.values(s.vorgaenge)) {
+      for (const { ticket } of alleTickets(v.tickets)) {
+        if (!ENDGUELTIG.has(ticket.status)) n += 1;
+      }
+    }
+    return n;
+  }, [s.vorgaenge]);
   const verb = s.verbindung === "ok" ? (s.modus || "beispiel") : s.verbindung;
+  const sz = s.szenario;
+  const szAktiv = sz?.name && sz.gesamt > 0 && sz.schritt < sz.gesamt;
 
   return (
     <div className="app">
       <header className="kopf">
-        <div className="marke"><span className="marke-punkt" />ArbioOS</div>
+        <button className="marke" onClick={() => gehe("live")} title="ArbioOS">
+          <ArbioWordmark height={18} color="#2a2a2a" />
+          <span className="marke-os mono">OS</span>
+        </button>
         <nav className="nav">
           {SEITEN.map((p) => (
             <button key={p} className={seite === p ? "an" : ""} onClick={() => gehe(p)}>
               {t(`nav.${p}`)}
-              {p === "rollen" && freigaben > 0 && <span className="zahl">{freigaben}</span>}
+              {p === "rollen" && (freigaben > 0 || offeneTickets > 0) && (
+                <span className={`zahl ${freigaben > 0 ? "alarm" : ""}`}>
+                  {freigaben > 0 ? freigaben : offeneTickets}
+                </span>
+              )}
             </button>
           ))}
         </nav>
         <div className="kopf-rechts">
+          {szAktiv && (
+            <button className="knopf klein dunkel sz-weiter" onClick={() => a.schritt()}
+              title={t("demo.weiter")}>
+              <span className="mono">{sz.schritt}/{sz.gesamt}</span> →
+            </button>
+          )}
           <span className={`quelle ${s.verbindung}`} title={s.fehlerText || ""}>
             <i />{verb === "ok" ? "" : t(`quelle.${verb === "echt" || verb === "beispiel" || verb === "offline" ? verb : verb}`)}
           </span>
@@ -97,7 +127,7 @@ function Rahmen({ sprache, setSprache }) {
           </div>
         ) : s.verbindung === "laedt" && !s.modus ? (
           <div className="leer gross"><span className="lade" /> {t("quelle.laedt")}</div>
-        ) : seite === "live" ? <Live /> : seite === "rollen" ? <Rollen gehe={gehe} /> : seite === "buecher" ? <Buecher /> : <Waechter gehe={gehe} />}
+        ) : seite === "live" ? <Live gehe={gehe} /> : seite === "rollen" ? <Rollen gehe={gehe} /> : seite === "buecher" ? <Buecher /> : <Waechter gehe={gehe} />}
         {demoOffen && <DemoSteuerung schliessen={() => setDemoOffen(false)} />}
       </main>
       {s.meldung && (

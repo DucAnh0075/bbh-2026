@@ -82,6 +82,24 @@ export function gespraechZuruecksetzen() {
   return holen("/api/demo/reset", { method: "POST", body: "{}" }).catch(() => null);
 }
 
+/** Demo-Gäste und Bereit-Status für das eingebaute Web-Telefon und den Live-KI-Chat. */
+export function telefonGaeste() {
+  return holen("/api/phone/guests").catch(() => null);
+}
+
+/** Live-KI-Chat (Clara / Gemini + Tools + Pipeline-Brücke) direkt aus dem Dashboard. */
+export function chatStarten(body = {}) {
+  return holen("/api/chat/start", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function chatSenden(body) {
+  return holen("/api/chat/send", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function chatBeenden(call_id) {
+  return holen("/api/chat/end", { method: "POST", body: JSON.stringify({ call_id }) }).catch(() => null);
+}
+
 function sseAbo(pfad, arten, cb, beiStatus) {
   if (typeof EventSource === "undefined") return () => {};
   let es = null;

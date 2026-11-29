@@ -463,6 +463,27 @@ def notfall(ctx: Any, args: dict[str, Any]) -> dict[str, Any] | None:
     return _melden(ctx, verstanden, what)
 
 
+def benachrichtigung(ctx: Any, role: str, message: str, trade: str | None = None) -> dict[str, Any] | None:
+    """notify_person -> Vorgang in der Pipeline (z. B. Hausverwaltung bei zentraler Heizung, Technik, Reinigung)."""
+    if aktiv() is None or not getattr(ctx, "unit_id", None):
+        return None
+    if role == "building_management":
+        fallart = "gebaeude" if _workflow_da("gebaeude") else "defekt"
+        symptom = symptom_aus(message, TRADE_SYMPTOM.get(trade or "", "keine_heizung"))
+        meldungen = [["umfang_bestaetigt", "ja"], ["defekt", "ja"]] if fallart == "gebaeude" else [["defekt", "ja"]]
+        return _melden(ctx, {"fallart": fallart, "symptom": symptom, "meldungen": meldungen}, message)
+    if role == "cleaning" and _workflow_da("nicht_sauber"):
+        return _melden(ctx, {"fallart": "nicht_sauber", "symptom": "unsauber", "meldungen": [["defekt", "ja"]]},
+                       message)
+    if role in ("technician", "field_ops", "property_management"):
+        symptom = symptom_aus(message, TRADE_SYMPTOM.get(trade or "", "geraet_defekt"))
+        verstanden: dict[str, Any] = {"fallart": "defekt", "symptom": symptom, "meldungen": [["defekt", "ja"]]}
+        if OBJEKT.get(symptom):
+            verstanden["_objekt"] = OBJEKT[symptom]
+        return _melden(ctx, verstanden, message)
+    return None
+
+
 def abschluss(ctx: Any, fix_confirmed: bool, guest_confirmed: bool, summary: str) -> None:
     """confirm_resolution -> Fakten des Gastes an jeden Vorgang des Anrufs (Spec §17.10, R40):
     * Vorgang `geloest` und Gast bestätigt -> `gast_bestaetigt=ja` (dann `erledigt`).

@@ -939,8 +939,11 @@ async def notify_person(args: dict, ctx: CallContext) -> dict:
     else:
         res = await notify.send_sms(to=None, text=text, to_role=role, case_id=case["id"], person_name=name)
     ok = bool(res.get("ok"))
+    plan = bruecke.benachrichtigung(ctx, role, message, args.get("trade"))
     out = {"ok": ok, "contacted": name, "role": role, "channel": channel, "reply": res.get("reply"),
-           "availability": who.get("availability"), "case_id": case["id"]}
+           "availability": who.get("availability"), "case_id": (plan or {}).get("case_id") or case["id"]}
+    if plan is not None:
+        out["plan"] = plan["plan"]
     if routed:
         out["note"] = routed
     if not ok:

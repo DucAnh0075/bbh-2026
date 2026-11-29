@@ -42,14 +42,15 @@ input, select, textarea { font: inherit; color: inherit; }
 /* ---------------------------------------------------------------- Rahmen */
 .app { height: 100vh; display: grid; grid-template-rows: var(--kopf) 1fr; overflow: hidden; }
 .kopf { display: flex; align-items: center; gap: 18px; padding: 0 18px; border-bottom: 1px solid var(--border); background: var(--bg); }
-.marke { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--fg-stark); letter-spacing: -.01em; }
-.marke-punkt { width: 18px; height: 18px; border-radius: 5px; background: var(--fg-stark); position: relative; }
-.marke-punkt::after { content: ""; position: absolute; inset: 5px; border-radius: 2px; background: var(--lime); }
+.marke { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 4px 2px; color: var(--fg-stark); }
+.marke-os { font-size: 10px; font-weight: 500; letter-spacing: .08em; padding: 2px 6px; border-radius: 5px; background: var(--lime); color: var(--fg-stark); line-height: 1.1; }
 .nav { display: flex; gap: 2px; }
 .nav button { border: 0; background: none; padding: 7px 12px; border-radius: 8px; color: var(--muted); font-weight: 500; }
 .nav button:hover { background: var(--flaeche); color: var(--fg); }
 .nav button.an { background: var(--flaeche-2); color: var(--fg-stark); }
-.nav .zahl { margin-left: 6px; background: var(--fg-stark); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 10px; font-family: var(--font-mono); }
+.nav .zahl { margin-left: 6px; background: var(--flaeche-2); color: var(--fg-stark); border-radius: 9px; padding: 0 6px; font-size: 10px; font-family: var(--font-mono); }
+.nav .zahl.alarm { background: var(--fg-stark); color: #fff; }
+.sz-weiter { display: inline-flex; align-items: center; gap: 5px; }
 .kopf-rechts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .uhr { font-family: var(--font-mono); font-size: 13px; color: var(--fg-stark); padding: 4px 10px; border-radius: 8px; background: var(--flaeche); }
 .uhr small { color: var(--muted); font-family: var(--font-sans); margin-right: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }

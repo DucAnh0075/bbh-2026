@@ -1,15 +1,29 @@
-// Live-Ansicht (Hauptbildschirm der Demo): links das Gespräch, Mitte ein Vorgang mit Weg, Kosten und Ticket-Baum,
-// rechts die Entscheidungen, was wir wissen, und das Protokoll. Passt ohne Seiten-Scrollen auf einen Laptop.
+// Live-Ansicht (Hauptbildschirm der Demo): links Anruf + Live-KI-Chat mit Clara, Mitte ein Vorgang mit Weg,
+// Kosten und Ticket-Baum (mit Direktzugriff auf Abteilungen), rechts Entscheidungen, Fakten und Protokoll.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
+import { basis, chatBeenden, chatSenden, telefonGaeste } from "../daten/api.js";
+import { useWebPhone } from "../daten/webphone.js";
 import { useT } from "../i18n.js";
-import { ENDGUELTIG, freigabenAus, nachAbteilung, stabilSortieren, zeileLesen, zeilenTon } from "../daten/normalisieren.js";
+import { alleTickets, ENDGUELTIG, freigabenAus, nachAbteilung, stabilSortieren, zeileLesen, zeilenTon } from "../daten/normalisieren.js";
 import { datum, euro, lesbar, uhrzeit, zeitpunkt } from "../format.js";
+import { ArbioSymbol } from "../komponenten/ArbioLogo.jsx";
 
 /** Freitext für den Bildschirm: ohne Codes und ohne Markdown-Backticks. */
 const ohneCodes = lesbar;
 
-export default function Live() {
+/** Ordnet jede Backend-Abteilung ihrer Perspektive in Rollen.jsx zu. */
+function abteilungZuRolle(abt) {
+  const n = String(abt || "").toLowerCase();
+  if (n === "lead_objektbetreuung") return "objektbetreuung";
+  if (n === "lead_gaesteservice") return "gaesteservice";
+  if (n === "telefonservice_extern") return "gaestekommunikation";
+  if (["objektbetreuung", "gaestekommunikation", "gaesteservice", "zentrale_planung",
+    "handwerker", "reinigung", "lager", "finanzen"].includes(n)) return n;
+  return "leitstand";
+}
+
+export default function Live({ gehe }) {
   const { s } = useArbio();
   const v = s.auswahl != null ? s.vorgaenge[s.auswahl] : null;
   return (
@@ -17,7 +31,7 @@ export default function Live() {
       <Gespraech v={v} />
       <section className="live-mitte">
         <VorgangReiter />
-        {v ? <Vorgang v={v} /> : <VorgangLeer />}
+        {v ? <Vorgang v={v} gehe={gehe} /> : <VorgangLeer />}
       </section>
       <aside className="live-rechts">
         <Freigaben />
@@ -34,7 +48,9 @@ function VorgangLeer() {
   if (s.auswahl != null && s.laedt[s.auswahl]) return <div className="leer gross"><span className="lade" /> {t("vorgang.laedt")}</div>;
   return (
     <div className="leer gross">
-      <div className="leer-symbol" aria-hidden>◎</div>
+      <div className="leer-symbol" aria-hidden style={{ display: "flex", justifyContent: "center" }}>
+        <ArbioSymbol height={34} color="var(--border-stark)" />
+      </div>
       {t("vorgang.leer")}
       {s.szenario && s.szenario.schritt < s.szenario.gesamt && (
         <div style={{ marginTop: 18 }}>
@@ -54,7 +70,6 @@ function VorgangReiter() {
   const { s, a } = useArbio();
   const t = useT();
   const leiste = useRef(null);
-  // Der gewählte Reiter bleibt sichtbar, auch bei vielen Vorgängen.
   useEffect(() => {
     const an = leiste.current?.querySelector(".reiter-knopf.an");
     if (an?.scrollIntoView) an.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
@@ -86,17 +101,17 @@ function VorgangReiter() {
 
 // ------------------------------------------------------------------------------------------------ Vorgang
 
-function Vorgang({ v }) {
+function Vorgang({ v, gehe }) {
   return (
     <div className="vorgang">
-      <VorgangKopf v={v} />
+      <VorgangKopf v={v} gehe={gehe} />
       <WegKosten v={v} />
-      <Baum v={v} />
+      <Baum v={v} gehe={gehe} />
     </div>
   );
 }
 
-function VorgangKopf({ v }) {
+function VorgangKopf({ v, gehe }) {
   const t = useT();
   const d = v.dringlichkeit || {};
   return (
@@ -109,6 +124,11 @@ function VorgangKopf({ v }) {
             {v.objekt && <span>· {ohneCodes(v.objekt)}</span>}
             {v.wohnung?.name && <span>· {ohneCodes(v.wohnung.name)}</span>}
             {v.gast?.name && <span>· {ohneCodes(v.gast.name)}{v.gast.sprache ? ` (${v.gast.sprache})` : ""}</span>}
+            {v.gast?.reservierung_id && gehe && (
+              <button className="vk-link klein" onClick={() => gehe("rollen/gast")}>
+                {t("rollen.gast")} ↗
+              </button>
+            )}
           </div>
           <h1 className="vk-titel">{ohneCodes(v.titel)}</h1>
         </div>
@@ -177,16 +197,14 @@ function WegKosten({ v }) {
 
 // ------------------------------------------------------------------------------------------------ Ticket-Baum
 
-function Baum({ v }) {
-  const { s } = useArbio();
+function Baum({ v, gehe }) {
+  const { s, a } = useArbio();
   const t = useT();
-  // Reihenfolge je Vorgang merken, damit nichts springt, wenn das Backend anders sortiert.
   const reihen = useRef({});
   if (!reihen.current[v.id]) reihen.current[v.id] = new Map();
   const tickets = useMemo(() => stabilSortieren(v.tickets || [], reihen.current[v.id]), [v.tickets, v.id]);
   const gruppen = nachAbteilung(tickets);
   const aenderungen = s.aenderungen[v.id] || {};
-  // Was sich gerade geändert hat, als ein Satz über dem Baum (verschwindet mit der Hervorhebung).
   const zaehl = { neu: 0, zurueck: 0, geaendert: 0 };
   for (const x of Object.values(aenderungen)) zaehl[x.art] = (zaehl[x.art] || 0) + 1;
   const en = t.sprache === "en";
@@ -206,10 +224,18 @@ function Baum({ v }) {
         {gruppen.map((g) => (
           <div key={g.abteilung} className="abt">
             <div className="abt-kopf">
-              <span className="abt-name">{t.w("abteilung", g.abteilung)}</span>
+              {gehe ? (
+                <button className="abt-link" onClick={() => gehe(`rollen/${abteilungZuRolle(g.abteilung)}`)}
+                  title={en ? "Open department view" : "Abteilungs-Perspektive öffnen"}>
+                  <span className="abt-name">{t.w("abteilung", g.abteilung)}</span>
+                  <span className="abt-pfeil">↗</span>
+                </button>
+              ) : (
+                <span className="abt-name">{t.w("abteilung", g.abteilung)}</span>
+              )}
               {g.offen > 0 && <span className="abt-offen mono">{g.offen} {t("baum.offen")}</span>}
             </div>
-            {g.tickets.map((x) => <TicketZeile key={x.id} x={x} tiefe={0} aenderungen={aenderungen} elternAbt={g.abteilung} />)}
+            {g.tickets.map((x) => <TicketZeile key={x.id} x={x} tiefe={0} aenderungen={aenderungen} elternAbt={g.abteilung} vid={v.id} a={a} />)}
           </div>
         ))}
       </div>
@@ -217,19 +243,25 @@ function Baum({ v }) {
   );
 }
 
-function TicketZeile({ x, tiefe, aenderungen, elternAbt }) {
+function TicketZeile({ x, tiefe, aenderungen, elternAbt, vid, a }) {
   const t = useT();
+  const [laeuft, setLaeuft] = useState(false);
   const aend = aenderungen[x.id]?.art || null;
   const zurueck = x.status === "zurueckgezogen";
   const fertig = x.status === "erledigt";
+  const kannErledigt = x.status === "offen" || x.status === "ausgefuehrt";
   const klasse = ["tk", `st-${x.status}`, aend ? `t-${aend}` : "", zurueck ? "ist-zurueck" : "", fertig ? "ist-fertig" : ""].join(" ");
   const zeile = useRef(null);
-  // Neues oder zurückgezogenes Ticket außerhalb des Bildes: sanft ins Bild holen (nur so weit wie nötig).
   useEffect(() => {
     if ((aend === "neu" || aend === "zurueck") && zeile.current?.scrollIntoView) {
       zeile.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }, [aend]);
+  const erledigen = async () => {
+    setLaeuft(true);
+    await a.ticket("erledigt", x.id, { absender: x.abteilung || "Leitstand" }, vid);
+    setLaeuft(false);
+  };
   return (
     <div className="tk-gruppe" style={{ "--tiefe": tiefe }}>
       <div className={klasse} ref={zeile}>
@@ -253,12 +285,17 @@ function TicketZeile({ x, tiefe, aenderungen, elternAbt }) {
           {aend && <span className={`tk-marke m-${aend}`}>{t(aend === "neu" ? "ticket.neu" : aend === "zurueck" ? "ticket.zurueck" : "ticket.geaendert")}</span>}
           {x.betrag_eur != null && <span className="mono tk-betrag">{euro(x.betrag_eur)}</span>}
           {x.frist && !ENDGUELTIG.has(x.status) && <span className="mono leise" title={zeitpunkt(x.frist, t.sprache)}>{uhrzeit(x.frist)}</span>}
+          {kannErledigt && (
+            <button className="tk-ok-btn" disabled={laeuft} onClick={erledigen} title={t("rollen.erledigt")}>
+              {laeuft ? <span className="lade" /> : "✓"}
+            </button>
+          )}
           <span className="tk-status">{t.w("status", x.status)}</span>
         </div>
       </div>
       {(x.kinder || []).length > 0 && (
         <div className="tk-kinder">
-          {x.kinder.map((k) => <TicketZeile key={k.id} x={k} tiefe={tiefe + 1} aenderungen={aenderungen} elternAbt={x.abteilung} />)}
+          {x.kinder.map((k) => <TicketZeile key={k.id} x={k} tiefe={tiefe + 1} aenderungen={aenderungen} elternAbt={x.abteilung} vid={vid} a={a} />)}
         </div>
       )}
     </div>
@@ -290,7 +327,6 @@ function FreigabeKarte({ f, a, t, aktuell }) {
   const [laeuft, setLaeuft] = useState(null);
   const [grundOffen, setGrundOffen] = useState(false);
   const [grund, setGrund] = useState("");
-  // Ohne Betrag setzt der Lead ihn beim Freigeben (Spec §17.6); eine Freigabe ohne Betrag schickt die Oberfläche nie.
   const ohneBetrag = f.betrag_eur == null;
   const [betrag, setBetrag] = useState("");
   const betragZahl = Number(String(betrag).replace(",", "."));
@@ -400,7 +436,7 @@ function Protokoll({ v }) {
   );
 }
 
-// ------------------------------------------------------------------------------------------------ Gespräch
+// ------------------------------------------------------------------------------------------------ Gespräch + Web-Telefon + Live-KI-Chat
 
 const TOOL_TEXT = {
   de: {
@@ -433,43 +469,187 @@ function toolText(text, sprache) {
 function Gespraech({ v }) {
   const { s, a } = useArbio();
   const t = useT();
+  const en = t.sprache === "en";
   const box = useRef(null);
-  // Anruf zum gewählten Vorgang (gleiche Reservierung), sonst der neueste.
+
+  // Eingebautes Web-Telefon + Demo-Gäste + Live-KI-Chat-Sitzung
+  const phone = useWebPhone({ onUpdate: () => a.neuLaden() });
+  const [phoneInfo, setPhoneInfo] = useState(null);
+  const [gastId, setGastId] = useState("");
+  const [qrOffen, setQrOffen] = useState(false);
+  const [chatCallId, setChatCallId] = useState(null);
+  const [chatLaeuft, setChatLaeuft] = useState(false);
+
+  const liveServer = s.modus === "echt" || s.modus === "beispiel";
+
+  useEffect(() => {
+    if (!liveServer) return;
+    let aus = false;
+    telefonGaeste().then((d) => {
+      if (aus || !d) return;
+      setPhoneInfo(d);
+      if (d.guests?.length && !gastId) setGastId(d.guests[0].id);
+    });
+    return () => { aus = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveServer]);
+
+  // Bei Demo-Reset auch lokale Chat-ID zurücksetzen.
+  useEffect(() => {
+    if (s.anrufReihe.length === 0) setChatCallId(null);
+  }, [s.anrufReihe.length]);
+
+  const gaeste = phoneInfo?.guests || [];
+  const gewaehlterGast = gaeste.find((g) => g.id === gastId) || gaeste[0] || null;
+
+  // Welches Gespräch zeigen? Priorität: laufender Web-Telefon-Anruf → aktiver KI-Chat → Anruf zur Reservierung → neuester laufender Anruf → Eingänge + Gastnachrichten zum Vorgang.
   const callId = useMemo(() => {
+    if (phone.status !== "idle" && phone.callId && s.anrufe[phone.callId]) return phone.callId;
+    if (chatCallId && s.anrufe[chatCallId]) return chatCallId;
     const rid = v?.gast?.reservierung_id;
     const passend = [...s.anrufReihe].reverse().find((id) => rid && s.anrufe[id]?.call?.reservation_id === rid);
     if (passend) return passend;
-    // Ein fremder Anruf nur, solange er läuft (dann gehört er gleich zu einem neuen Vorgang); sonst die Eingänge.
     const neuester = s.anrufReihe[s.anrufReihe.length - 1];
     return neuester && (s.anrufe[neuester]?.aktiv || !v) ? neuester : null;
-  }, [s.anrufReihe, s.anrufe, v?.gast?.reservierung_id]);
+  }, [phone.status, phone.callId, chatCallId, s.anrufReihe, s.anrufe, v?.gast?.reservierung_id]);
+
   const anruf = callId ? s.anrufe[callId] : null;
   const zeilen = anruf ? anruf.zeilen : eingaenge(v, s.protokoll);
+
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [zeilen.length, callId]);
+  }, [zeilen.length, callId, chatLaeuft]);
+
+  const neuerChat = async () => {
+    if (chatCallId) await chatBeenden(chatCallId);
+    setChatCallId(null);
+  };
+
   const kanal = anruf?.call?.channel;
+  const telefonAktiv = phone.status !== "idle";
+
   return (
     <section className="gespraech">
       <div className="gs-kopf">
         <h2 className="titel" style={{ margin: 0 }}>{anruf ? t("gespraech") : t("gespraech.eingang")}</h2>
         {anruf && (
-          <span className={`gs-status ${anruf.aktiv ? "live" : ""}`}>
-            <i />{anruf.aktiv ? t("gespraech.live") : t("gespraech.beendet")}
+          <span className={`gs-status ${anruf.aktiv || telefonAktiv ? "live" : ""}`}>
+            <i />{telefonAktiv ? phone.elapsed : anruf.aktiv ? t("gespraech.live") : t("gespraech.beendet")}
           </span>
         )}
       </div>
+
+      {/* Kompakte Anruf- & Gast-Steuerung direkt im Frontend (Voice + KI-Chat + QR) */}
+      {liveServer && (
+        <div className="gs-dock">
+          {gaeste.length > 0 && (
+            <select
+              className="feld gs-gast-wahl"
+              value={gastId}
+              disabled={telefonAktiv}
+              onChange={(e) => {
+                setGastId(e.target.value);
+                if (chatCallId) { chatBeenden(chatCallId); setChatCallId(null); }
+              }}
+              aria-label={en ? "Select guest" : "Gast wählen"}
+            >
+              {gaeste.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}{g.scenario && g.scenario !== "-" ? ` (${g.scenario})` : ""}{g.detail ? ` · ${g.detail.split("·")[0].trim()}` : ""}
+                </option>
+              ))}
+            </select>
+          )}
+          {!telefonAktiv ? (
+            <div className="gs-dock-zeile">
+              <button
+                className="knopf klein dunkel gs-call-btn"
+                onClick={() => phone.anrufen(gewaehlterGast, { elevenLabsBereit: Boolean(phoneInfo?.ready) })}
+                title={phoneInfo?.ready
+                  ? (en ? "Call Clara via neural voice (ElevenLabs)" : "Clara direkt per Mikrofon anrufen (ElevenLabs)")
+                  : (en ? "Call Clara via browser voice (ElevenLabs key optional)" : "Clara direkt per Browser-Mikrofon anrufen (ohne ElevenLabs-Key)")}
+              >
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden>
+                  <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" />
+                </svg>
+                {en ? "Call Clara" : "Anrufen"}
+              </button>
+              <button
+                className={`knopf klein ${qrOffen ? "dunkel" : ""}`}
+                onClick={() => setQrOffen((x) => !x)}
+                title={en ? "Phone QR code" : "QR-Code fürs Handy"}
+              >
+                QR
+              </button>
+              {chatCallId && (
+                <button className="knopf klein" onClick={neuerChat} title={en ? "Start new chat" : "Neuen Chat starten"}>
+                  {en ? "New" : "Neu"}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="gs-call-live">
+              <span className={`gs-call-dot ${phone.talking ? "spricht" : ""}`} />
+              <span className="mono klein wachsen">
+                {phone.status === "connecting" ? (en ? "Connecting …" : "Verbinde …")
+                  : phone.status === "ringing" ? (en ? "Ringing …" : "Klingelt …")
+                    : phone.talking ? `${phone.elapsed} · Clara` : phone.elapsed}
+              </span>
+              <button className={`knopf klein ${phone.muted ? "dunkel" : ""}`} onClick={phone.toggleMute}>
+                {phone.muted ? (en ? "Muted" : "Stumm") : (en ? "Mute" : "Mikro")}
+              </button>
+              <button className="knopf klein gs-hang-btn" onClick={phone.auflegen}>
+                {en ? "Hang up" : "Auflegen"}
+              </button>
+            </div>
+          )}
+          {phone.error && <div className="fehlerkasten klein" style={{ padding: "6px 8px" }}>{phone.error}</div>}
+          {qrOffen && (
+            <div className="gs-qr">
+              <img src={`${basis()}/phone/qr.svg`} alt="QR-Code Web-Telefon" width="132" height="132" />
+              <div className="klein leise">
+                {en ? "Scan to call from your phone" : "Mit dem Handy scannen und anrufen"}
+                {phoneInfo?.url && <div className="mono" style={{ marginTop: 2, wordBreak: "break-all" }}>{phoneInfo.url}</div>}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {anruf && (
         <div className="gs-wer">
-          <span className="fett">{ohneCodes(anruf.call?.guest_name) || "—"}</span>
+          <span className="fett">{ohneCodes(anruf.call?.guest_name) || gewaehlterGast?.name || "—"}</span>
           <span className="leise"> · {kanal === "phone" ? t("gespraech.anruf") : kanal === "text" ? t("gespraech.text") : t("gespraech.browser")}</span>
         </div>
       )}
+
       <div className="gs-liste scroll" ref={box}>
-        {!zeilen.length && <div className="leer">{t("gespraech.leer")}</div>}
+        {!zeilen.length && !chatLaeuft && (
+          <div className="leer">
+            {liveServer
+              ? (en ? "Write below to chat live with Clara (AI) or click Call Clara." : "Unten schreiben für Live-KI-Chat mit Clara — oder oben direkt anrufen.")
+              : t("gespraech.leer")}
+          </div>
+        )}
         {zeilen.map((z, i) => <GsZeile key={z.seq ?? i} z={z} sprache={t.sprache} t={t} />)}
+        {chatLaeuft && (
+          <div className="gs-blase agent gs-denkt">
+            <span className="lade hell" /> {en ? "Clara is replying …" : "Clara antwortet …"}
+          </div>
+        )}
       </div>
-      <GastSchreiben v={v} a={a} t={t} />
+
+      <GastSchreiben
+        v={v}
+        a={a}
+        t={t}
+        liveServer={liveServer}
+        gewaehlterGast={gewaehlterGast}
+        chatCallId={chatCallId}
+        setChatCallId={setChatCallId}
+        laeuft={chatLaeuft}
+        setLaeuft={setChatLaeuft}
+      />
     </section>
   );
 }
@@ -493,13 +673,11 @@ function GsZeile({ z, sprache, t }) {
   );
 }
 
-/** Ohne Anruf: was zum Vorgang hereinkam (EINGANG-Zeilen) und was das Tagebuch festhält. */
+/** Ohne aktiven Anruf/Chat: Eingänge (EINGANG) + gesendete Gastnachrichten des Vorgangs + Tagebuch. */
 function eingaenge(v, global = []) {
   if (!v) return [];
   const aus = [];
   const roh = (v.protokoll || []).map((x, i) => zeileLesen(x, i + 1));
-  // Erste Meldung: Die EINGANG-Zeile trägt im Echtmodus noch keine vorgang_id; sie steht im globalen Protokoll
-  // direkt vor „ZUORDNEN V<id>: neuer Vorgang“.
   const gl = global || [];
   gl.forEach((z, i) => {
     const n = gl[i + 1];
@@ -508,7 +686,6 @@ function eingaenge(v, global = []) {
   });
   roh.forEach((z, i) => {
     if (String(z.art).toUpperCase() === "EINGANG") {
-      // Formen: "Gast M1: Text" oder "chat von Gast (gast): Text"
       const m = z.text.match(/^\S+ von (.+?) \(([^)]+)\): (.*)$/s);
       const [wer, rolle, text] = m ? [m[1], m[2], m[3]] : [z.text.split(": ")[0], "", z.text.split(": ").slice(1).join(": ") || z.text];
       const istGast = rolle ? /gast|guest/i.test(rolle) : /gast|guest/i.test(wer) || wer === v.gast?.name;
@@ -516,7 +693,13 @@ function eingaenge(v, global = []) {
       aus.push({ rolle: istGast ? "guest" : "system", text: istGast ? text : `${wer}: ${text}`, zeit: z.zeit, seq: `p${z.nr ?? i}` });
     }
   });
-  // Fakten aus dem Tagebuch nur, wenn zur selben Minute keine Eingangszeile desselben Absenders steht (sonst doppelt).
+  // Ausgehende Gastnachrichten aus dem Ticket-Baum ebenfalls als Arbio-Antworten zeigen.
+  for (const { ticket } of alleTickets(v.tickets)) {
+    if (["nachricht", "angebot"].includes(ticket.aktion) && ["ausgefuehrt", "erledigt"].includes(ticket.status)) {
+      const txt = ticket.text || ticket.ergebnis;
+      if (txt) aus.push({ rolle: "agent", text: txt, zeit: ticket.gesendet_um || "", seq: `m-${ticket.id}` });
+    }
+  }
   const schonDa = new Set(aus.map((x) => `${uhrzeit(x.zeit)}`));
   (v.tagebuch || []).forEach((e) => {
     if (e.rolle === "gast" || ["system", "pipeline", "uhr"].includes(String(e.rolle).toLowerCase())
@@ -526,7 +709,6 @@ function eingaenge(v, global = []) {
   return aus.sort((x, y) => String(uhrzeit(x.zeit)).localeCompare(String(uhrzeit(y.zeit))));
 }
 
-/** Fakt lesbar: Werte, die als JSON kommen (z. B. eine Zusage), werden zu „zusage: spaet checkout 12:30“. */
 function faktText(fakt, wert) {
   const w = String(wert ?? "");
   if (w.startsWith("{")) {
@@ -541,24 +723,41 @@ function faktText(fakt, wert) {
   return `${fakt} = ${w}`;
 }
 
-function GastSchreiben({ v, a, t }) {
+function GastSchreiben({ v, a, t, liveServer, gewaehlterGast, chatCallId, setChatCallId, laeuft, setLaeuft }) {
   const [text, setText] = useState("");
-  const [laeuft, setLaeuft] = useState(false);
   const senden = async () => {
     const x = text.trim();
     if (!x || laeuft) return;
     setLaeuft(true);
-    const r = await a.signal({
-      quelle: "chat", absender: v?.gast?.name || "Gast", rolle: "gast", text: x,
-      reservierung_id: v?.gast?.reservierung_id, wohnung_id: v?.wohnung?.id, vorgang_id: v?.id,
-    });
-    setLaeuft(false);
-    if (r) setText("");
+    setText("");
+    try {
+      if (liveServer) {
+        const res = await chatSenden({
+          call_id: chatCallId || undefined,
+          guest: gewaehlterGast?.id || "unknown-de",
+          sim_now: !chatCallId ? gewaehlterGast?.sim_now || undefined : undefined,
+          text: x,
+        });
+        if (res?.call_id) setChatCallId(res.call_id);
+        await a.neuLaden();
+      } else {
+        const r = await a.signal({
+          quelle: "chat", absender: v?.gast?.name || "Gast", rolle: "gast", text: x,
+          reservierung_id: v?.gast?.reservierung_id, wohnung_id: v?.wohnung?.id, vorgang_id: v?.id,
+        });
+        if (!r) setText(x);
+      }
+    } catch (e) {
+      a.melden("fehler", e?.message || String(e));
+      setText(x);
+    } finally {
+      setLaeuft(false);
+    }
   };
   return (
     <div className="gs-eingabe">
       <input className="feld wachsen" value={text} placeholder={t("gespraech.schreiben")} onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && senden()} />
+        onKeyDown={(e) => e.key === "Enter" && senden()} disabled={laeuft} />
       <button className="knopf dunkel" disabled={!text.trim() || laeuft} onClick={senden}>{laeuft ? <span className="lade hell" /> : t("gespraech.senden")}</button>
     </div>
   );

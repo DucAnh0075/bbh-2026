@@ -153,6 +153,11 @@ def api_reset() -> dict[str, Any]:
         notify.OUTBOUND_JOBS.clear()
     except Exception:  # noqa: BLE001
         pass
+    try:
+        from app import chat
+        chat.reset()
+    except Exception:  # noqa: BLE001
+        pass
     return {"ok": True}
 
 

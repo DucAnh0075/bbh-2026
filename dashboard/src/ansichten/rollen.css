@@ -1,11 +1,15 @@
 /* Bereich 4 „Rollen": Umschalter, Leitstand, Abteilungs-Tickets, Gast-Handy. Präfix rl- und gh-. */
 .rl { height: 100%; display: grid; grid-template-rows: auto 1fr; padding: 16px 22px 18px; gap: 14px; min-height: 0; }
-.rl-kopf { display: flex; align-items: center; gap: 16px; }
-.rl-umschalter { display: inline-flex; gap: 2px; padding: 3px; background: var(--flaeche); border-radius: 10px; }
-.rl-umschalter button { border: 0; background: none; padding: 6px 14px; border-radius: 8px; color: var(--muted); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.rl-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.rl-umschalter { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: var(--flaeche); border-radius: 10px; }
+.rl-umschalter button { border: 0; background: none; padding: 5px 11px; border-radius: 7px; color: var(--muted); font-weight: 500; font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; }
 .rl-umschalter button:hover { color: var(--fg); }
 .rl-umschalter button.an { background: var(--bg); color: var(--fg-stark); box-shadow: var(--schatten); }
-.rl-zahl { background: var(--fg-stark); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 10px; }
+.rl-zahl { background: var(--lime); color: var(--fg-stark); border-radius: 9px; padding: 0 6px; font-size: 10px; font-weight: 600; }
+.rl-zahl.stark { background: var(--fg-stark); color: #fff; }
+.rl-vid-link { border: 0; background: none; padding: 0; color: var(--fg-stark); font-weight: 600; text-decoration: underline; text-decoration-color: var(--border-stark); }
+.rl-vid-link:hover { text-decoration-color: var(--fg-stark); }
+.rl-betrag-mini { width: 64px; padding: 3px 6px; font-size: 11px; }
 .rl-unterzeile { font-size: 12px; }
 .rl-flaeche { min-height: 0; display: flex; flex-direction: column; }
 .rl-flaeche > * { flex: 1; min-height: 0; }

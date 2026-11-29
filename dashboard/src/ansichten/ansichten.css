@@ -19,6 +19,27 @@
 .gs-tool { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); padding: 0 4px; animation: rein .25s ease-out; }
 .gs-tool span:nth-child(2) { flex: 1; }
 .gs-eingabe { display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+.gs-dock { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.gs-gast-wahl { width: 100%; font-size: 12px; padding: 5px 8px; background: var(--bg); }
+.gs-dock-zeile { display: flex; gap: 6px; align-items: center; }
+.gs-call-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 10px; }
+.gs-call-live { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 8px; background: var(--bg); box-shadow: var(--schatten); }
+.gs-call-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--positiv); flex: none; animation: puls 1.4s infinite; }
+.gs-call-dot.spricht { background: var(--lime-dunkel); box-shadow: 0 0 0 3px var(--lime); }
+.gs-hang-btn { background: var(--negativ); border-color: var(--negativ); color: #fff; }
+.gs-hang-btn:hover { background: oklch(.52 .18 24); }
+.gs-qr { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; background: var(--bg); box-shadow: var(--schatten); }
+.gs-qr img { border-radius: 6px; flex: none; display: block; }
+.gs-denkt { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; opacity: .85; }
+.vk-link { border: 0; background: var(--flaeche-2); color: var(--fg-stark); border-radius: 6px; padding: 1px 7px; font-weight: 500; margin-left: 4px; }
+.vk-link:hover { background: var(--lime); }
+.abt-link { border: 0; background: none; padding: 0; display: inline-flex; align-items: center; gap: 4px; color: var(--fg-stark); }
+.abt-link:hover .abt-name { text-decoration: underline; }
+.abt-pfeil { font-size: 11px; color: var(--muted); opacity: .7; }
+.abt-link:hover .abt-pfeil { opacity: 1; color: var(--fg-stark); }
+.tk-ok-btn { border: 1px solid var(--border-stark); background: var(--bg); color: var(--fg-stark); border-radius: 6px; width: 22px; height: 22px; padding: 0; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s, background .15s; }
+.tk:hover .tk-ok-btn, .tk-ok-btn:focus { opacity: 1; }
+.tk-ok-btn:hover { background: var(--lime); border-color: var(--lime-dunkel); }
 .punkt { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--leise); flex: none; }
 .punkt.lime { background: var(--lime); box-shadow: 0 0 0 1px var(--lime-dunkel) inset; }
 .punkt.rot { background: var(--negativ); }

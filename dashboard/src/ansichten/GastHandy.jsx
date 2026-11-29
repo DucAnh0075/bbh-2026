@@ -2,9 +2,11 @@
 // Liest nur /gast/{reservierung_id}: keine Abteilungen, keine Beträge, keine Codes.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
+import { chatSenden } from "../daten/api.js";
 import { useT } from "../i18n.js";
 import { gastNachrichten } from "../daten/normalisieren.js";
 import { ohneCodes, uhrzeit, zeitpunkt } from "../format.js";
+import { ArbioSymbol } from "../komponenten/ArbioLogo.jsx";
 
 const LOKAL = {
   de: {
@@ -125,23 +127,44 @@ export default function GastHandy() {
 
   const verlauf = useMemo(() => {
     const arbio = mitErsetzt(sicht?.nachrichten || []).map((n, i) => ({ ...n, von: "arbio", _k: `a${i}` }));
-    const selbst = eigene.map((n, i) => ({ ...n, von: "gast", _k: `g${i}` }));
+    const selbst = eigene.map((n, i) => ({ ...n, von: n.von || "gast", _k: `g${i}` }));
     return [...arbio, ...selbst].sort((x, y) => String(x.zeit || "").localeCompare(String(y.zeit || "")) || (x.seq ?? 0) - (y.seq ?? 0));
   }, [sicht, eigene]);
 
   const [text, setText] = useState("");
   const [sendet, setSendet] = useState(false);
+  const [chatId, setChatId] = useState(null);
+  useEffect(() => { setChatId(null); }, [rid]);
   const senden = async (e) => {
     e.preventDefault();
     const inhalt = text.trim();
     if (!inhalt || !buchung || sendet) return;
     setSendet(true);
-    const body = { quelle: "chat", absender: buchung.name, rolle: "gast", text: inhalt, reservierung_id: rid };
-    if (vorgangId != null) body.vorgang_id = vorgangId;
-    const r = await a.signal(body);
+    const liveServer = s.modus === "echt" || s.modus === "beispiel";
+    let ok = false;
+    let antwortText = null;
+    if (liveServer) {
+      try {
+        const res = await chatSenden({ call_id: chatId || undefined, guest: rid, text: inhalt });
+        if (res?.call_id) setChatId(res.call_id);
+        if (res?.reply) antwortText = res.reply;
+        ok = true;
+        await a.neuLaden();
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) {
+      const body = { quelle: "chat", absender: buchung.name, rolle: "gast", text: inhalt, reservierung_id: rid };
+      if (vorgangId != null) body.vorgang_id = vorgangId;
+      ok = Boolean(await a.signal(body));
+    }
     setSendet(false);
-    if (r) {
-      const neu = [...(EIGENE.get(rid) || []), { zeit: s.jetzt || new Date().toISOString(), text: inhalt, seq: Date.now() }];
+    if (ok) {
+      const jetzt = s.jetzt || new Date().toISOString();
+      const extra = [{ zeit: jetzt, text: inhalt, seq: Date.now() }];
+      if (antwortText) extra.push({ zeit: jetzt, text: antwortText, von: "arbio", seq: Date.now() + 1 });
+      const neu = [...(EIGENE.get(rid) || []), ...extra];
       EIGENE.set(rid, neu);
       setEigene(neu);
       setText("");
@@ -175,7 +198,9 @@ export default function GastHandy() {
         <div className="gh-bildschirm">
           <div className="gh-statusleiste mono"><span>{s.jetzt ? uhrzeit(s.jetzt) : ""}</span><span className="gh-kerbe" /><span>●●●</span></div>
           <div className="gh-kopf">
-            <span className="gh-avatar"><span /></span>
+            <span className="gh-avatar" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              <ArbioSymbol height={15} color="#ffffff" />
+            </span>
             <span className="gh-kopf-text">
               <b>{t("gast.handy.titel")}</b>
               <small className="leise">{t("gast.online")}</small>

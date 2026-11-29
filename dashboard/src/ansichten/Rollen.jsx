@@ -1,19 +1,52 @@
-// Bereich 4 „Rollen" (INTEGRATION.md §6 Punkt 4): Umschalter Leitstand, Handwerker, Reinigung, Lager, Finanzen, Gast.
-// Jede Rolle sieht nur ihre Tickets (/abteilung/{name}) und kann „erledigt" oder einen Fakt melden.
-// Der Leitstand sieht alle Vorgänge und die offenen Freigaben. Die Gast-Sicht ist ein Handy (GastHandy.jsx).
+// Bereich 4 „Abteilungen / Rollen“ (INTEGRATION.md §6 Punkt 4): alle realen Abteilungen der Pipeline
+// (Leitstand, Objektbetreuung, Gästekommunikation, Gästeservice, Zentrale Planung, Handwerker, Reinigung,
+// Lager, Finanzen) plus das Gast-Handy — mit Live-Zählern, Direkt-Freigabe, Erledigt- und Fakt-Meldung.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
 import { useT } from "../i18n.js";
-import { abteilungLesen, alleTickets, ENDGUELTIG, freigabenAus } from "../daten/normalisieren.js";
+import { abteilungLesen, alleTickets, buchungOhneBetrag, ENDGUELTIG, freigabenAus } from "../daten/normalisieren.js";
 import { euro, lesbar as ohneCodes, uhrzeit, zeitpunkt } from "../format.js";
 import GastHandy from "./GastHandy.jsx";
 import "./rollen.css";
 
-export const ROLLEN = ["leitstand", "handwerker", "reinigung", "lager", "finanzen", "gast"];
-// So meldet sich die Rolle als Absender (Daten, deshalb immer deutsch).
-const ABSENDER = { leitstand: "Leitstand", handwerker: "Handwerker", reinigung: "Reinigung", lager: "Lager", finanzen: "Finanzen" };
+export const ROLLEN = [
+  "leitstand",
+  "objektbetreuung",
+  "gaestekommunikation",
+  "gaesteservice",
+  "zentrale_planung",
+  "handwerker",
+  "reinigung",
+  "lager",
+  "finanzen",
+  "gast",
+];
 
-// Texte, die es in i18n.js (noch) nicht gibt. Vorrang hat immer i18n.js.
+// Welche Backend-Abteilungen/Rollen eine Perspektive bündelt (damit kein Lead- oder Telefonservice-Ticket fehlt).
+const GRUPPEN = {
+  objektbetreuung: ["objektbetreuung", "lead_objektbetreuung"],
+  gaestekommunikation: ["gaestekommunikation", "telefonservice_extern"],
+  gaesteservice: ["gaesteservice", "lead_gaesteservice"],
+  zentrale_planung: ["zentrale_planung"],
+  handwerker: ["handwerker"],
+  reinigung: ["reinigung"],
+  lager: ["lager"],
+  finanzen: ["finanzen"],
+};
+
+// So meldet sich die Rolle als Absender (Daten, deshalb immer deutsch).
+const ABSENDER = {
+  leitstand: "Leitstand",
+  objektbetreuung: "Objektbetreuung",
+  gaestekommunikation: "Gästekommunikation",
+  gaesteservice: "Gästeservice",
+  zentrale_planung: "Zentrale Planung",
+  handwerker: "Handwerker",
+  reinigung: "Reinigung",
+  lager: "Lager",
+  finanzen: "Finanzen",
+};
+
 const LOKAL = {
   de: {
     "rollen.vorgaenge": "Alle Vorgänge",
@@ -29,14 +62,18 @@ const LOKAL = {
     "rollen.abbrechen": "Abbrechen",
     "rollen.vorschlaege": "Vorschläge",
     "rollen.gemeldet": "gemeldet",
-    "rollen.sub.leitstand": "Alle Vorgänge auf einen Blick. Ein Klick öffnet den Vorgang live.",
-    "rollen.sub.handwerker": "Nur die Aufträge, die bei Handwerkern liegen.",
-    "rollen.sub.reinigung": "Nur die Aufgaben der Reinigung.",
-    "rollen.sub.lager": "Nur Entnahmen und Rückgaben im Lager.",
-    "rollen.sub.finanzen": "Nur Buchungen und Freigaben für die Finanzen.",
+    "rollen.sub.leitstand": "Alle Vorgänge und Freigaben auf einen Blick. Ein Klick öffnet den Vorgang live.",
+    "rollen.sub.objektbetreuung": "Vor-Ort-Einsätze, Hausverwaltung, Wissen, Runden und Freigaben (Lead Objektbetreuung).",
+    "rollen.sub.gaestekommunikation": "Gastnachrichten, Rückfragen, Storno-Angebote und Telefonservice.",
+    "rollen.sub.gaesteservice": "Erstattungen, Entschädigungen, Kulanz und Freigaben (Lead Gästeservice).",
+    "rollen.sub.zentrale_planung": "Holds, Umbuchungen, Sperren, Verlängerungen und Vorab-Lösungen.",
+    "rollen.sub.handwerker": "Nur die Aufträge, Teilkäufe und Rückgaben bei Handwerkern.",
+    "rollen.sub.reinigung": "Nur Bezugschecks, Nacharbeiten, Scans und Reinigungspläne.",
+    "rollen.sub.lager": "Nur Lageranfragen, Entnahmen und Rückgaben.",
+    "rollen.sub.finanzen": "Nur Buchungen, Zahlungslinks, Abbuchungsstopps und Gutschriften.",
     "rollen.sub.gast": "",
     "rollen.wartet_freigabe": "wartet auf Freigabe",
-    "rollen.nichts_offen": "Nichts offen für diese Rolle.",
+    "rollen.nichts_offen": "Nichts offen für diese Abteilung.",
     "rollen.freigaben_zahl": "Freigaben offen",
     "rollen.freigabe_eins": "Freigabe offen",
     "rollen.tickets_zahl": "Tickets offen",
@@ -55,21 +92,24 @@ const LOKAL = {
     "rollen.abbrechen": "Cancel",
     "rollen.vorschlaege": "Suggestions",
     "rollen.gemeldet": "reported",
-    "rollen.sub.leitstand": "Every case at a glance. A click opens it live.",
-    "rollen.sub.handwerker": "Only the jobs assigned to technicians.",
-    "rollen.sub.reinigung": "Only the cleaning team's tasks.",
-    "rollen.sub.lager": "Only stock withdrawals and returns.",
-    "rollen.sub.finanzen": "Only bookings and approvals for finance.",
+    "rollen.sub.leitstand": "Every case and approval at a glance. Click any case to open it live.",
+    "rollen.sub.objektbetreuung": "On-site jobs, building management, knowledge, rounds and property care lead approvals.",
+    "rollen.sub.gaestekommunikation": "Guest messages, follow-ups, cancellation offers and phone service.",
+    "rollen.sub.gaesteservice": "Refunds, compensation, goodwill and guest service lead approvals.",
+    "rollen.sub.zentrale_planung": "Holds, rebookings, blocks, extensions and pre-arrival solutions.",
+    "rollen.sub.handwerker": "Only jobs, part purchases and returns assigned to technicians.",
+    "rollen.sub.reinigung": "Only move-in checks, rework, scans and cleaning schedules.",
+    "rollen.sub.lager": "Only stock requests, withdrawals and returns.",
+    "rollen.sub.finanzen": "Only bookings, payment links, charge stops and credits.",
     "rollen.sub.gast": "",
     "rollen.wartet_freigabe": "awaiting approval",
-    "rollen.nichts_offen": "Nothing open for this role.",
+    "rollen.nichts_offen": "Nothing open for this department.",
     "rollen.freigaben_zahl": "approvals pending",
     "rollen.freigabe_eins": "approval pending",
     "rollen.tickets_zahl": "open tickets",
   },
 };
 
-/** t() mit lokaler Ersatztabelle. */
 export function useTL() {
   const t = useT();
   return useMemo(() => {
@@ -94,6 +134,22 @@ function rolleAusHash() {
   return "leitstand";
 }
 
+function abteilungAusVorgaengen(vorgaenge, namen) {
+  const ziel = new Set((Array.isArray(namen) ? namen : [namen]).map((x) => String(x).toLowerCase()));
+  const gesehen = new Set();
+  const aus = [];
+  for (const v of Object.values(vorgaenge || {})) {
+    for (const { ticket } of alleTickets(v.tickets)) {
+      if (gesehen.has(ticket.id)) continue;
+      if ([ticket.abteilung, ticket.an, ticket.freigabe_bei].some((x) => ziel.has(String(x || "").toLowerCase()))) {
+        gesehen.add(ticket.id);
+        aus.push({ ...ticket, vorgang_id: v.id, vorgang_titel: v.titel });
+      }
+    }
+  }
+  return aus;
+}
+
 export default function Rollen({ gehe }) {
   const t = useTL();
   const { s } = useArbio();
@@ -116,23 +172,35 @@ export default function Rollen({ gehe }) {
 
   const freigabenZahl = Object.values(s.vorgaenge).flatMap(freigabenAus).length;
 
+  // Live-Zähler offener Tickets je Abteilung (direkt aus den geladenen Vorgängen).
+  const zaehler = useMemo(() => {
+    const m = { leitstand: freigabenZahl };
+    for (const r of Object.keys(GRUPPEN)) {
+      m[r] = abteilungAusVorgaengen(s.vorgaenge, GRUPPEN[r]).filter((x) => !ENDGUELTIG.has(x.status)).length;
+    }
+    return m;
+  }, [s.vorgaenge, freigabenZahl]);
+
   return (
     <div className="rl">
       <div className="rl-kopf">
         <div className="rl-umschalter" role="tablist">
-          {ROLLEN.map((r) => (
-            <button key={r} role="tab" aria-selected={rolle === r} className={rolle === r ? "an" : ""} onClick={() => setRolle(r)}>
-              {t(`rollen.${r}`)}
-              {r === "leitstand" && freigabenZahl > 0 && <span className="rl-zahl mono">{freigabenZahl}</span>}
-            </button>
-          ))}
+          {ROLLEN.map((r) => {
+            const n = zaehler[r] || 0;
+            return (
+              <button key={r} role="tab" aria-selected={rolle === r} className={rolle === r ? "an" : ""} onClick={() => setRolle(r)}>
+                {t(`rollen.${r}`)}
+                {n > 0 && <span className={`rl-zahl mono ${r === "leitstand" ? "stark" : ""}`}>{n}</span>}
+              </button>
+            );
+          })}
         </div>
         {t(`rollen.sub.${rolle}`) && <span className="leise rl-unterzeile">{t(`rollen.sub.${rolle}`)}</span>}
       </div>
       <div className="rl-flaeche">
         {rolle === "leitstand" ? <Leitstand gehe={gehe} />
           : rolle === "gast" ? <GastHandy />
-          : <Abteilung key={rolle} rolle={rolle} />}
+          : <Abteilung key={rolle} rolle={rolle} gehe={gehe} />}
       </div>
     </div>
   );
@@ -210,7 +278,6 @@ function FreigabeKarte({ f }) {
   const t = useTL();
   const { a } = useArbio();
   const [laeuft, setLaeuft] = useState(null);
-  // Ohne Betrag setzt der Lead ihn beim Freigeben (Spec §17.6); nie eine Freigabe ohne Betrag schicken.
   const ohneBetrag = f.betrag_eur == null;
   const [betrag, setBetrag] = useState("");
   const zahl = Number(String(betrag).replace(",", "."));
@@ -256,47 +323,46 @@ function FreigabeKarte({ f }) {
 
 /* ------------------------------------------------------------------ Abteilungen */
 
-/** Ersatz, falls die Quelle kein /abteilung kann: aus den geladenen Vorgängen ableiten (wie bruecke_json.abteilung). */
-function abteilungAusVorgaengen(vorgaenge, name) {
-  const n = name.toLowerCase();
-  const aus = [];
-  for (const v of Object.values(vorgaenge || {})) {
-    for (const { ticket } of alleTickets(v.tickets)) {
-      if ([ticket.abteilung, ticket.an, ticket.freigabe_bei].some((x) => String(x || "").toLowerCase() === n)) {
-        aus.push({ ...ticket, vorgang_id: v.id, vorgang_titel: v.titel });
-      }
-    }
-  }
-  return aus;
-}
-
 function fristWert(t) {
   return t.frist ? String(t.frist) : "9999";
 }
 
-function Abteilung({ rolle }) {
+function Abteilung({ rolle, gehe }) {
   const t = useTL();
   const { s, a } = useArbio();
-  const [tickets, setTickets] = useState(null); // null = noch nie geladen
+  const [tickets, setTickets] = useState(null);
   const [fehler, setFehler] = useState("");
   const [versuch, setVersuch] = useState(0);
   const vorgaengeRef = useRef(s.vorgaenge);
   vorgaengeRef.current = s.vorgaenge;
+  const namen = GRUPPEN[rolle] || [rolle];
 
   useEffect(() => {
     let aus = false;
     (async () => {
       const q = a.quelle();
       try {
-        const roh = q?.abteilung ? await q.abteilung(rolle) : abteilungAusVorgaengen(vorgaengeRef.current, rolle);
-        if (!aus) { setTickets(abteilungLesen(roh)); setFehler(""); }
+        if (q?.abteilung) {
+          const listen = await Promise.all(namen.map((n) => q.abteilung(n).then(abteilungLesen).catch(() => [])));
+          const gesehen = new Set();
+          const zusammen = [];
+          for (const l of listen) {
+            for (const x of l) {
+              if (!gesehen.has(x.id)) { gesehen.add(x.id); zusammen.push(x); }
+            }
+          }
+          if (!aus) { setTickets(zusammen); setFehler(""); }
+        } else {
+          if (!aus) { setTickets(abteilungAusVorgaengen(vorgaengeRef.current, namen)); setFehler(""); }
+        }
       } catch (e) {
         if (aus) return;
-        if (e?.status === 404) { setTickets(abteilungAusVorgaengen(vorgaengeRef.current, rolle)); setFehler(""); }
+        if (e?.status === 404) { setTickets(abteilungAusVorgaengen(vorgaengeRef.current, namen)); setFehler(""); }
         else setFehler(e?.message || String(e));
       }
     })();
     return () => { aus = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolle, s.version, versuch, a]);
 
   const { offen, fertig } = useMemo(() => {
@@ -325,9 +391,9 @@ function Abteilung({ rolle }) {
         <div className="scroll rl-tickets">
           <div className="rl-gruppe titel">{t("rollen.offen")} <span className="mono">{offen.length}</span></div>
           {offen.length === 0 && <div className="leer">{t("rollen.nichts_offen")}</div>}
-          {offen.map((x) => <TicketZeile key={x.id} tk={x} rolle={rolle} />)}
+          {offen.map((x) => <TicketZeile key={x.id} tk={x} rolle={rolle} gehe={gehe} />)}
           {fertig.length > 0 && <div className="rl-gruppe titel">{t("rollen.abgeschlossen")} <span className="mono">{fertig.length}</span></div>}
-          {fertig.map((x) => <TicketZeile key={x.id} tk={x} rolle={rolle} fertig />)}
+          {fertig.map((x) => <TicketZeile key={x.id} tk={x} rolle={rolle} gehe={gehe} fertig />)}
         </div>
       )}
     </section>
@@ -339,25 +405,27 @@ function statusTon(st) {
   return "";
 }
 
-/** Vorschläge je Rolle für das Fakt-Formular. */
 function vorschlaege(rolle, tk) {
-  // Teil = erstes großgeschriebenes Wort nach dem ersten („Melden, ob Mischbatterie im Lager ist“), sonst das erste.
   const woerter = String(tk.ergebnis || "").replace(/[.,:;!?]/g, " ").split(/\s+/).filter(Boolean);
   const teil = woerter.slice(1).find((w) => /^[A-ZÄÖÜ][a-zäöüß]/.test(w) && w !== "Lager") || woerter[0] || "";
-  // Faktnamen wie im Backend (Tagebuch): defekt=nein heißt behoben, teil_noetig, kosten_eur (über Limit -> Freigabe).
   if (rolle === "lager") return [{ fakt: "teil_im_lager", wert: "ja", bezug: teil }, { fakt: "teil_im_lager", wert: "nein", bezug: teil }];
-  if (rolle === "handwerker") return [{ fakt: "defekt", wert: "nein", bezug: "" }, { fakt: "teil_noetig", wert: teil || "Mischbatterie", bezug: "" },
-    { fakt: "kosten_eur", wert: "450", bezug: "" }];
+  if (rolle === "handwerker") return [{ fakt: "defekt", wert: "nein", bezug: "" }, { fakt: "teil_noetig", wert: teil || "Mischbatterie", bezug: "" }, { fakt: "kosten_eur", wert: "450", bezug: "" }];
   if (rolle === "reinigung") return [{ fakt: "bezugsfertig", wert: "ja", bezug: "" }, { fakt: "bezugsfertig", wert: "nein", bezug: "" }];
+  if (rolle === "objektbetreuung") return [{ fakt: "defekt", wert: "nein", bezug: "" }, { fakt: "gebaeude_behoben", wert: "ja", bezug: "" }, { fakt: "eigentuemer_zustimmung", wert: "ja", bezug: "" }];
+  if (rolle === "gaestekommunikation") return [{ fakt: "gast_bestaetigt", wert: "ja", bezug: "" }, { fakt: "umzug_zustimmung", wert: "ja", bezug: "" }, { fakt: "storno_zustimmung", wert: "ja", bezug: "" }];
+  if (rolle === "gaesteservice") return [{ fakt: "ausgezahlt", wert: "ja", bezug: "" }];
+  if (rolle === "zentrale_planung") return [{ fakt: "nachtpreis_eur", wert: "140", bezug: "" }];
+  if (rolle === "finanzen") return [{ fakt: "bezahlt", wert: "ja", bezug: "" }];
   return [];
 }
 
-function TicketZeile({ tk, rolle, fertig = false }) {
+function TicketZeile({ tk, rolle, gehe, fertig = false }) {
   const t = useTL();
   const { a } = useArbio();
   const [formOffen, setFormOffen] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
   const [ok, setOk] = useState(false);
+  const [betrag, setBetrag] = useState("");
   const okTimer = useRef(null);
   useEffect(() => () => clearTimeout(okTimer.current), []);
 
@@ -369,12 +437,29 @@ function TicketZeile({ tk, rolle, fertig = false }) {
 
   const erledigt = async () => {
     setLaeuft(true);
-    const r = await a.ticket("erledigt", tk.id, { absender: ABSENDER[rolle] }, tk.vorgang_id);
+    const r = await a.ticket("erledigt", tk.id, { absender: ABSENDER[rolle] || rolle }, tk.vorgang_id);
+    setLaeuft(false);
+    if (r) zeigeOk();
+  };
+
+  const freigabeKlick = async (aktion) => {
+    setLaeuft(true);
+    const extra = { absender: ABSENDER[rolle] || rolle };
+    if (aktion === "freigeben") {
+      const zahl = Number(String(betrag).replace(",", "."));
+      extra.betrag_eur = tk.betrag_eur == null ? zahl : tk.betrag_eur;
+    }
+    const r = await a.ticket(aktion, tk.id, extra, tk.vorgang_id);
     setLaeuft(false);
     if (r) zeigeOk();
   };
 
   const kannErledigt = tk.status === "offen" || tk.status === "ausgefuehrt";
+  const wartetFreigabe = tk.status === "wartet_freigabe";
+  const ohneBetrag = tk.betrag_eur == null;
+  const zahl = Number(String(betrag).replace(",", "."));
+  const gesperrt = buchungOhneBetrag(tk);
+  const betragOk = !gesperrt && (!ohneBetrag || (betrag !== "" && Number.isFinite(zahl) && zahl >= 0));
   const an = tk.an && tk.an !== tk.abteilung ? tk.an : null;
 
   return (
@@ -385,7 +470,12 @@ function TicketZeile({ tk, rolle, fertig = false }) {
           <span className="rl-ergebnis fett">{ohneCodes(tk.ergebnis || tk.id)}</span>
           <span className="leise klein abschneiden">
             {an && <>{t("rollen.an")} {ohneCodes(t.w("abteilung", an))} · </>}
-            <span className="mono">V{tk.vorgang_id}</span> {ohneCodes(tk.vorgang_titel || "")}
+            {gehe ? (
+              <button className="rl-vid-link mono" onClick={() => { a.waehlen(tk.vorgang_id); gehe("live"); }}>
+                V{tk.vorgang_id}
+              </button>
+            ) : <span className="mono">V{tk.vorgang_id}</span>}{" "}
+            {ohneCodes(tk.vorgang_titel || "")}
             {tk.status === "zurueckgezogen" && tk.grund && <> · {t("ticket.grund")} {ohneCodes(tk.grund)}</>}
           </span>
         </span>
@@ -394,6 +484,20 @@ function TicketZeile({ tk, rolle, fertig = false }) {
         <span className="rl-statuszelle"><span className={`chip ${statusTon(tk.status)}`}>{t.w("status", tk.status)}</span></span>
         <span className="rl-tun">
           {ok && <span className="chip system rl-ok" role="status">✓</span>}
+          {!fertig && wartetFreigabe && (
+            <>
+              {ohneBetrag && !gesperrt && (
+                <input className="feld mono rl-betrag-mini" inputMode="decimal" placeholder="€"
+                  value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+              )}
+              <button className="knopf klein dunkel" disabled={laeuft || !betragOk} onClick={() => freigabeKlick("freigeben")}>
+                {laeuft ? <span className="lade" /> : t("freigaben.freigeben")}
+              </button>
+              <button className="knopf klein" disabled={laeuft} onClick={() => freigabeKlick("ablehnen")}>
+                {t("freigaben.ablehnen")}
+              </button>
+            </>
+          )}
           {!fertig && kannErledigt && (
             <button className="knopf klein dunkel" disabled={laeuft} onClick={erledigt}>
               {laeuft ? <span className="lade" /> : t("rollen.erledigt")}
@@ -434,7 +538,7 @@ function FaktFormular({ tk, rolle, schliessen, gemeldet }) {
     e.preventDefault();
     if (!fakt.trim() || !wert.trim()) return;
     setLaeuft(true);
-    const body = { vorgang_id: tk.vorgang_id, fakt: fakt.trim(), wert: wert.trim(), rolle, absender: ABSENDER[rolle] };
+    const body = { vorgang_id: tk.vorgang_id, fakt: fakt.trim(), wert: wert.trim(), rolle, absender: ABSENDER[rolle] || rolle };
     if (bezug.trim()) body.bezug = bezug.trim();
     const r = await a.fakt(body);
     setLaeuft(false);
