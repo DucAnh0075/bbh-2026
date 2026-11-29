@@ -186,8 +186,7 @@
             "schluessel_beginnt": "lead_gaesteservice/nachtdienst/2026-12-02"
           }
         }
-      },
-      "offen": "W9 liest nur die ETA der Buchung (vor 23:00, keine Nacht), nicht den Fakt ankunft_eta=01:00 aus S14#2 — waechter/nachtankunft"
+      }
     },
     {
       "zeit": "2026-12-03T09:00",

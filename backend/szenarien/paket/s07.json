@@ -284,8 +284,7 @@
             }
           ]
         }
-      },
-      "offen": "Annahme-Zustimmung trägt Bezug {res:S14}, eingang._meldung löst Platzhalter im Bezug nicht auf (nur Sxx → Wohnung), workflows/verlaengerung sieht kein umzug_zustimmung@<Buchung S14> — eingang/szenario"
+      }
     },
     {
       "pruefe": {
@@ -317,8 +316,7 @@
             }
           ]
         }
-      },
-      "offen": "Annahme-Zustimmung trägt Bezug {res:S14}, eingang._meldung löst Platzhalter im Bezug nicht auf (nur Sxx → Wohnung), workflows/verlaengerung sieht kein umzug_zustimmung@<Buchung S14> — eingang/szenario"
+      }
     },
     {
       "pruefe": {
@@ -336,8 +334,7 @@
             }
           }
         }
-      },
-      "offen": "Annahme-Zustimmung trägt Bezug {res:S14}, eingang._meldung löst Platzhalter im Bezug nicht auf (nur Sxx → Wohnung), workflows/verlaengerung sieht kein umzug_zustimmung@<Buchung S14> — eingang/szenario"
+      }
     },
     {
       "pruefe": {
@@ -409,8 +406,7 @@
             }
           ]
         }
-      },
-      "offen": "Annahme-Zustimmung trägt Bezug {res:S14}, eingang._meldung löst Platzhalter im Bezug nicht auf (nur Sxx → Wohnung), workflows/verlaengerung sieht kein umzug_zustimmung@<Buchung S14> — eingang/szenario"
+      }
     },
     {
       "paket": {
