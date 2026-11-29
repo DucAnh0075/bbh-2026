@@ -108,6 +108,24 @@ Files in `runtime/` (gitignored):
 - `events.jsonl`: one line per change
 - `transcripts/<call_id>.json`
 
+## Ticket pipeline (backend) and `/api/pipeline`
+
+The agent can hand every reported problem to the ticket pipeline in `../backend` (Ebene 3). Contract:
+`../backend/docs/INTEGRATION.md` (§2 bridge, §5 API). Code: `app/bruecke.py` (router, switch, tool hooks),
+`app/bruecke_echt.py` (real pipeline, mirror into the case store), `app/bruecke_beispiel.py` (example mode).
+
+- Install once: `.venv\Scripts\python -m pip install -e ..ackend --config-settings editable_mode=compat`
+- `PIPELINE=an` in `.env` (default `aus`): `create_job`, `handle_emergency`, `confirm_resolution`, `relocate_guest`
+  and money from `offer_goodwill` go to the pipeline as pre-understood signals (no extra Gemini call in the call).
+  Departments' tickets show up on the call's case on `/ops` (withdrawn tickets stay visible as *failed* with the
+  reason). Anything the pipeline cannot map yet stays on the old path, so nothing is lost. `PIPELINE=aus`: as before.
+- `/api/pipeline/*` (always on): with `PIPELINE=an` real data, otherwise the example from
+  `../backend/docs/api-beispiel/`. `PIPELINE_API=beispiel` forces the example. Status: `GET /api/pipeline`.
+- Demo controls: `POST /api/pipeline/zuruecksetzen` (body `{"vorlauf": true}` also runs the pre-run so the watchers
+  have findings; `PIPELINE_VORLAUF=an` does that at start), `POST /api/pipeline/uhr {"plus_minuten": 30}`,
+  `GET/POST /api/pipeline/szenario` (`{"name": "dusche", "schritt": true}` plays the shower scenario step by step).
+- Check in text mode: `$env:PIPELINE='an'; $env:OUTBOUND_MODE='simulated'; .venv\Scripts\python scripts\scenario.py S06 S02`
+
 ## Browser call and phone call
 
 See [docs/voice.md](docs/voice.md).
