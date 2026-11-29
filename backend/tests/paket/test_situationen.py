@@ -25,6 +25,17 @@ def pruefpunkte() -> list[tuple[str, str]]:
     return punkte
 
 
+def offen() -> dict[str, str]:
+    """Prüfpunkt-ID → Grund für Prüfpunkte mit `"offen"` (Mechanismus fehlt noch; xfail, nicht strikt)."""
+    gruende = {}
+    for datei in sorted(PAKET.glob("*.json")) if PAKET.is_dir() else []:
+        for schritt in json.loads(datei.read_text(encoding="utf-8")).get("schritte", []):
+            if "pruefe" in schritt and schritt.get("offen"):
+                gruende[schritt["pruefe"]["id"]] = schritt["offen"]
+    return gruende
+
+
+_OFFEN = offen()
 _CACHE: dict[str, dict] = {}
 
 
@@ -38,7 +49,9 @@ def _lauf(name: str) -> dict:
 
 
 @pytest.mark.paket
-@pytest.mark.parametrize("id,name", pruefpunkte(), ids=[i for i, _ in pruefpunkte()])
+@pytest.mark.parametrize("id,name", [
+    pytest.param(i, n, id=i, marks=pytest.mark.xfail(reason=_OFFEN[i], strict=False))
+    if i in _OFFEN else pytest.param(i, n, id=i) for i, n in pruefpunkte()])
 def test_pruefpunkt(id, name):
     ergebnisse = _lauf(name)
     assert id in ergebnisse, f"Prüfpunkt {id} wurde in {name} nicht erreicht"

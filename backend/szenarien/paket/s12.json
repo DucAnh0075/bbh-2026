@@ -1,0 +1,97 @@
+{
+  "name": "s12",
+  "beschreibung": "Paket-Situation S12 (Spec §34): vergessene Zusage einer Entschädigung, heute letzter Bewertungstag; gleiche Therme wie S01. Annahme: der Lead gibt einen Betrag unter der Forderung frei.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {"vorlauf": true},
+    {
+      "verlauf": {"situation": "S12", "index": 10},
+      "verstanden": {"zusagen": [{"art": "entschaedigung_pruefen", "abteilung": "gaesteservice",
+                                  "faellig": "2026-11-14T11:00"}], "sprache": "en"}
+    },
+    {
+      "verlauf": {"situation": "S12", "index": 12},
+      "verstanden": {"anliegen": [{"art": "entschaedigung", "wert": "40%"}],
+                     "merkmale": ["aerger"], "sprache": "en"}
+    },
+
+    {"zeit": "2026-11-28T10:01", "pruefe": {"id": "S12#P1", "ausdruck": {"alle": [
+      {"protokoll": {"art": "WAECHTER", "enthaelt": "Zusage entschaedigung_pruefen"}},
+      {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "gaesteservice/entscheidung/",
+                  "status": ["wartet_freigabe"]}},
+      {"protokoll": {"art": "FREIGABE", "enthaelt": "Freigabe durch lead_gaesteservice"}}
+    ]}}},
+    {"zeit": "2026-11-28T10:01", "offen": "kein Vorschlag aus früheren Gesten: Archiv hat im Szenario keine Gesten-Texte (Vorlauf ohne Text), Präzedenz liegt an anderer Wohnung; workflows/entschaedigung, vorlauf", "pruefe": {"id": "S12#P2", "ausdruck": {"alle": [
+      {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "gaesteservice/entscheidung/"}},
+      {"kein": {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "gaesteservice/entscheidung/",
+                           "detail": {"gefordert": ""}}}},
+      {"kein": {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "gaesteservice/entscheidung/",
+                           "detail": {"vorschlag": ""}}}},
+      {"kein": {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "finanzen/erstattung/"}}}
+    ]}}},
+    {"zeit": "2026-11-28T10:01", "offen": "Einzel-Szenario hat keinen Defekt-Vorgang S12; Verknüpfung mit Ursache S01 braucht Kern-Haken ursache.pruefen und paket_tag; kern/ursache", "pruefe": {"id": "S12#D1", "ausdruck": {"alle": [
+      {"vorgang": {"wohnung": "S12", "fallart": "ursache"}},
+      {"protokoll": {"art": "VERKNÜPFT", "enthaelt": ": Ursache heizung"}}
+    ]}}},
+    {"zeit": "2026-11-28T10:01", "pruefe": {"id": "S12#D2", "ausdruck": {"alle": [
+      {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "gaesteservice/entscheidung/",
+                  "status": ["wartet_freigabe"]}},
+      {"protokoll": {"art": "FREIGABE", "enthaelt": "entscheidung/{res:S12}#1"}},
+      {"protokoll": {"art": "FREIGABE", "enthaelt": "Freigabe durch lead_gaesteservice"}}
+    ]}}},
+    {"zeit": "2026-11-28T10:01", "offen": "niemand setzt den Fakt bewertung_bis, entschaedigung rechnet die Frist nur intern; regeln, workflows/entschaedigung", "pruefe": {"id": "S12#D3", "ausdruck": {"alle": [
+      {"fakt": {"wohnung": "S12", "fallart": "entschaedigung", "fakt": "bewertung_bis",
+                "wert": "2026-11-28T23:59"}},
+      {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "gaesteservice/entscheidung/",
+                  "detail": {"bewertung_bis": "2026-11-28T23:59:00+01:00"}}}
+    ]}}},
+
+    {
+      "paket": {"situation": "S12", "nummer": 1},
+      "verstanden": {"fallart": "entschaedigung", "merkmale": ["aerger"], "sprache": "en"}
+    },
+    {"zeit": "2026-11-28T15:01", "offen": "keine Gastnachricht mit Entscheidungszeit auf die Erinnerung des Gastes; waechter/zusagen, workflows/entschaedigung", "pruefe": {"id": "S12#1", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S12", "anzahl_min": 1}},
+      {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "lead_gaesteservice/zusage_faellig/"}}
+    ]}}},
+
+    {
+      "zeit": "2026-11-28T15:30", "annahme": true,
+      "titel": "Lead Gästeservice gibt den Vorschlagsbetrag frei (unter der Forderung)",
+      "freigeben": "V23/gaesteservice/entscheidung/S12#1", "absender": "Lead Gästeservice",
+      "betrag": 100
+    },
+
+    {
+      "paket": {"situation": "S12", "nummer": 2},
+      "wenn": {"alle": [
+        {"fakt": {"wohnung": "S12", "fallart": "entschaedigung", "fakt": "betrag_entschieden"}},
+        {"kein": {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "gaesteservice/entscheidung/",
+                             "status": ["wartet_freigabe"]}}}
+      ]},
+      "verstanden": {"fallart": "entschaedigung", "merkmale": ["ablehnung", "bewertung"], "sprache": "en"}
+    },
+    {"zeit": "2026-11-28T16:01", "pruefe": {"id": "S12#2", "ausdruck": {"alle": [
+      {"kein": {"protokoll": {"art": "SZENARIO", "enthaelt": "S12#2 übersprungen"}}},
+      {"ticket": {"wohnung": "S12", "schluessel_beginnt": "gaesteservice/plattform_fall#1",
+                  "detail": {"entschieden": "100"}}},
+      {"fakt": {"wohnung": "S12", "fallart": "entschaedigung", "fakt": "betrag_entschieden", "wert": "100"}},
+      {"protokoll": {"art": "BUCHUNG", "enthaelt": "(100 €)", "anzahl": 1}}
+    ]}}},
+
+    {
+      "paket": {"situation": "S12", "nummer": 3},
+      "wenn_nicht": {"eines": [
+        {"nachricht": {"res": "S12", "code_beginnt": "gaesteservice/nachricht"}},
+        {"fakt": {"wohnung": "S12", "fallart": "entschaedigung", "fakt": "betrag_entschieden"}}
+      ]},
+      "verstanden": {"fallart": "entschaedigung", "merkmale": ["bewertung"],
+                     "meldungen": [["bewertung_veroeffentlicht", "2 Sterne", "S12"]]}
+    },
+    {"zeit": "2026-11-28T21:31", "pruefe": {"id": "S12#3", "ausdruck": {"alle": [
+      {"protokoll": {"art": "SZENARIO", "enthaelt": "S12#3 übersprungen"}},
+      {"kein": {"ticket": {"wohnung": "S12", "res": "S12", "schluessel_beginnt": "gaesteservice/bewertung_antworten/"}}}
+    ]}}}
+  ]
+}
