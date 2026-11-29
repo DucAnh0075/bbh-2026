@@ -22,6 +22,8 @@ HILFE = """Befehle:
   szenario <name>
   protokoll [V<n>]
   waechter
+  zeige runde [<Anlage>] | zeige wissen <Wohnung> | zeige faktenblatt V<n>
+  vorlauf
   hilfe | ende"""
 
 _SITUATION = re.compile(r"S\d\d")
@@ -87,6 +89,7 @@ class Konsole:
             "ablehnen": self._ablehnen, "buchung": self._buchung, "storno": self._storno, "scan": self._scan,
             "transkript": self._transkript, "baum": self._baum, "zeige": self._zeige, "uhr": self._uhr,
             "szenario": self._szenario, "protokoll": self._protokoll, "waechter": self._waechter,
+            "vorlauf": self._vorlauf,
         }.get(wort.lower())
         if befehl is None:
             return HILFE
@@ -207,6 +210,15 @@ class Konsole:
             return sichten.gast(self._aufloesen(arg, "reservierung"), self.p.aw)
         if wort == "wohnung":
             return sichten.wohnung(self._aufloesen(arg, "wohnung"), self.p)
+        if wort == "runde":
+            return sichten.runde(self.p, arg or None)
+        if wort == "wissen":
+            return sichten.wissen(self._aufloesen(arg, "wohnung"), self.p)
+        if wort == "faktenblatt":
+            v = self.p.vorgaenge.get(self._vorgang_nr(arg))
+            if v is None:
+                raise KeyError(f"Vorgang {arg} gibt es nicht")
+            return sichten.faktenblatt(v)
         return sichten.abteilung(wort, self.p.vorgaenge)
 
     def _uhr(self, rest: str) -> str:
@@ -247,10 +259,11 @@ class Konsole:
         return self._zeilen(zeilen)
 
     def _waechter(self, rest: str) -> str:
-        funde = sichten.waechter_daten(self.p)
-        if not funde:
-            return "Wächter: keine Funde"
-        return "\n".join(f"  {f.get('art')}  {f.get('wohnung')}  {f.get('text', '')}" for f in funde)
+        return sichten.waechter(self.p)
+
+    def _vorlauf(self, rest: str) -> str:
+        from pipeline import vorlauf  # noqa: PLC0415
+        return self._zeilen(vorlauf.vorlauf(self.p, text=False))
 
 
 def schleife(pipeline) -> None:

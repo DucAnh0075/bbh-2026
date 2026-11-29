@@ -205,8 +205,106 @@ def _kopf(v, welt, fruehere: int) -> list[str]:
                 text += f" · Reparatur frühestens {k.reparatur_fruehestens:%d.%m.}"
             text += " · ANREISE GEFÄHRDET"
         zeilen.append(text)
+    if not fruehere:
+        fruehere = _zahl(v.wert("fruehere_meldungen"))
     if fruehere:
         zeilen.append(f"Hinweis: {fruehere} frühere Meldungen in dieser Wohnung")
+    zeilen += _kopf_f4(v, welt)
+    return zeilen
+
+
+# Fassung 4 (Spec §17.3, §17.8, §17.10, §30): zusätzliche Kopfzeilen, alle NACH den bisherigen.
+
+STUFEN_NAMEN = {0: "noch nichts behoben", 1: "Symptom beendet", 2: "Funktion wiederhergestellt",
+                3: "Nachweis liegt vor", 4: "Gast informiert", 5: "Gast bestätigt"}
+TRAEGER_NAMEN = {"arbio": "Arbio", "eigentuemer": "Eigentümer", "gast": "Gast", "plattform": "Plattform",
+                 "hausverwaltung": "Hausverwaltung"}
+RUECKBAU_NAMEN = {"laeuft": "läuft", "gescheitert": "gescheitert", "erledigt": "erledigt"}
+
+
+def _zahl(wert) -> int:
+    try:
+        return int(wert)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _traeger_text(weg) -> str:
+    """`Weg: Posten 450 € → Arbio · …` aus `weg.kosten_traeger` (leer, solange keine Träger gesetzt sind)."""
+    traeger = dict(getattr(weg, "kosten_traeger", ()) or ())
+    teile = [f"{text} {_eur(b)} → {TRAEGER_NAMEN.get(traeger[text], traeger[text])}"
+             for text, b in weg.kosten if text in traeger]
+    return f"{_weg_name(weg.name)}: " + " · ".join(teile) if teile else ""
+
+
+def _datum_kurz(iso) -> str:
+    try:
+        return f"{datetime.fromisoformat(str(iso)):%d.%m.}"
+    except ValueError:
+        return str(iso)
+
+
+def _uhr_kurz(iso) -> str:
+    try:
+        return f"{datetime.fromisoformat(str(iso)):%d.%m. %H:%M}"
+    except ValueError:
+        return str(iso or "?")
+
+
+def faktenblatt_zeilen(fb) -> list[str]:
+    """Das Faktenblatt (Spec §17.3) gekürzt auf drei Zeilen; leer, wenn es nichts enthält."""
+    if not isinstance(fb, dict) or not any(fb.values()):
+        return []
+    ausstattung = fb.get("ausstattung") or []
+    kaputt = [a["name"] for a in ausstattung if a.get("status") not in (None, "", "operational")]
+    wissen_ = fb.get("wissen") or []
+    gesperrt = sum(1 for w in wissen_ if w.get("gesperrt") or not w.get("ki_erlaubt", True))
+    offen = sum(1 for a in fb.get("auftraege") or [] if a.get("offen"))
+    eins = (f"Faktenblatt: Ausstattung {len(ausstattung)}"
+            + (f" (außer Betrieb: {', '.join(kaputt)})" if kaputt else "")
+            + f" · Aufträge offen {offen} · Wissen {len(wissen_)}"
+            + (f" ({gesperrt} nicht für die KI)" if gesperrt else ""))
+    gespraech = fb.get("gespraech") or []
+    teile = [f"Gespräch {len(gespraech)} Nachrichten"
+             + (f", zuletzt {_uhr_kurz(gespraech[-1].get('zeit'))} ({gespraech[-1].get('rolle')})"
+                if gespraech else "")]
+    for s in fb.get("schloesser") or []:
+        akku = s.get("akku")
+        teile.append((f"Schloss {akku} %" if akku is not None else "Schloss")
+                     + (f" {s['status']}" if s.get("status") else ""))
+    if fb.get("mails"):
+        teile.append(f"Mails {len(fb['mails'])}")
+    zwei = "     " + " · ".join(teile)
+    belegung = next(iter((fb.get("belegung") or {}).values()), {}) or {}
+    drei_teile = ["anwesend " + str(belegung["anwesend"])[:8] + "…" if belegung.get("anwesend")
+                  else "niemand anwesend"]
+    anreisen = belegung.get("anreisen") or []
+    drei_teile.append(f"nächste Anreise {_datum_kurz(anreisen[0]['anreise'])}" if anreisen
+                      else "keine nächste Anreise")
+    z = fb.get("zustaendige") or {}
+    if z.get("dienstleister"):
+        drei_teile.append(f"Zuständig {z['dienstleister']}"
+                          + ("" if z.get("erreichbar") is None
+                             else " (erreichbar)" if z["erreichbar"] else " (nicht erreichbar)"))
+    drei = "     " + " · ".join(drei_teile)
+    return [sauber(x) for x in (eins, zwei, drei)]
+
+
+def _kopf_f4(v, welt) -> list[str]:
+    zeilen = [f"Objekt: {v.objekt or 'wohnung'}"]
+    if v.geschichte:
+        zeilen.append(f"Gastgeschichte: {_kuerzen(v.geschichte, _res_ids(welt))}")
+    s = stufe_von(v)
+    zeilen.append(f"Stufe: {s} von 5 ({STUFEN_NAMEN.get(s, '')})")
+    zeilen += faktenblatt_zeilen(v.faktenblatt)
+    wege = ([v.weg] if v.weg else []) + [k for k in v.karte if v.weg is None or k.name != v.weg.name]
+    texte = [t for t in (_traeger_text(w) for w in wege) if t]
+    if texte:
+        zeilen.append("Kostenträger: " + " | ".join(texte))
+    for key, t in v.tickets.items():
+        if t.rueckbau in RUECKBAU_NAMEN:
+            # ohne `#<Runde>`, damit Suchen nach der Ticket-Zeile im Baum nicht den Kopf treffen
+            zeilen.append(f"Rückbau: {_kuerzen(key.split('#')[0], _res_ids(welt))} {RUECKBAU_NAMEN[t.rueckbau]}")
     return zeilen
 
 
@@ -300,8 +398,18 @@ def gast(res_id: str, aw) -> str:
     if not nachrichten:
         return f"Gast {res_id}: keine Nachrichten"
     zeilen = [f"Nachrichten an Gast {res_id}:"]
-    for n in nachrichten:
-        zeilen.append(f"  {n['zeit']:%d.%m. %H:%M}  {sauber(n.get('text')) or '–'}")
+    # Fassung 4 (§17.5): je Nachricht Version und Mitteilungsstand; ältere Versionen gelten als ersetzt.
+    basis = [str(n.get("ticket") or "").split("#")[0] for n in nachrichten]
+    nummer: dict[str, int] = {}
+    for n, b in zip(nachrichten, basis):
+        nummer[b] = nummer.get(b, 0) + 1
+        letzte = nummer[b] == basis.count(b)
+        version = f" v{nummer[b]}" if b and basis.count(b) > 1 else ""
+        zeit = f"{n['zeit']:%d.%m. %H:%M}" if n.get("zeit") else "–"
+        stand = n.get("stand") or {}
+        stand_text = ("  [Stand: " + ", ".join(f"{k}={sauber(str(w))}" for k, w in sorted(stand.items())) + "]"
+                      if stand else "")
+        zeilen.append(f"  {zeit}{version}{'' if letzte else ' (ersetzt)'}  {sauber(n.get('text')) or '–'}{stand_text}")
     return "\n".join(zeilen)
 
 
@@ -324,6 +432,127 @@ def wohnung(wohnung_id: str, pipeline) -> str:
     for f in folgen:
         faellig = f"fällig {f.faellig:%d.%m. %H:%M}" if f.faellig else "ohne Termin"
         zeilen.append(f"  {f.id}  {f.abteilung}  {f.text}  {faellig}  {f.status}")
+    return "\n".join(zeilen)
+
+
+# ---------------------------------------------------------------------------------- Fassung 4 (Text)
+
+def _dauer(von: datetime, bis: datetime) -> str:
+    minuten = max(0, int((bis - von).total_seconds() // 60))
+    if minuten >= 1440:
+        return f"{minuten // 1440} Tage"
+    return f"{minuten // 60} Std. {minuten % 60:02d} Min." if minuten >= 60 else f"{minuten} Min."
+
+
+def waechter(p) -> str:
+    """Wächter-Funde (Spec §18): Art, Wohnung, Erkennungszeit und wie lange das Problem unentdeckt war."""
+    funde = waechter_daten(p)
+    if not funde:
+        return "Wächter: keine Funde"
+    jetzt = p.uhr.jetzt()
+    zeilen = ["Wächter-Funde:"]
+    for f in funde:
+        erkannt, seit = f.get("erkannt_um"), f.get("unentdeckt_seit")
+        text = f"  {f.get('art')}  {_wohnungsname(p.welt, f['wohnung']) if f.get('wohnung') else '–'}"
+        text += f"  erkannt {_uhr_kurz(erkannt)}" if erkannt else ""
+        if seit:
+            try:
+                text += f"  unentdeckt seit {_uhr_kurz(seit)} ({_dauer(datetime.fromisoformat(str(seit)), jetzt)})"
+            except (ValueError, TypeError):
+                text += f"  unentdeckt seit {seit}"
+        if f.get("vorgang_id"):
+            text += f"  V{f['vorgang_id']}"
+        if f.get("text"):
+            text += f"  {sauber(f['text'])}"
+        zeilen.append(text)
+    return "\n".join(zeilen)
+
+
+def runde(p, anlage: str | None = None) -> str:
+    """Runden (Spec §31): Stopps, Mitnehm-Liste, Zuständiger und Kostenkarte; `anlage` = ID oder Name."""
+    from pipeline.workflows import runde as workflow   # noqa: PLC0415  (Workflow liest nur Fakten)
+
+    runden = [o for o in p.vorgaenge.values() if o.fallart == "runde" and o.status != "erledigt"
+              and (anlage is None or anlage in (o.wert("anlage"), o.wert("anlage_name")))]
+    if not runden:
+        return "Runde: keine" + (f" für {anlage}" if anlage else "")
+    bloecke = []
+    for o in runden:
+        stopps = workflow.stopps(o)
+        aktiv = [s for s in stopps if s["zustand"] != "entfallen"]
+        fristen = [s["frist"] for s in aktiv if s.get("frist")]
+        kopf = f"Runde {o.wert('anlage_name') or o.wert('anlage')} (V{o.id}) · {len(aktiv)} Stopps"
+        if o.wert("zustaendig"):
+            kopf += f" · zuständig {o.wert('zustaendig')}"
+        if fristen:
+            kopf += f" · früheste Frist {_uhr_kurz(min(fristen))}"
+        zeilen = [kopf]
+        mitnehmen: list[str] = []
+        for s in stopps:
+            teile = [f"  [{s['zustand']}] {s.get('name') or s.get('wohnung')}: {sauber(s.get('was'))}"]
+            if s.get("frist"):
+                teile.append(f"bis {_uhr_kurz(s['frist'])}")
+            if s.get("mitnehmen"):
+                teile.append("mitnehmen " + ", ".join(s["mitnehmen"]))
+                if s["zustand"] == "offen":
+                    mitnehmen += [m for m in s["mitnehmen"] if m not in mitnehmen]
+            zeilen.append(" · ".join(teile))
+        if mitnehmen:
+            zeilen.append("Mitnehmen: " + "; ".join(mitnehmen))
+        weg = o.weg or (o.karte[0] if o.karte else None)
+        if weg is not None and weg.kosten:
+            zeilen.append(f"Kosten: {_kosten(weg)}")
+        bloecke.append("\n".join(zeilen))
+    return "\n\n".join(bloecke)
+
+
+def faktenblatt(v) -> str:
+    """Das ganze Faktenblatt eines Vorgangs als Text (Spec §17.3); leere Abschnitte entfallen."""
+    fb = v.faktenblatt
+    if not isinstance(fb, dict) or not any(fb.values()):
+        return f"Faktenblatt V{v.id}: leer"
+    abschnitte: list[tuple[str, list[str]]] = [
+        ("Ausstattung", [f"{a['name']} · {a.get('status') or '–'}" + (f" · {a['notiz']}" if a.get("notiz") else "")
+                         for a in fb.get("ausstattung") or []]),
+        ("Aufträge", [f"{a['job']} · {a.get('art')} · {a.get('status')} · {a.get('name') or ''}".rstrip(" ·")
+                      for a in fb.get("auftraege") or []]),
+        ("Wissen", [f"{w['id']} · {w.get('titel')} · Revision {w.get('revision') or '–'} · "
+                    f"KI {'ja' if w.get('ki_erlaubt', True) and not w.get('gesperrt') else 'nein'}"
+                    for w in fb.get("wissen") or []]),
+        ("Gespräch", [f"{_uhr_kurz(g.get('zeit'))} {g.get('rolle')}: {g.get('text')}"
+                      for g in fb.get("gespraech") or []]),
+        ("Schlösser", [f"{s.get('id')} · Akku {s.get('akku')} % · {s.get('status')} · "
+                       f"zuletzt {_uhr_kurz(s.get('zuletzt'))}" for s in fb.get("schloesser") or []]),
+        ("Belegung", [f"{w}: " + (f"anwesend {b['anwesend']}" if b.get("anwesend") else "niemand anwesend")
+                      + "".join(f" · Anreise {_datum_kurz(a['anreise'])} ({a['res']})" for a in b.get("anreisen") or [])
+                      for w, b in (fb.get("belegung") or {}).items()]),
+        ("Zuständige", [f"Gewerk {z.get('gewerk')} · Dienstleister {z.get('dienstleister') or '–'}"
+                        f" · Objektbetreuung {z.get('objektbetreuung') or '–'}"
+                        for z in [fb.get("zustaendige") or {}] if z]),
+        ("Postfach", [f"{_uhr_kurz(m.get('zeit'))} {m.get('absender')}: {m.get('betreff')}"
+                      for m in fb.get("mails") or []]),
+    ]
+    zeilen = [f"Faktenblatt V{v.id}:"]
+    for name, eintraege in abschnitte:
+        if eintraege:
+            zeilen += [f"  {name}:"] + [f"    {e}" for e in eintraege]
+    return sauber("\n".join(zeilen))
+
+
+def wissen(wohnung_id: str, p) -> str:
+    """Wissenseinträge einer Wohnung (Spec §22) mit Revision und KI-Freigabe, ohne Text."""
+    eintraege = p.welt.wissen_fuer(wohnung_id) if hasattr(p.welt, "wissen_fuer") else []
+    zeilen = [f"Wissen zu {_wohnungsname(p.welt, wohnung_id)} ({wohnung_id}):"]
+    for e in eintraege:
+        try:
+            e = p.aw.wissen.aktuell(e["id"])
+        except (KeyError, AttributeError):
+            pass
+        zeilen.append(f"  {e.get('id')}  {sauber(e.get('titel'))}  Revision {e.get('revision') or '–'}  "
+                      f"KI {'ja' if e.get('ki_erlaubt', True) else 'nein'}"
+                      + ("  GESPERRT" if e.get("gesperrt") else ""))
+    if not eintraege:
+        zeilen.append("  (keine Einträge)")
     return "\n".join(zeilen)
 
 
