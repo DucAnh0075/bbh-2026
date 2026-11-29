@@ -61,7 +61,7 @@
     {
       "zeit": "2026-11-28T15:45", "annahme": true,
       "titel": "Objektbetreuung hat den Eigentümer erreicht: einverstanden, Firma nach Absprache",
-      "erledigt": "V?/objektbetreuung/eigentuemer_anruf#1",
+      "erledigt": {"vorgang_mit": "objektbetreuung/eigentuemer_anruf#1", "wohnung": "S11"},
       "text": "Eigentümer erreicht, einverstanden; will beim Termin dabei sein",
       "absender": "Objektbetreuung"
     },

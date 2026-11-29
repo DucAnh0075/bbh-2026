@@ -115,12 +115,16 @@ def ticket_id(text: str, welt) -> str:
     return "/".join(teile)
 
 
-def vorgang_mit(p, schluessel: str) -> int:
+def vorgang_mit(p, schluessel: str, wohnung: str | None = None) -> int:
     """K4: Nummer des Vorgangs, der ein Ticket mit diesem Schlüssel hat (ohne `V<n>/`;
     `Sxx` und `{res:Sxx}` werden aufgelöst). Mehrere: der jüngste noch offene, sonst der
-    jüngste. Keiner: ValueError."""
+    jüngste. Keiner: ValueError. `wohnung` (`Sxx`, T49): nur Vorgänge dieser Wohnung – für
+    Schlüssel ohne Reservierung (`handwerker/auftrag#1`), wenn mehrere Situationen laufen."""
     key = ticket_id(schluessel, p.welt)
-    treffer = sorted((v for v in p.vorgaenge.values() if key in v.tickets), key=lambda v: v.id)
+    wid = p.welt.aufloesen(praedikat.einsetzen(wohnung, p.welt), "wohnung") if wohnung else None
+    treffer = sorted((v for v in p.vorgaenge.values()
+                      if key in v.tickets and (wid is None or wid in v.wohnung_ids)),
+                     key=lambda v: v.id)
     if not treffer:
         raise ValueError(f"Kein Vorgang mit Ticket {key}")
     offen = [v for v in treffer if v.status != "erledigt"]
@@ -129,21 +133,23 @@ def vorgang_mit(p, schluessel: str) -> int:
 
 def klick_ticket(wert, p) -> str:
     """Ticket-ID eines Klick-Schritts. Formen: `"V21/<schlüssel>"` (fest),
-    `"V?/<schlüssel>"` oder `{"vorgang_mit": "<schlüssel>"}` (Vorgang zur Laufzeit gesucht)."""
+    `"V?/<schlüssel>"` oder `{"vorgang_mit": "<schlüssel>", "wohnung": "Sxx"?}` (Vorgang zur
+    Laufzeit gesucht)."""
+    wohnung = None
     if isinstance(wert, dict):
-        schluessel = wert["vorgang_mit"]
+        schluessel, wohnung = wert["vorgang_mit"], wert.get("wohnung")
     elif wert.startswith("V?/"):
         schluessel = wert[3:]
     else:
         return ticket_id(wert, p.welt)
     key = ticket_id(schluessel, p.welt)
-    return f"V{vorgang_mit(p, key)}/{key}"
+    return f"V{vorgang_mit(p, key, wohnung)}/{key}"
 
 
 def vorgang_von(wert, p) -> int | None:
     """`vorgang` eines Schritts: Zahl, `"V?/<schlüssel>"` oder `{"vorgang_mit": "<schlüssel>"}`."""
     if isinstance(wert, dict):
-        return vorgang_mit(p, wert["vorgang_mit"])
+        return vorgang_mit(p, wert["vorgang_mit"], wert.get("wohnung"))
     if isinstance(wert, str) and wert.startswith("V?/"):
         return vorgang_mit(p, wert[3:])
     return wert
