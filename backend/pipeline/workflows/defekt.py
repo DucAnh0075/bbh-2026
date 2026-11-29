@@ -24,6 +24,10 @@ ABTEILUNGEN = frozenset({"handwerker", "lager", "reinigung", "objektbetreuung", 
 # Wer mit `defekt=nein` den Auftrag erledigt (Brief T9, R40)
 BEHEBT = frozenset({"handwerker", "reinigung", "mensch", "objektbetreuung", "hausverwaltung", "scan"})
 FRAGEN = ("objektbetreuung/zutritt#", "objektbetreuung/eigentuemer_anruf#")
+# Defekte, die die Objektbetreuung selbst vor Ort behebt, ohne Handwerker (Spec §17.10:
+# Rauchmelder ersetzen, Nachweis Foto).
+VOR_ORT = frozenset({"rauchmelder"})
+AUFTRAEGE = ("handwerker/auftrag#", "reinigung/behebung#", "objektbetreuung/behebung#")
 
 
 # ---------- Hilfen ----------
@@ -235,6 +239,15 @@ def soll(v, k) -> list[SollTicket]:
             details=(("an", reinigung["name"] if reinigung else ""), ("symptom", v.symptom or "")),
             nachweis="defekt"))
         T = None   # keine Teile-Tickets
+    elif v.symptom in VOR_ORT:
+        auftrag_key = f"objektbetreuung/behebung#{r}"
+        termin_frist = frist
+        out.append(SollTicket(
+            schluessel=auftrag_key, abteilung="objektbetreuung", aktion="auftrag",
+            ergebnis=(f"{v.symptom} in {k.welt.wohnung(w).name} vor Ort beheben, "
+                      f"Nachweis ({regeln.NACHWEIS.get(v.symptom, 'foto')}) und `defekt=nein` melden"),
+            frist=frist, details=(("symptom", v.symptom or ""),), nachweis="defekt", vor_ort=True))
+        T = None
     else:
         gewerk = regeln.GEWERK.get(v.symptom or "", "objektbetreuung")
         betrieb = k.welt.dienstleister(stadt, gewerk, v.stufe_seit)
@@ -374,7 +387,7 @@ def erledigt(v, k) -> set[str]:
 
     eintrag = v.geltend.get(("defekt", obj))
     if eintrag is not None and eintrag.wert == "nein" and eintrag.rolle in BEHEBT:
-        fertig |= {f"handwerker/auftrag#{r}", f"reinigung/behebung#{r}"}
+        fertig |= {f"{a}{r}" for a in AUFTRAEGE}
 
     for (fakt, bezug), wert in v.stand.items():
         if bezug and ((fakt == "antwort" and wert) or (fakt == "erledigt" and wert == "ja")):
@@ -402,7 +415,7 @@ def _ist_frage(v, schluessel: str) -> bool:
 
 
 def meldet(v, schluessel: str, text: str) -> list[Meldung]:
-    if schluessel.startswith(("handwerker/auftrag#", "reinigung/behebung#")):
+    if schluessel.startswith(AUFTRAEGE):
         return [Meldung("defekt", "nein", _objekt(v))]
     if _ist_frage(v, schluessel):
         return [Meldung("antwort", text, schluessel)]

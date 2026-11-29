@@ -3395,7 +3395,7 @@
    },
    "wenn_nicht": {
     "ticket": {
-     "schluessel_beginnt": "handwerker/auftrag",
+     "schluessel_beginnt": "objektbetreuung/behebung",
      "wohnung": "S06",
      "status": [
       "erledigt"
@@ -3448,7 +3448,7 @@
      ]
     }
    },
-   "offen": "waechter/unbeantwortet+welt.zeitfenster: Rufbereitschaft 23–07 zählt als Schicht (Frist 03:27 statt 07:15); workflows/defekt: Rauchmelder wird handwerker/auftrag (reparatur_spaeter) statt objektbetreuung/behebung vor_ort; Stand an die Abreisenden fehlt",
+   "offen": "Stand an die Abreisenden fehlt: beim Rechnen des Rauchmelder-Vorgangs liefert kalender.anwesend keine Reservierung (gast_da=False), daher keine Gastnachricht handwerker_kommt (dringlichkeit, kalender.anwesend, workflows/defekt)",
    "zeit": "2026-11-28T15:30",
    "herkunft": "s06#12"
   },

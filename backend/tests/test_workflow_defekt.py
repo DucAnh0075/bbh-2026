@@ -319,6 +319,21 @@ def test_reinigung_statt_handwerker(k):
     assert defekt.meldet(v, "reinigung/behebung#1", "") == defekt.meldet(v, "handwerker/auftrag#1", "")
 
 
+def test_rauchmelder_objektbetreuung_vor_ort(k):
+    """K6, S06#P1 (Spec §17.10): Rauchmelder behebt die Objektbetreuung vor Ort, kein Handwerker."""
+    v = fall({}, dring("niedrig"), "reparatur_spaeter", symptom="rauchmelder")
+    s = soll(v, k)
+    auftrag = s["objektbetreuung/behebung#1"]
+    assert auftrag.abteilung == "objektbetreuung" and auftrag.vor_ort is True
+    assert auftrag.nachweis == "defekt" and "foto" in auftrag.ergebnis
+    assert "handwerker/auftrag#1" not in s and "finanzen/obligo#1" not in s
+    assert info(s, "handwerker_kommt")
+    assert defekt.meldet(v, "objektbetreuung/behebung#1", "") == defekt.meldet(v, "handwerker/auftrag#1", "")
+    v = fall({"defekt": ("nein", "2026-12-03T10:00", "objektbetreuung")}, dring("niedrig"),
+             "reparatur_spaeter", symptom="rauchmelder")
+    assert "objektbetreuung/behebung#1" in defekt.erledigt(v, k)
+
+
 def test_ueberbrueckung(k):
     v = fall({"ueberbrueckung": "Waschsalon um die Ecke"}, dring("niedrig"), "reparatur_spaeter",
              symptom="geraet_defekt")
