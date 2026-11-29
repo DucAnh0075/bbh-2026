@@ -11,7 +11,7 @@ Erzählt wird **eine** Geschichte: die Dusche in drei Akten auf den echten Daten
 2. `http://localhost:7860/dashboard` öffnen, Browser-Zoom 100 %, Sprache **DE**.
 3. Oben rechts muss **„Live-Pipeline“** mit grünem Punkt stehen. Bei „Beispieldaten“ fehlt `PIPELINE=an`, bei „Offline-Demo“ ist der Server nicht erreichbar (dann Plan B).
 4. Probelauf: **Demo** (oben rechts, Taste D) → Szenario `dusche` → **Starten**, dann mit **→** alle 10 Schritte einmal durch.
-5. Für den Auftritt: Demo → **Vorlauf starten, Wächter zeigen**. Die Pipeline liest die Vergangenheit ein, der Bildschirm „Wächter“ zeigt die Funde des Tages (heute 20). So stehen lassen. Die Dusche wird erst im Auftritt geladen, weil das Laden den Vorlauf ersetzt.
+5. Für den Auftritt: Demo → **Vorlauf starten, Wächter zeigen**. Die Pipeline liest die Vergangenheit ein, der Bildschirm „Wächter“ zeigt die Funde des Tages (rund 20). So stehen lassen. Die Dusche wird erst im Auftritt geladen, weil das Laden den Vorlauf ersetzt.
 6. Tasten während der Vorführung: **→** (oder N) nächster Schritt, **D** Demo-Fenster auf/zu, **1–4** Live, Rollen, Bücher, Wächter. So bleibt das Demo-Fenster zu und die rechte Spalte frei. Über dem Ticket-Baum steht nach jedem Schritt kurz, was passiert ist („Gerade: 2 neu · 3 zurückgezogen · 1 geändert“).
 
 ## Ablauf
@@ -25,7 +25,7 @@ Erzählt wird **eine** Geschichte: die Dusche in drei Akten auf den echten Daten
 | 1:20–1:45 | **Rollen → Handwerker** | Fakt melden → `kosten_eur=450` → Melden, dann **Live** | „Der Handwerker meldet: wird teurer. Über dem Limit entscheidet ein Mensch, und zwar genau hier.“ Rechts oben steht die Entscheidung: 270 €, **Freigeben**. |
 | 1:45–2:20 | Live, **Baum** | → viermal (10:41 Frist, 10:55 gekauft, 11:05 Lager, 11:30 Rückgabe) | „Die Frist läuft ab, der Handwerker kauft. Dann meldet das Lager: liegt seit gestern hier. Der Kauf wird rückgebaut, die Rückgabe entsteht, das Lagerteil wird entnommen und verrechnet, die Gutschrift gebucht. Niemand musste etwas anfassen.“ |
 | 2:20–2:40 | **Bücher** | Reiter „Bücher“ | „Der Beweis: Jede Gegenbuchung steht neben ihrem Original, zusammen 0 €. Das Lager stimmt. Nichts wurde gelöscht.“ Oben die Zahlenleiste. |
-| 2:40–3:00 | **Rollen → Gast** | → zweimal (12:00, 12:30), dann Gast-Handy | „Und der Gast sieht nur, was er wissen muss, in seiner Sprache: keine Abteilungen, keine Beträge, kein Code. Null Handarbeit außer echten Entscheidungen.“ |
+| 2:40–3:00 | **Rollen → Gast** | → zweimal (12:00, 12:30), dann Gast-Handy | „Und der Gast sieht nur, was er wissen muss: keine Abteilungen, keine Beträge, kein Code. Null Handarbeit außer echten Entscheidungen.“ (Nicht „in seiner Sprache“ sagen: Ohne KI im Gesprächspfad kommen die Gastnachrichten als englische Vorlage, auch beim italienischen Gast.) |
 
 Sonderstück, wenn Zeit und Netz da sind (statt 0:00–0:25): **am Handy über `/phone` anrufen** und sagen „Die Dusche ist nur kalt“. Links läuft die Mitschrift live mit, Codes erscheinen als ••••, und der Vorgang des Anrufs wird automatisch gewählt.
 
