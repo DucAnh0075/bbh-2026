@@ -378,7 +378,7 @@ function Protokoll({ v }) {
           <div key={`${v.id}-${i}`} className={`prot ton-${zeilenTon(z.art)} ${i >= neuAb ? "frisch" : ""}`}>
             <span className="mono prot-zeit">{z.zeit}</span>
             <span className="mono prot-art">{z.art}</span>
-            <span className="prot-text">{ohneCodes(z.text)}</span>
+            <span className="prot-text" title={ohneCodes(z.text)}>{ohneCodes(z.text).replace(/\{"[^]*\}/g, "{…}")}</span>
           </div>
         ))}
       </div>
