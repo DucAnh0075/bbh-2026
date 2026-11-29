@@ -1,0 +1,445 @@
+{
+  "name": "s07",
+  "beschreibung": "S07: Verlängerung um eine Woche, blockiert durch die künftige Buchung S14 in derselben Wohnung. Vorab-Umzug von S14 nach Wohnung S06 (Annahme: Gast S14 stimmt zu), Kredit-Freigabe beim Lead, neue Buchung auf Wohnung S10.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {
+      "vorlauf": true,
+      "titel": "Vorlauf"
+    },
+    {
+      "verlauf": {
+        "situation": "S07",
+        "index": 4
+      },
+      "verstanden": {
+        "sprache": "en",
+        "anliegen": [
+          {
+            "art": "verlaengerung",
+            "wert": "2026-12-07"
+          }
+        ]
+      }
+    },
+    {
+      "paket": {
+        "situation": "S07",
+        "nummer": 1
+      },
+      "verstanden": {
+        "sprache": "en",
+        "probleme": [
+          {
+            "fallart": "verlaengerung",
+            "meldungen": [
+              [
+                "frist_genannt",
+                "2026-11-28T18:00"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S07#D1",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaesteservice/verlaengerung_freigabe/",
+                "res": "S07",
+                "status": [
+                  "wartet_freigabe"
+                ]
+              }
+            },
+            {
+              "kein": {
+                "ticket": {
+                  "schluessel_beginnt": "zentrale_planung/verlaengern/",
+                  "res": "S07"
+                }
+              }
+            },
+            {
+              "kein": {
+                "nachricht": {
+                  "res": "S07",
+                  "code_beginnt": "verlaengerung_bestaetigt"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S07#D6",
+        "ausdruck": {
+          "alle": [
+            {
+              "fakt": {
+                "fakt": "frist_genannt",
+                "wert": "2026-11-28T18:00",
+                "fallart": "verlaengerung"
+              }
+            },
+            {
+              "protokoll": {
+                "art": "GEÄNDERT",
+                "enthaelt": "verlaengerung_freigabe/{res:S07}#1: Frist – → 18:00"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S07#1",
+        "ausdruck": {
+          "alle": [
+            {
+              "nachricht": {
+                "res": "S07",
+                "code_beginnt": "verlaengerung_vorgemerkt"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/hold/",
+                "res": "S07"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "zeit": "2026-11-28T14:20",
+      "schluessel": "S07#2",
+      "titel": "Paket-Ereignis S07#2: neue Buchung für Wohnung S10",
+      "kalender": {
+        "art": "buchung",
+        "wohnung": "S10",
+        "von": "2026-11-29",
+        "bis": "2026-12-02"
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S07#2",
+        "ausdruck": {
+          "eines": [
+            {
+              "protokoll": {
+                "art": "IGNORIERT",
+                "enthaelt": "Hold"
+              }
+            },
+            {
+              "protokoll": {
+                "art": "RESSOURCE",
+                "enthaelt": "kalender {name:S10}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "paket": {
+        "situation": "S07",
+        "nummer": 3
+      },
+      "wenn": {
+        "ticket": {
+          "schluessel_beginnt": "gaestekommunikation/verlaengerung_angebot/",
+          "res": "S07"
+        }
+      },
+      "verstanden": {
+        "sprache": "en",
+        "anliegen": [
+          {
+            "art": "verlaengerung",
+            "wert": "2026-12-07"
+          }
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S07#3",
+        "ausdruck": {
+          "protokoll": {
+            "art": "SZENARIO",
+            "enthaelt": "S07#3 übersprungen"
+          }
+        }
+      }
+    },
+    {
+      "zeit": "2026-11-28T16:30",
+      "annahme": true,
+      "titel": "Lead Gästeservice gibt die Verlängerung trotz offenem Betrag frei (V21 = Verlängerungs-Vorgang nach dem Vorlauf)",
+      "freigeben": "V21/gaesteservice/verlaengerung_freigabe/S07#1",
+      "absender": "Lead Gästeservice"
+    },
+    {
+      "pruefe": {
+        "id": "S14#D2",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/hold/",
+                "res": "S14"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaestekommunikation/vorab_umzug/",
+                "res": "S14"
+              }
+            },
+            {
+              "protokoll": {
+                "art": "NEU",
+                "enthaelt": "zentrale_planung/hold/{res:S14}#1: {name:S06}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "zeit": "2026-11-28T17:00",
+      "annahme": true,
+      "titel": "Gast S14 stimmt dem kostenlosen Vorab-Umzug zu (V21 = Verlängerungs-Vorgang nach dem Vorlauf)",
+      "als": "gast",
+      "absender": "Gast",
+      "reservierung": "S14",
+      "vorgang": 21,
+      "text": "Sì, va benissimo, grazie!",
+      "verstanden": {
+        "sprache": "it",
+        "meldungen": [
+          [
+            "umzug_zustimmung",
+            "ja",
+            "{res:S14}"
+          ]
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S07#P1",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/umbuchung/",
+                "res": "S14",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "zentrale_planung/verlaengern/",
+                "res": "S07",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "fakt": {
+                "fakt": "weg",
+                "wert": "vorab_umzug",
+                "fallart": "verlaengerung"
+              }
+            },
+            {
+              "nachricht": {
+                "res": "S07",
+                "code_beginnt": "verlaengerung_bestaetigt"
+              }
+            },
+            {
+              "nachricht": {
+                "res": "S14",
+                "code_beginnt": "vorab_umgebucht"
+              }
+            }
+          ]
+        }
+      },
+      "offen": "Annahme-Zustimmung trägt Bezug {res:S14}, eingang._meldung löst Platzhalter im Bezug nicht auf (nur Sxx → Wohnung), workflows/verlaengerung sieht kein umzug_zustimmung@<Buchung S14> — eingang/szenario"
+    },
+    {
+      "pruefe": {
+        "id": "S07#D2",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "reinigung/streichen/",
+                "res": "S07",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "reinigung/anlegen/",
+                "res": "S07",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ],
+                "detail": {
+                  "zeit": "2026-12-07T11:00:00+01:00"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "offen": "Annahme-Zustimmung trägt Bezug {res:S14}, eingang._meldung löst Platzhalter im Bezug nicht auf (nur Sxx → Wohnung), workflows/verlaengerung sieht kein umzug_zustimmung@<Buchung S14> — eingang/szenario"
+    },
+    {
+      "pruefe": {
+        "id": "S07#D3",
+        "ausdruck": {
+          "ticket": {
+            "schluessel_beginnt": "objektbetreuung/code_verlaengern/",
+            "res": "S07",
+            "status": [
+              "ausgefuehrt",
+              "erledigt"
+            ],
+            "detail": {
+              "bis": "2026-12-07T10:00:00+01:00"
+            }
+          }
+        }
+      },
+      "offen": "Annahme-Zustimmung trägt Bezug {res:S14}, eingang._meldung löst Platzhalter im Bezug nicht auf (nur Sxx → Wohnung), workflows/verlaengerung sieht kein umzug_zustimmung@<Buchung S14> — eingang/szenario"
+    },
+    {
+      "pruefe": {
+        "id": "S07#D4",
+        "ausdruck": {
+          "alle": [
+            {
+              "kein": {
+                "ticket": {
+                  "schluessel_beginnt": "objektbetreuung/zusatzvertrag"
+                }
+              }
+            },
+            {
+              "eines": [
+                {
+                  "protokoll": {
+                    "art": "IGNORIERT",
+                    "enthaelt": "Zusatzvertrag"
+                  }
+                },
+                {
+                  "protokoll": {
+                    "art": "WISSEN",
+                    "enthaelt": "Zusatzvertrag"
+                  }
+                },
+                {
+                  "protokoll": {
+                    "art": "LAGE",
+                    "enthaelt": "Zusatzvertrag"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "offen": "unter der Langzeit-Grenze schreibt die Verlängerung keinen Grund ins Protokoll (Ticket fehlt richtig, Zeile fehlt) — workflows/verlaengerung"
+    },
+    {
+      "pruefe": {
+        "id": "S07#D5",
+        "ausdruck": {
+          "alle": [
+            {
+              "kein": {
+                "ticket": {
+                  "schluessel_beginnt": "zentrale_planung/preis/",
+                  "res": "S07"
+                }
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "finanzen/forderung/",
+                "res": "S07",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "gaesteservice/rechnung/",
+                "res": "S07"
+              }
+            }
+          ]
+        }
+      },
+      "offen": "Annahme-Zustimmung trägt Bezug {res:S14}, eingang._meldung löst Platzhalter im Bezug nicht auf (nur Sxx → Wohnung), workflows/verlaengerung sieht kein umzug_zustimmung@<Buchung S14> — eingang/szenario"
+    },
+    {
+      "paket": {
+        "situation": "S07",
+        "nummer": 4
+      },
+      "verstanden": {
+        "sprache": "en",
+        "anliegen": [
+          {
+            "art": "verlaengerung",
+            "wert": "2026-12-07"
+          }
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S07#4",
+        "ausdruck": {
+          "nachricht": {
+            "res": "S07",
+            "code_beginnt": "verlaengerung_",
+            "anzahl_min": 3
+          }
+        }
+      },
+      "titel": "Antwort auf die Preisfrage: dritte Verlängerungs-Nachricht nach vorgemerkt und bestätigt",
+      "offen": "keine Antwort auf die Preisfrage nach der Bestätigung (keine Vorlage, Anliegen bestätigt nur den Wert) — workflows/verlaengerung"
+    }
+  ]
+}

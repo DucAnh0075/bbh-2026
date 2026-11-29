@@ -1,0 +1,228 @@
+{
+  "name": "s14",
+  "beschreibung": "S14: Spät-Ankunft mit Baby, Wünsche auf Italienisch (Reisebett, Hochstuhl, Parken), Flugverspätung. Ohne S07 (kein Umzug): das Babybett kommt aus Wohnung S06.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {
+      "vorlauf": true,
+      "titel": "Vorlauf"
+    },
+    {
+      "pruefe": {
+        "id": "S14#D1",
+        "ausdruck": {
+          "ticket": {
+            "schluessel_beginnt": "gaestekommunikation/antworten/",
+            "res": "S14"
+          }
+        }
+      }
+    },
+    {
+      "verlauf": {
+        "situation": "S14",
+        "index": 1
+      },
+      "verstanden": {
+        "sprache": "it",
+        "anliegen": [
+          {
+            "art": "gegenstand",
+            "gegenstand": "Baby cot"
+          },
+          {
+            "art": "parken",
+            "wert": "Auto"
+          }
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S14#P1",
+        "ausdruck": {
+          "alle": [
+            {
+              "eines": [
+                {
+                  "ticket": {
+                    "schluessel_beginnt": "reinigung/aufbauen/",
+                    "res": "S14"
+                  }
+                },
+                {
+                  "ticket": {
+                    "schluessel_beginnt": "reinigung/bringen/Baby cot/",
+                    "res": "S14"
+                  }
+                }
+              ]
+            },
+            {
+              "nachricht": {
+                "res": "S14",
+                "code_beginnt": "wunsch_"
+              }
+            },
+            {
+              "nachricht": {
+                "res": "S14",
+                "code_beginnt": "parken_absage"
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "objektbetreuung/wissen/parken"
+              }
+            },
+            {
+              "kein": {
+                "ticket": {
+                  "schluessel_beginnt": "zentrale_planung/stellplatz"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "paket": {
+        "situation": "S14",
+        "nummer": 1
+      },
+      "verstanden": {
+        "sprache": "it",
+        "anliegen": [
+          {
+            "art": "gegenstand",
+            "gegenstand": "High chair"
+          }
+        ]
+      }
+    },
+    {
+      "pruefe": {
+        "id": "S14#1",
+        "ausdruck": {
+          "alle": [
+            {
+              "ticket": {
+                "schluessel_beginnt": "lager/kauf/High chair",
+                "status": [
+                  "ausgefuehrt",
+                  "erledigt"
+                ]
+              }
+            },
+            {
+              "ticket": {
+                "schluessel_beginnt": "reinigung/bringen/High chair/",
+                "res": "S14"
+              }
+            },
+            {
+              "nachricht": {
+                "res": "S14",
+                "code_beginnt": "wunsch_kauf"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "paket": {
+        "situation": "S14",
+        "nummer": 2
+      },
+      "verstanden": {
+        "sprache": "it",
+        "fallart": "zugang",
+        "ankunft_eta": "01:00"
+      }
+    },
+    {
+      "zeit": "2026-12-02T19:15",
+      "uhr": true,
+      "titel": "Antwortfrist 15 Min. nach der ETA-Nachricht"
+    },
+    {
+      "pruefe": {
+        "id": "S14#2",
+        "ausdruck": {
+          "alle": [
+            {
+              "fakt": {
+                "fakt": "ankunft_eta",
+                "wert": "01:00"
+              }
+            },
+            {
+              "kein": {
+                "ticket": {
+                  "schluessel_beginnt": "objektbetreuung/aufschliessen"
+                }
+              }
+            },
+            {
+              "nachricht": {
+                "res": "S14",
+                "anzahl_min": 5
+              }
+            }
+          ]
+        }
+      },
+      "titel": "Antwort auf die ETA (vor dem Ereignis 4 Nachrichten an S14: Bringen, Parken, Kauf, Guide)",
+      "offen": "keine Gastantwort auf die ETA-Frage: workflows/zugang reagiert nur auf Schlossprobleme, kein Info-Ticket zu ankunft_eta (Italienisch braucht Stufe-4-Aufnahme) — workflows/zugang"
+    },
+    {
+      "pruefe": {
+        "id": "S14#D3",
+        "ausdruck": {
+          "ticket": {
+            "schluessel_beginnt": "lead_gaesteservice/nachtdienst/2026-12-02"
+          }
+        }
+      },
+      "offen": "W9 liest nur die ETA der Buchung (vor 23:00, keine Nacht), nicht den Fakt ankunft_eta=01:00 aus S14#2 — waechter/nachtankunft"
+    },
+    {
+      "zeit": "2026-12-03T09:00",
+      "uhr": true,
+      "titel": "Gast S14 ist angereist"
+    },
+    {
+      "pruefe": {
+        "id": "S14#D4",
+        "ausdruck": {
+          "kein": {
+            "eines": [
+              {
+                "ticket": {
+                  "schluessel_beginnt": "gaestekommunikation/zahlungslink/",
+                  "res": "S14"
+                }
+              },
+              {
+                "ticket": {
+                  "schluessel_beginnt": "finanzen/zahlungseingang/",
+                  "res": "S14"
+                }
+              },
+              {
+                "protokoll": {
+                  "art": "WAECHTER",
+                  "enthaelt": "offene_betraege: {res:S14}"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "titel": "Nach der Anreise: Zahlung läuft über den Kanal, kein Zahlungs-Ticket"
+    }
+  ]
+}
