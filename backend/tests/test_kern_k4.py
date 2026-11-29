@@ -123,3 +123,36 @@ def test_nachtankunft_liest_fakt_ankunft_eta():
         reservierung=R1, verstanden={"ankunft_eta": "01:00", "fallart": "zugang"}))
     p.vorspulen(t("2026-11-28T10:10"))
     assert f"{R1} 03.12. 01:00" in ankunft(p)
+
+
+# ---------- 6: Klick ohne feste Vorgangsnummer ----------
+
+def _dusche_bis(n, *weitere):
+    sz = szenario.laden("dusche")
+    return {**sz, "schritte": sz["schritte"][:n] + list(weitere)}
+
+
+def test_klick_vorgang_zur_laufzeit():
+    for form in ("V?/handwerker/auftrag#1", {"vorgang_mit": "handwerker/auftrag#1"}):
+        sz = _dusche_bis(1, {"zeit": "2026-12-03T09:05", "erledigt": form, "text": "fertig"})
+        p = szenario.pipeline_fuer(sz, "mini")
+        szenario.abspielen(sz, p)
+        assert p.vorgaenge[1].tickets["handwerker/auftrag#1"].status == "erledigt"
+
+
+def test_nachricht_vorgang_ueber_ticket():
+    sz = _dusche_bis(1, {"zeit": "2026-12-03T09:10", "als": "gast", "absender": "Gast",
+                         "reservierung": "S14", "text": "Ja.",
+                         "vorgang": {"vorgang_mit": "gaestekommunikation/angebot/S14#1"},
+                         "verstanden": {"meldungen": [["umzug_zustimmung", "ja"]]}})
+    p = szenario.pipeline_fuer(sz, "mini")
+    szenario.abspielen(sz, p)
+    assert szenario.letztes_signal(p).vorgang_id == 1
+    assert any(e.fakt == "umzug_zustimmung" for e in p.vorgaenge[1].tagebuch)
+
+
+def test_vorgang_mit_ohne_treffer():
+    import pytest
+    p = neu()
+    with pytest.raises(ValueError):
+        szenario.vorgang_mit(p, "handwerker/auftrag#1")
