@@ -136,3 +136,46 @@ def test_ankunft_wache_eta():
                                                "meldungen": [["ankunft_eta", "23:40"]]}))
     assert v.wert("ankunft_eta", R8) == "23:40"
     assert v.tickets[BATTERIE].soll.frist == t("2026-11-28T21:30")
+
+
+NACHFRAGE = {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": TUER}]}
+
+
+def _nachfrage(p, zeit, text, merkmale=()):
+    p.vorspulen(t(zeit))
+    p.einliefern(eingang.nachricht(t(zeit), "gast", "Gast", text, p.welt, reservierung=R8,
+                                   verstanden={**NACHFRAGE, "merkmale": list(merkmale)}))
+
+
+def test_nachfrage_kurz_und_erneut():
+    """K6, S02#8/#9: Nachfrage ohne neuen Stand → Code-Nachricht erneut (Platzhalter);
+    Merkmal `kurz` → kurze Form (≤ 300 Zeichen). Eine Meldung mit Fakt schickt nichts doppelt."""
+    p = neu()
+    geraet(p, "2026-11-28T10:00", "akku", prozent=9)
+    bestaetigen(p, tuer(p))
+    geraet(p, "2026-11-28T23:46", "code_ohne_schloss")
+    p.vorspulen(t("2026-11-28T23:47"))
+    p.einliefern(eingang.nachricht(t("2026-11-28T23:47"), "gast", "Gast", "Tür geht nicht",
+                                   p.welt, reservierung=R8, verstanden=TUER_ZU))
+    assert len(ersatz_nachrichten(p)) == 1
+    _nachfrage(p, "2026-11-28T23:58", "Handy fast leer, bitte kurz", merkmale=["kurz"])
+    nachrichten = ersatz_nachrichten(p)
+    assert len(nachrichten) == 2
+    assert len(nachrichten[-1]["text"]) <= 300 and "{geheim:ersatz:" + N1 + "}" in nachrichten[-1]["text"]
+    assert len(nachrichten[-1]["text"]) < len(nachrichten[0]["text"])
+    _nachfrage(p, "2026-11-29T00:15", "Bin an der Box, welcher Code?")
+    assert len(ersatz_nachrichten(p)) == 3
+    assert sorted(k for k in tuer(p).tickets if "/ersatzzugang/" in k) == [ERSATZ, ERSATZ + ".n1",
+                                                                         ERSATZ + ".n2"]
+    ok, grund = praedikat.pruefen({"geheim_sauber": True}, p, p.welt)
+    assert ok, grund
+
+
+def test_nachfrage_vor_versand_zaehlt_nicht():
+    """Nachfragen vor dem ersten Versand lösen keine zweite Code-Nachricht aus."""
+    p = neu()
+    geraet(p, "2026-11-28T10:00", "akku", prozent=9)
+    _nachfrage(p, "2026-11-28T20:00", "Wie komme ich rein?")
+    bestaetigen(p, tuer(p))
+    geraet(p, "2026-11-28T23:46", "code_ohne_schloss")
+    assert len(ersatz_nachrichten(p)) == 1

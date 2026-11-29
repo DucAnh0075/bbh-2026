@@ -112,8 +112,7 @@
     {"paket": {"situation": "S02", "nummer": 8},
      "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door"}],
                     "merkmale": ["aerger", "kurz"], "sprache": "en"}},
-    {"offen": "Auf die Nachfrage mit Merkmal `kurz` geht keine neue Gastnachricht raus; Länge ≤ 300 Zeichen ist zudem im Prädikat nicht prüfbar (workflows/zugang, formulieren, praedikat)",
-     "pruefe": {"id": "S02#8", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S02#8", "ausdruck": {"alle": [
       {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang"}},
       {"nachricht": {"res": "S02", "anzahl_min": 3}},
       {"geheim_sauber": {}}
@@ -122,7 +121,7 @@
      "wenn": {"ticket": {"schluessel_beginnt": "gaestekommunikation/ersatzzugang/", "res": "S02"}},
      "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "zugang_fehlgeschlagen", "objekt": "zugang:apartment_door"}],
                     "sprache": "en"}},
-    {"offen": "Rückfrage nach dem Box-Code löst keine erneute Code-Nachricht aus; Folgeaufgabe Ersatzschlüssel erst mit gast_drin (workflows/zugang)",
+    {"offen": "Erneute Code-Nachricht geht raus (workflows/zugang); Zeile FOLGE „Ersatzschlüssel“ schreibt der Kern erst beim GELÖST (kern._abschluss → _folgeaufgaben), der Zugangs-Vorgang ist bei der Nachfrage noch offen (kern)",
      "pruefe": {"id": "S02#9", "ausdruck": {"alle": [
       {"nachricht": {"res": "S02", "code_beginnt": "gaestekommunikation/ersatzzugang", "anzahl_min": 2}},
       {"protokoll": {"art": "FOLGE", "enthaelt": "Ersatzschlüssel"}},

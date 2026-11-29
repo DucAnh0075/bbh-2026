@@ -5351,7 +5351,7 @@
    "herkunft": "s02#29"
   },
   {
-   "offen": "Rückfrage nach dem Box-Code löst keine erneute Code-Nachricht aus; Folgeaufgabe Ersatzschlüssel erst mit gast_drin (workflows/zugang)",
+   "offen": "Erneute Code-Nachricht geht raus (workflows/zugang); Zeile FOLGE „Ersatzschlüssel“ schreibt der Kern erst beim GELÖST (kern._abschluss → _folgeaufgaben), der Zugangs-Vorgang ist bei der Nachfrage noch offen (kern)",
    "pruefe": {
     "id": "TAG:S02#9",
     "ausdruck": {

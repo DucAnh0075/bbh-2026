@@ -39,6 +39,17 @@ TEXTE = {
         "en": "We are sorry the door lock is not responding. Your backup access: key box, "
               "code {code}. Please put the key back into the box after your stay.",
     },
+    # Nachfrage nach dem Code (erneut, nur Platzhalter); `kurz`: Gast bittet um kurze Nachrichten.
+    "ersatzzugang_erneut": {
+        "de": "Ihr Ersatzzugang: Schlüsselbox, Code {code}. Bitte legen Sie den Schlüssel nach "
+              "dem Aufenthalt zurück in die Box.",
+        "en": "Your backup access: key box, code {code}. Please put the key back into the box "
+              "after your stay.",
+    },
+    "ersatzzugang_kurz": {
+        "de": "Schlüsselbox, Code {code}.",
+        "en": "Key box, code {code}.",
+    },
     "aufschliessen": {
         "de": "Es tut uns leid, dass das Türschloss nicht reagiert. Jemand von uns kommt und "
               "schließt Ihnen auf, spätestens um {eta} Uhr.",
@@ -182,6 +193,36 @@ def _anruf(v):
     return max(anrufe, key=lambda e: (e.gemeldet_um, e.nr)) if anrufe else None
 
 
+def _nachfragen(v) -> int:
+    """Gastnachrichten an diesem Vorgang ohne neuen Fakt (Nachfragen): Gasttexte minus
+    Gast-Signale mit Tagebucheintrag. Workflows lesen keine Uhr (R17), daher gezählt."""
+    mit_fakt = {e.signal_id for e in v.tagebuch if e.rolle == "gast"}
+    return max(0, len(v.nachrichten) - len(mit_fakt))
+
+
+def _erneut(v, res, w, ersatz: str) -> list[SollTicket]:
+    """Spec §23, ABDECKUNG S02#8/#9: fragt der Gast nach dem Versand des Ersatzzugangs ohne
+    neuen Stand nach, geht die Code-Nachricht erneut raus (nur Platzhalter); mit Merkmal
+    `kurz` (z. B. Handy-Akku leer) in der kurzen Form. Die Zahl der Nachfragen beim ersten
+    Versand steht im Ticket (`nachfragen`), so zählt nur, was danach kam."""
+    t = v.tickets.get(ersatz)
+    if t is None or t.status not in ("ausgefuehrt", "erledigt"):
+        return []
+    basis = int(t.soll.detail("nachfragen") or 0)
+    vorlage = "ersatzzugang_kurz" if "kurz" in v.merkmale else "ersatzzugang_erneut"
+    out = []
+    for n in range(1, _nachfragen(v) - basis + 1):
+        key = f"{ersatz}.n{n}"
+        alt = v.tickets.get(key)
+        text = (alt.soll.detail("text") if alt is not None
+                else _text(vorlage, res.sprache, code=f"{{geheim:ersatz:{w}}}"))
+        out.append(SollTicket(
+            schluessel=key, abteilung="gaestekommunikation", aktion="nachricht",
+            ergebnis="Gast fragt erneut: Ersatzzugang noch einmal schicken (Code nur als Platzhalter)",
+            endgueltig=True, details=(("res", res.id), ("text", text))))
+    return out
+
+
 def _text(vorlage: str, sprache: str, /, **werte) -> str:
     eintrag = TEXTE[vorlage]
     return (eintrag["de"] if sprache == "de" else eintrag["en"]).format(**werte)
@@ -230,12 +271,16 @@ def soll(v, k) -> list[SollTicket]:
     aufschliessen = f"objektbetreuung/aufschliessen#{r}"
     stand_text = ""
     if _code_bestaetigt(v, k) or ersatz in vorhanden:
+        alt = v.tickets.get(ersatz)
+        basis = alt.soll.detail("nachfragen") if alt is not None else str(_nachfragen(v))
         out.append(SollTicket(
             schluessel=ersatz, abteilung="gaestekommunikation", aktion="nachricht",
             ergebnis="Gast den bestätigten Ersatzzugang schicken (Code nur als Platzhalter)",
             endgueltig=True,
             details=(("res", res.id),
-                     ("text", _text("ersatzzugang", res.sprache, code=f"{{geheim:ersatz:{w}}}")))))
+                     ("text", _text("ersatzzugang", res.sprache, code=f"{{geheim:ersatz:{w}}}")),
+                     ("nachfragen", basis or "0"))))
+        out += _erneut(v, res, w, ersatz)
         stand_text = "Ersatzzugang ist geschickt"
     if not _code_bestaetigt(v, k) or aufschliessen in vorhanden:
         bis = seit + RUFBEREITSCHAFT
