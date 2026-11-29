@@ -85,3 +85,18 @@ def test_ws_phone_without_keys_says_why(monkeypatch):
     with c.websocket_connect("/ws/phone") as ws:
         msg = json.loads(ws.receive_text())
     assert msg["type"] == "error" and "GRADIUM_API_KEY" in msg["message"]
+
+
+def test_qr_points_at_the_running_tunnel(tmp_path, monkeypatch):
+    """Without PUBLIC_URL the QR must not encode localhost: it follows runtime/public_url.txt (scripts/tunnel.sh)."""
+    f = tmp_path / "public_url.txt"
+    f.write_text("https://abc-def.trycloudflare.com/\n", encoding="utf-8")
+    monkeypatch.setattr(phone, "TUNNEL_FILE", f)
+    monkeypatch.setattr(phone, "settings", dataclasses.replace(phone.settings, public_url=""))
+    c = TestClient(server.app)
+    assert c.get("/api/phone/guests").json()["url"] == "https://abc-def.trycloudflare.com/phone"
+    f.unlink()  # tunnel gone: back to the request host
+    assert c.get("/api/phone/guests").json()["url"] == "http://testserver/phone"
+    monkeypatch.setattr(phone, "settings", dataclasses.replace(phone.settings, public_url="https://fixed.example"))  # an explicit PUBLIC_URL wins
+    f.write_text("https://abc-def.trycloudflare.com", encoding="utf-8")
+    assert c.get("/api/phone/guests").json()["url"] == "https://fixed.example/phone"

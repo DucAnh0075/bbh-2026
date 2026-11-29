@@ -8,7 +8,9 @@ import { ArbioWordmark } from "./komponenten/ArbioLogo.jsx";
 import { Icon } from "./komponenten/Icons.jsx";
 import Live from "./ansichten/Live.jsx";
 import Rollen, { ABTEILUNG_GRUPPEN, ROLLEN } from "./ansichten/Rollen.jsx";
-import Buecher from "./ansichten/Buecher.jsx";
+import SchaedenFinanzen from "./ansichten/SchaedenFinanzen.jsx";
+import Kalender from "./ansichten/Kalender.jsx";
+import Zustaendige from "./ansichten/Zustaendige.jsx";
 import Waechter from "./ansichten/Waechter.jsx";
 import Wohnungen from "./ansichten/Wohnungen.jsx";
 import DemoSteuerung from "./ansichten/DemoSteuerung.jsx";
@@ -16,9 +18,11 @@ import DemoSteuerung from "./ansichten/DemoSteuerung.jsx";
 const SEITEN = [
   { id: "live", icon: "headset" },
   { id: "rollen", icon: "users" },
-  { id: "buecher", icon: "wallet" },
-  { id: "waechter", icon: "eye" },
   { id: "wohnungen", icon: "home" },
+  { id: "kalender", icon: "calendar" },
+  { id: "buecher", icon: "wallet" },
+  { id: "zustaendige", icon: "users" },
+  { id: "waechter", icon: "eye" },
 ];
 const SEITEN_IDS = SEITEN.map((x) => x.id);
 const ABTEILUNGEN = [
@@ -68,6 +72,21 @@ function Rahmen({ sprache, setSprache }) {
   const [glockeOffen, setGlockeOffen] = useState(false);
   const [neuerFallSignal, setNeuerFallSignal] = useState(0);
   const [laedtDemo, setLaedtDemo] = useState(false);
+  const [laedtNeuerFall, setLaedtNeuerFall] = useState(false);
+  // „Neuen Fall starten“: Pipeline leer (ohne Vorlauf), als gäbe es noch keinen anderen Gast. Danach existiert im
+  // ganzen Dashboard (Abteilungen, Bücher, Wächter, Glocke) nur der Live-Fall. Zurück zu allen alten Fällen:
+  // Demo-Panel „Zurücksetzen mit Vorlauf“ oder Server-Neustart.
+  const neuenFallStarten = async () => {
+    if (laedtNeuerFall) return;
+    setLaedtNeuerFall(true);
+    try {
+      await a.zuruecksetzen(false);
+    } finally {
+      setLaedtNeuerFall(false);
+    }
+    gehe("live");
+    setNeuerFallSignal((n) => n + 1);
+  };
   const glockeRef = useRef(null);
 
   useEffect(() => {
@@ -121,7 +140,7 @@ function Rahmen({ sprache, setSprache }) {
         const info = a.schritteInfo();
         if (info?.name && info.schritt < info.gesamt) { e.preventDefault(); a.schritt(); }
       } else if (e.key === "d" || e.key === "D") setDemoOffen((x) => !x);
-      else if (["1", "2", "3", "4", "5"].includes(e.key)) gehe(SEITEN_IDS[Number(e.key) - 1]);
+      else if (["1", "2", "3", "4", "5", "6", "7"].includes(e.key)) gehe(SEITEN_IDS[Number(e.key) - 1]);
     };
     window.addEventListener("keydown", taste);
     return () => window.removeEventListener("keydown", taste);
@@ -241,10 +260,8 @@ function Rahmen({ sprache, setSprache }) {
         <button
           type="button"
           className="portal-register"
-          onClick={() => {
-            gehe("live");
-            setNeuerFallSignal((n) => n + 1);
-          }}
+          disabled={laedtNeuerFall}
+          onClick={neuenFallStarten}
         >
           <span className="register-icon"><Icon name="plus" size={14} /></span>
           <span className="register-label">{en ? "New chat / case" : "Neuen Fall starten"}</span>
@@ -375,7 +392,11 @@ function Rahmen({ sprache, setSprache }) {
           ) : seite === "rollen" ? (
             <Rollen gehe={gehe} aktiveRolle={perspektive} waehlePerspektive={waehlePerspektive} />
           ) : seite === "buecher" ? (
-            <Buecher />
+            <SchaedenFinanzen />
+          ) : seite === "kalender" ? (
+            <Kalender gehe={gehe} />
+          ) : seite === "zustaendige" ? (
+            <Zustaendige />
           ) : seite === "wohnungen" ? (
             <Wohnungen gehe={gehe} />
           ) : (

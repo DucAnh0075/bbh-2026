@@ -264,9 +264,36 @@ class CallObserver(BaseObserver):
 
 # --------------------------------------------------------------------------------------------- services
 
+STT_WARMUP_STEPS = 12  # about one second of 80 ms end-pointing steps
+
+
+class WarmupGradiumSTT(GradiumSTTService):
+    """Gradium STT that ignores the end-pointing signal for the first steps of a connection.
+
+    A fresh stream reports "inactive" and then "active" within its first ~100 ms, before the caller said anything.
+    That phantom turn interrupted the greeting: the caller heard nothing for seconds, then the LLM apologised for
+    an empty turn. Nobody barges in during the first second of a call, so those steps are dropped.
+    """
+
+    _warmup_steps = STT_WARMUP_STEPS
+
+    def begin_warmup(self) -> None:
+        self._warmup_steps = STT_WARMUP_STEPS
+
+    async def _connect_websocket(self):
+        self.begin_warmup()
+        await super()._connect_websocket()
+
+    async def _handle_step(self, msg: dict):
+        if self._warmup_steps > 0:
+            self._warmup_steps -= 1
+            return
+        await super()._handle_step(msg)
+
+
 def make_stt(language: str) -> GradiumSTTService:
     lang: Any = "any" if stt_language_mode() == "any" else Language(voice.stt_language(language))
-    return GradiumSTTService(
+    return WarmupGradiumSTT(
         api_key=settings.gradium_api_key,
         api_endpoint_base_url=voice.GRADIUM_ASR_URL,
         enable_turn_detection=turn_detection_mode() == "gradium",

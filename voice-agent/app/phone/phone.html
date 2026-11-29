@@ -122,7 +122,8 @@
 
   // ------------------------------------------------------------------ caller list
   fetch("/api/phone/guests").then(function (r) { return r.json(); }).then(function (d) {
-    guests = d.guests || [];
+    // Auf dem Handy gibt es nur den Demo-Anrufer (Jensen Huang). Nam fragt im Gespräch nach dem Namen.
+    guests = d.anrufer ? [d.anrufer] : (d.guests || []).slice(0, 1);
     $("who").innerHTML = guests.map(function (g, i) {
       return '<label><input type="radio" name="g" value="' + i + '"' + (i === 0 ? " checked" : "") + '>' +
         '<span class="av">' + esc((g.name || "?")[0]) + '</span><span><b>' + esc(g.name) + '</b><small>' + esc(g.detail || "") +

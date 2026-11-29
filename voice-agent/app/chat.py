@@ -18,6 +18,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from loguru import logger
 
+from app import faden
 from app.cases import store as cases_store
 from app.textmode import TextSession
 
@@ -29,6 +30,7 @@ _SESSIONS: dict[str, tuple[TextSession, asyncio.Lock]] = {}
 def reset() -> None:
     """Vergisst offene Text-Sitzungen (bei Demo-Reset)."""
     _SESSIONS.clear()
+    faden.neu()
 
 
 def _err(text: str, status: int = 400) -> JSONResponse:
@@ -77,6 +79,7 @@ async def _create_session(
 
     ctx = browser_context(guest or "unknown-de")
     ctx.channel = channel if channel in ("phone", "browser", "text") else "text"
+    faden.aufnehmen(ctx)  # one conversation across phone and chat until "Neuen Fall starten"
     session = TextSession(ctx)
     greeting = await session.start(speak_greeting=speak_greeting)
     if not session.phone:
@@ -148,6 +151,13 @@ async def api_chat_send(request: Request) -> JSONResponse:
     if greeting:
         out["greeting"] = greeting
     return JSONResponse(out)
+
+
+@router.post("/neu")
+async def api_chat_neu() -> JSONResponse:
+    """„Neuen Fall starten“: der nächste unbekannte Anrufer ist ein neuer Mensch ohne Vorgeschichte."""
+    faden.neu()
+    return JSONResponse({"ok": True})
 
 
 @router.post("/end")

@@ -45,3 +45,7 @@
 
 /* Kurz hinterlegen, wenn sich etwas geändert hat (das System hat gebucht). */
 .bu-tabelle tr.frisch td, .bu-kachel.frisch, .bu-zahl.frisch { background: var(--lime-weich); transition: none; }
+
+/* eingebettet in „Schäden und Finanzen“: eine Spalte, Abstände kommen von der Seite */
+.bu-rahmen.bu-eingebettet { height: auto; }
+.bu-seite.bu-eine { grid-template-columns: minmax(0, 1fr); padding: 0; min-height: 560px; }

@@ -771,6 +771,128 @@
     }
   },
   {
+    "resourceId": "prp-5e7a1c9b2d40",
+    "layer": "property",
+    "pmsId": "7001.7103",
+    "idReference": "PRP-9030",
+    "parent": "7001",
+    "sku": "DE_BER_903_SPREEUFER",
+    "profile": {
+      "name": "Spreeufer",
+      "headline": "Calm new build on the Spree in Friedrichshain",
+      "description": "Quiet building from 2021 on the river, with elevator. Cafes, the East Side Gallery and the S-Bahn are close.",
+      "address": {
+        "country": "DE",
+        "state": "Berlin",
+        "city": "Berlin",
+        "street": "Spreeufer",
+        "houseNumber": "12",
+        "zipCode": "10243",
+        "geoLocation": {
+          "lat": 52.505,
+          "lng": 13.44
+        },
+        "fullAddress": "Spreeufer 12, 10243 Berlin",
+        "publicAddress": "Spreeufer, 10243 Berlin"
+      },
+      "smartLockCompatible": false,
+      "fees": [
+        {
+          "name": "Cleaning fee",
+          "amount": 70,
+          "currency": "EUR",
+          "type": "per_stay"
+        }
+      ]
+    },
+    "accessInfo": {
+      "parking": null,
+      "checkInSteps": []
+    },
+    "houseRules": {
+      "checkOutTime": "11:00",
+      "serviceRestrictions": null,
+      "checkOutInstructions": [
+        {
+          "name": "Keys",
+          "description": "Leave the keys on the kitchen table and pull the door shut."
+        }
+      ],
+      "garbageDisposal": {
+        "collectionSchedule": "Daily pick up by the building",
+        "wasteSeparationInfo": "Separate packaging, paper, organic, rest.",
+        "trashLocationInstructions": [
+          {
+            "name": "Bins",
+            "description": "Bins in the courtyard, left of the entrance."
+          }
+        ],
+        "trashLocationVideo": null
+      },
+      "fireSafetyInstructions": [
+        {
+          "name": "Emergency",
+          "description": "Call 112. Emergency exits are marked green."
+        }
+      ],
+      "firstAidInstructions": []
+    },
+    "nearby": [
+      {
+        "title": "S-Bahn Ostbahnhof",
+        "description": "6 minutes walk.",
+        "urls": [],
+        "images": [],
+        "type": "public_transport",
+        "subType": null
+      }
+    ],
+    "pointOfContacts": [
+      {
+        "firstName": "Lars",
+        "lastName": "Neumann",
+        "email": "service@spree-hv.example",
+        "phone": "+49 30 000 4412",
+        "type": "property_manager_external"
+      },
+      {
+        "firstName": "Jonas",
+        "lastName": "Albrecht",
+        "email": "jonas.albrecht@arbio.example",
+        "phone": "+49 171 39200 55",
+        "type": "property_manager_arbio"
+      }
+    ],
+    "operationalInfo": {
+      "notes": "Owner Frau Vogt (Spreeufer Wohnen GmbH) wants a call before any repair over 300 €. New in the portfolio, no open issues.",
+      "faqs": [],
+      "checkInHints": null
+    },
+    "customFieldValues": {}
+  },
+  {
+    "resourceId": "bld-8c2f4a6e1b93",
+    "layer": "building",
+    "pmsId": "7001.7103.7206",
+    "idReference": "BLD-9031",
+    "parent": "7001.7103",
+    "profile": {
+      "wifiDetails": null,
+      "address": null,
+      "smartLockCompatible": false,
+      "photos": []
+    },
+    "accessInfo": {
+      "checkInSteps": []
+    },
+    "nearby": [],
+    "operationalInfo": {
+      "notes": null,
+      "faqs": [],
+      "checkInHints": null
+    }
+  },
+  {
     "resourceId": "bld-9582c4544209",
     "layer": "building",
     "pmsId": "7002.7103.7204",

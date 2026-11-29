@@ -155,6 +155,15 @@ def waehlen(v: Vorgang, d: Dringlichkeit, k) -> Weg:
     if v.fallart == ANREISE_FALLART:
         return _vorab_weg(v, d, k)
 
+    # Gast will abreisen (Storno-Wunsch während einer laufenden Reparatur): Storno statt Eilauftrag.
+    # Die Storno-Kette verkürzt, erstattet und sperrt die Wohnung; repariert wird bis zur nächsten Anreise.
+    if v.weg is not None and v.weg.name != "storno" and any(
+        fakt == "storno_zustimmung" and wert == "ja" and (eintrag := v.geltend.get((fakt, bezug))) is not None
+        and eintrag.rolle == "gast"
+        for (fakt, bezug), wert in v.stand.items()
+    ):
+        return _weg("storno", "Gast reist vorzeitig ab", v, d, k)
+
     # R9: nach der Storno-Zustimmung ändert sich der Weg nicht mehr.
     if v.weg is not None and any(
         fakt == "storno_zustimmung" and wert == "ja" for (fakt, _), wert in v.stand.items()

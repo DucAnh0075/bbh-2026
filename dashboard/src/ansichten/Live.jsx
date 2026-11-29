@@ -3,7 +3,7 @@
 // Rechts: ArbioOS AgentPanel (dunkle AI-Gradient-Karte für Gradium-Voice + Chat + Live-Benachrichtigungs-Feed „Im Hintergrund“).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
-import { basis, chatBeenden, chatSenden, telefonGaeste } from "../daten/api.js";
+import { basis, chatBeenden, chatNeu, chatSenden, telefonGaeste } from "../daten/api.js";
 import { useWebPhone } from "../daten/webphone.js";
 import { useT } from "../i18n.js";
 import { alleTickets, buchungenPaaren, ENDGUELTIG, freigabenAus, zeileLesen, zeilenTon } from "../daten/normalisieren.js";
@@ -43,6 +43,7 @@ export default function Live({ gehe, waehlePerspektive, neuerFallSignal = 0 }) {
     basisSchrittRef.current = Number(s.szenario?.schritt || 0);
     setPanelOffen(true);
     setWarteAufChat(true);
+    a.folgen(true);
   };
 
   // Reaktion auf „Neuen Fall starten“ in der linken ArbioOS-Sidebar
@@ -64,6 +65,7 @@ export default function Live({ gehe, waehlePerspektive, neuerFallSignal = 0 }) {
     if (neuerFall) {
       setWarteAufChat(false);
       a.waehlen(neuerFall.id);
+      a.folgen(true); // weiter dem Gespräch folgen: Anruf → Chat → nächster Defekt → Storno
       return;
     }
     const aktSchritt = Number(s.szenario?.schritt || 0);
@@ -228,7 +230,7 @@ function OwnerKopf({ v, warteAufChat, panelOffen, onOeffnePanel, onWaehlen, en }
           {!panelOffen && (
             <button type="button" className="portal-pill" onClick={onOeffnePanel}>
               <span className="agent-dot" />
-              <span>Clara · Agent</span>
+              <span>Nam · Agent</span>
             </button>
           )}
         </div>
@@ -350,8 +352,8 @@ function BuehneLeer({ warteAufChat, onStarteHausDemo, szenario, onWeiter, en }) 
         <h2>{warteAufChat ? (en ? "Ready for a new guest" : "Bereit für einen neuen Fall") : (en ? "ArbioOS Owner Dashboard" : "ArbioOS Owner-Dashboard")}</h2>
         <p className="leise">
           {en
-            ? "Write or call Clara on the right. Only the cards triggered by the conversation appear here, with live department notifications."
-            : "Schreib rechts als Gast oder ruf Clara an. Hier klappen nur die Karten auf, die das Gespräch auslöst — inkl. Live-Benachrichtigungen je Abteilung."}
+            ? "Write or call Nam on the right. Only the cards triggered by the conversation appear here, with live department notifications."
+            : "Schreib rechts als Gast oder ruf Nam an. Hier klappen nur die Karten auf, die das Gespräch auslöst — inkl. Live-Benachrichtigungen je Abteilung."}
         </p>
         <div className="buehne-leer-aktionen">
           {warteAufChat ? (
@@ -1018,6 +1020,8 @@ function toolText(text, sprache) {
   return TOOL_TEXT[sprache]?.[name] || TOOL_TEXT.de[name] || name.replace(/_/g, " ");
 }
 
+const UNBEKANNT = "unknown-en"; // Rückfall, falls der Server keinen Demo-Anrufer meldet
+
 function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv, onSchliessen, onSpringeZu }) {
   const { s, a } = useArbio();
   const t = useT();
@@ -1032,6 +1036,10 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
   const [chatLaeuft, setChatLaeuft] = useState(false);
   const [leererChat, setLeererChat] = useState(true);
   const [text, setText] = useState("");
+  // Nach „Neuen Fall starten“: keine Gästeliste mehr, nur noch „Nam anrufen“ (bis zum Neuladen oder Demo-Start)
+  const [nurNam, setNurNam] = useState(false);
+  // Gespräche, die es vor „Neuen Fall starten“ schon gab: im neuen Fall zeigt der Chat nur, was danach passiert
+  const basisAnrufe = useRef(new Set());
 
   const liveServer = s.modus === "echt" || s.modus === "beispiel";
   const demoAktiv = Boolean(s.szenario?.name && s.szenario.schritt > 0 && !warteAufChat);
@@ -1056,11 +1064,12 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
       if (chatCallId) chatBeenden(chatCallId);
       setChatCallId(null);
       setLeererChat(true);
-      const ersterNeu = (phoneInfo?.guests || []).find(
-        (g) => g.scenario === "NEU" || String(g.id || "").startsWith("unknown-"),
-      );
-      if (ersterNeu) setGastId(ersterNeu.id);
+      setNurNam(true);
+      basisAnrufe.current = new Set(s.anrufReihe);
+      chatNeu();
+      setGastId(phoneInfo?.anrufer?.id || UNBEKANNT);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [neuerFallSignal, chatCallId, phoneInfo]);
 
   // Beim Demo-Szenario Gast-Dropdown sanft mitführen
@@ -1068,6 +1077,7 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
     if (demoAktiv && v?.gast?.reservierung_id && phoneInfo?.guests?.some((g) => g.id === v.gast.reservierung_id)) {
       setGastId(v.gast.reservierung_id);
       setLeererChat(false);
+      setNurNam(false);
     }
   }, [demoAktiv, v?.gast?.reservierung_id, phoneInfo]);
 
@@ -1076,7 +1086,10 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
   }, [s.anrufReihe.length]);
 
   const gaeste = phoneInfo?.guests || [];
-  const gewaehlterGast = gaeste.find((g) => g.id === gastId) || gaeste[0] || null;
+  // Neuer Fall: es ruft der Demo-Anrufer (Jensen Huang) an; Nam kennt ihn nicht und fragt nach dem Namen
+  const gewaehlterGast = nurNam
+    ? phoneInfo?.anrufer || { id: UNBEKANNT, name: "", language: "en", scenario: "-", sim_now: null }
+    : gaeste.find((g) => g.id === gastId) || gaeste[0] || null;
   const istNeuModus = !gewaehlterGast || gewaehlterGast.scenario === "NEU" || String(gewaehlterGast.id || "").startsWith("unknown-");
   const telefonAktiv = phone.status !== "idle";
 
@@ -1085,6 +1098,8 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
     const passendeIds = s.anrufReihe.filter((id) => {
       const c = s.anrufe[id];
       if (!c) return false;
+      // Neuer Fall: alles, was seitdem reinkam – Anruf vom Handy, Anruf hier, Chat – ist EIN Gespräch
+      if (nurNam) return !basisAnrufe.current.has(id) && c.zeilen.length > 0;
       if (id === phone.callId || id === chatCallId) return true;
       if (!leererChat && gewaehlteRid && c.call?.reservation_id === gewaehlteRid) return true;
       return false;
@@ -1106,7 +1121,7 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
       c.zeilen.forEach((z, j) => zusammen.push({ ...z, seq: `${id}-${z.seq ?? j}` }));
     });
     return { zeilen: zusammen, aktivAnruf: s.anrufe[passendeIds[passendeIds.length - 1]] };
-  }, [s.anrufReihe, s.anrufe, s.protokoll, v, phone.callId, chatCallId, gewaehlterGast, leererChat, istNeuModus, demoAktiv, t]);
+  }, [s.anrufReihe, s.anrufe, s.protokoll, v, phone.callId, chatCallId, gewaehlterGast, leererChat, istNeuModus, demoAktiv, t, nurNam]);
 
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
@@ -1119,12 +1134,13 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
 
   const neuerChat = async () => {
     if (chatCallId) await chatBeenden(chatCallId);
+    await a.zuruecksetzen(false); // wie „Neuen Fall starten“: ganzes Dashboard leer, nur der Live-Fall zählt
     setChatCallId(null);
     setLeererChat(true);
-    const ersterNeu = (phoneInfo?.guests || []).find(
-      (g) => g.scenario === "NEU" || String(g.id || "").startsWith("unknown-"),
-    );
-    if (ersterNeu) setGastId(ersterNeu.id);
+    setNurNam(true);
+    basisAnrufe.current = new Set(s.anrufReihe);
+    chatNeu();
+    setGastId(phoneInfo?.anrufer?.id || UNBEKANNT);
     onNeuerChat?.();
   };
 
@@ -1136,10 +1152,12 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
     setText("");
     try {
       if (liveServer) {
+        const letzte = aktivAnruf?.call?.call_id;
+        const weiter = chatCallId && (!nurNam || !letzte || letzte === chatCallId) ? chatCallId : undefined;
         const res = await chatSenden({
-          call_id: chatCallId || undefined,
+          call_id: weiter,
           guest: gewaehlterGast?.id || "unknown-de",
-          sim_now: !chatCallId ? gewaehlterGast?.sim_now || undefined : undefined,
+          sim_now: !weiter ? gewaehlterGast?.sim_now || undefined : undefined,
           text: x,
         });
         if (res?.call_id) setChatCallId(res.call_id);
@@ -1161,9 +1179,9 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
     }
   };
 
+
   const neuGaeste = gaeste.filter((g) => g.scenario === "NEU" || String(g.id || "").startsWith("unknown-"));
   const sitGaeste = gaeste.filter((g) => g.scenario !== "NEU" && !String(g.id || "").startsWith("unknown-"));
-
   return (
     <aside className="agent-panel" aria-label="ArbioOS Agent">
       <div className="agent-head">
@@ -1187,7 +1205,7 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
       {/* Signature dunkle ArbioOS Agent-Karte */}
       {liveServer && (
         <div className="agent-call">
-          {gaeste.length > 0 && (
+          {gaeste.length > 0 && !nurNam && (
             <select
               className="agent-select"
               value={gastId}
@@ -1196,6 +1214,7 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
                 const id = e.target.value;
                 setGastId(id);
                 if (chatCallId) { chatBeenden(chatCallId); setChatCallId(null); }
+                chatNeu(); // anderer Gast = neues Gespräch, kein Kontext vom vorigen
                 const g = gaeste.find((x) => x.id === id);
                 const neu = !g || g.scenario === "NEU" || String(id).startsWith("unknown-");
                 setLeererChat(neu);
@@ -1203,7 +1222,7 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
                   onNeuerChat?.();
                 } else {
                   const passend = s.liste.find((x) => x.gast?.reservierung_id === id && x.fallart !== "hinweis");
-                  if (passend) { onChatAktiv?.(); a.waehlen(passend.id); }
+                  if (passend) { onChatAktiv?.(); a.waehlen(passend.id); a.folgen(true); }
                 }
               }}
               aria-label={en ? "Select guest" : "Gast wählen"}
@@ -1224,10 +1243,10 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
           {telefonAktiv ? (
             <>
               <div className="call-who">
-                <span className="call-avatar">{(gewaehlterGast?.name || "G")[0]}</span>
+                <span className="call-avatar">N</span>
                 <div>
-                  <strong>{ohneCodes(gewaehlterGast?.name || "Gast")}</strong>
-                  <small>{phone.talking ? "Clara spricht …" : "Gradium Voice aktiv"}</small>
+                  <strong>Nam</strong>
+                  <small>{phone.talking ? "Nam spricht …" : "Gradium Voice aktiv"}</small>
                 </div>
                 <span className="call-timer">{phone.elapsed}</span>
               </div>
@@ -1251,7 +1270,7 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
                 onClick={() => phone.anrufen(gewaehlterGast, { elevenLabsBereit: Boolean(phoneInfo?.ready) })}
               >
                 <Icon name="phone" size={14} />
-                {en ? "Call Clara" : "Clara anrufen"}
+                {en ? "Call Nam" : "Nam anrufen"}
               </button>
               <button type="button" className="call-btn ghost" onClick={() => setQrOffen((x) => !x)}>
                 QR
@@ -1276,13 +1295,13 @@ function AgentPanel({ v, warteAufChat, neuerFallSignal, onNeuerChat, onChatAktiv
       <div className="agent-transcript scroll" ref={box}>
         {!zeilen.length && !chatLaeuft && (
           <p className="transcript-empty">
-            {en ? "Write as the guest below or start a call with Clara above." : "Schreib unten als Gast oder ruf oben direkt bei Clara an."}
+            {en ? "Write as the guest below or start a call with Nam above." : "Schreib unten als Gast oder ruf oben direkt bei Nam an."}
           </p>
         )}
         {zeilen.map((z, i) => <BubbleZeile key={z.seq ?? i} z={z} sprache={t.sprache} t={t} />)}
         {chatLaeuft && (
           <div className="bubble agent">
-            <span className="zeile"><span className="lade hell" />{en ? "Clara is replying …" : "Clara antwortet …"}</span>
+            <span className="zeile"><span className="lade hell" />{en ? "Nam is replying …" : "Nam antwortet …"}</span>
           </div>
         )}
       </div>
@@ -1349,7 +1368,7 @@ function BubbleZeile({ z, sprache, t }) {
   return (
     <div className={`bubble ${gast ? "gast" : "agent"}`}>
       <span>{ohneCodes(z.text)}</span>
-      <small>{gast ? t("gespraech.gast") : "Clara"}{z.zeit ? ` · ${uhrzeit(z.zeit)}` : ""}</small>
+      <small>{gast ? t("gespraech.gast") : "Nam"}{z.zeit ? ` · ${uhrzeit(z.zeit)}` : ""}</small>
     </div>
   );
 }

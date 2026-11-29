@@ -60,7 +60,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "name": "identify_caller",
         "description": "Find the caller's booking. Without arguments it uses the caller's phone number. If that "
                        "fails, ask for the full name plus ONE detail (booking reference, arrival date or apartment) "
-                       "and call again. Call before anything about a booking.",
+                       "and call again. The apartment alone also works. Call before anything about a booking.",
         "properties": {
             "name": _s("Guest's full name as said on the phone"),
             "booking_reference": _s("Booking reference / confirmation number"),
@@ -124,6 +124,15 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "date": _s("YYYY-MM-DD, default today"),
         },
         "required": ["new_time", "reason"],
+    },
+    {
+        "name": "cancel_stay",
+        "description": "The guest wants to cancel the rest of the stay and leave early (e.g. 'cancel my room', 'I'm "
+                       "going home', 'cancel everything'). Shortens the booking, refunds the unused nights, cancels "
+                       "the urgent technician visit (the flat is repaired before the next guest) and blocks the flat. "
+                       "Use this, not offer_goodwill(refund), when the guest leaves.",
+        "properties": {"reason": _s("Why the guest leaves (the problem)")},
+        "required": ["reason"],
     },
     {
         "name": "offer_goodwill",
@@ -274,9 +283,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
 ]
 
 FILLER: dict[str, dict[str, str]] = {
-    "identify_caller": {"de": "Einen Moment, ich schaue mir Ihre Buchung an.",
-                        "en": "One moment, let me pull up your booking."},
-    "get_stay_context": {"de": "Ich schaue kurz nach.", "en": "Let me check that quickly."},
+    # identify_caller / get_stay_context are fast: no filler, the answer follows right away
     "search_knowledge": {"de": "Ich schaue kurz in unsere Unterlagen.", "en": "Let me check our notes."},
     "get_lock_status": {"de": "Ich prüfe gerade das Türschloss.", "en": "I'm checking the door lock right now."},
     "send_access_instructions_sms": {"de": "Ich schicke Ihnen das gleich per SMS.",
@@ -291,6 +298,7 @@ FILLER: dict[str, dict[str, str]] = {
     "inform_next_guest": {"de": "Ich gebe den nächsten Gästen Bescheid.", "en": "I'll let the next guests know."},
     "handle_emergency": {"de": "Ich alarmiere sofort den Notdienst.", "en": "I'm alerting the emergency service now."},
     "relocate_guest": {"de": "Ich buche Ihnen jetzt die neue Wohnung.", "en": "I'm booking the new apartment now."},
+    "cancel_stay": {"de": "Ich storniere das für Sie.", "en": "I'm cancelling that for you."},
 }
 
 PRIORITY_DUE = {"urgent": timedelta(0), "high": timedelta(hours=2), "low": timedelta(hours=24)}
@@ -400,6 +408,38 @@ def _datapack_phones() -> set[str]:
 
 # --------------------------------------------------------------------------------------------------------- tools
 
+def _aehnlich(frage: str, ziel: str) -> float:
+    """Token similarity 0..1: every spoken token against its best match in the target ("wang" ~ "huang")."""
+    from difflib import SequenceMatcher
+
+    f = [t for t in re.split(r"[^a-z0-9]+", store.fold(frage)) if t]
+    z = [t for t in re.split(r"[^a-z0-9]+", store.fold(ziel)) if t]
+    if not f or not z:
+        return 0.0
+    def paar(a: str, b: str) -> float:
+        if a.isdigit() or b.isdigit():
+            return 1.0 if a == b else 0.0
+        return SequenceMatcher(None, a, b).ratio()
+    return sum(max(paar(t, u) for u in z) for t in f) / len(f)
+
+
+def _aehnlicher_aufenthalt(name: str, apartment: str) -> dict | None:
+    """The current stay whose guest name or apartment is clearly the most similar to what was heard."""
+    jetzt = [r for r in store.all_reservations()
+             if store.stay_phase(r) in ("in_house", "arriving_today", "departing_today")]
+    wertung = []
+    for r in jetzt:
+        n = _aehnlich(name, r["guest"].get("fullName") or "") if name else 0.0
+        a = _aehnlich(apartment, store.unit_name(r["unitResourceId"]) or "") if apartment else 0.0
+        wertung.append((max(n if n >= 0.75 else 0.0, a if a >= 0.75 else 0.0) + 0.1 * (n + a), r))
+    wertung.sort(key=lambda x: x[0], reverse=True)
+    if not wertung or wertung[0][0] < 0.8:
+        return None
+    if len(wertung) > 1 and wertung[0][0] - wertung[1][0] < 0.1:
+        return None  # two guests sound alike: ask for a detail
+    return wertung[0][1]
+
+
 async def identify_caller(args: dict, ctx: CallContext) -> dict:
     name = (args.get("name") or "").strip()
     spoken_phone = (args.get("phone") or "").strip()
@@ -415,9 +455,14 @@ async def identify_caller(args: dict, ctx: CallContext) -> dict:
             hits = [(r, d or ("phone" if normalize_phone(r["guest"].get("phone") or "")
                                  .lstrip("+") == p else None)) for r, d in hits]
             hits.sort(key=lambda x: x[1] is None)
+        here = [r for r, _ in hits if store.stay_phase(r) in ("in_house", "arriving_today", "departing_today")]
         if hits and hits[0][1]:
             match, verified, how = hits[0][0], True, f"name + {hits[0][1]}"
             others = sum(1 for _, d in hits if d) - 1
+        elif len(here) == 1:
+            # the name belongs to exactly one guest staying with us right now: that is the caller's stay
+            # (not verified: problems in the flat are handled, booking details and codes still need a detail)
+            match, how = here[0], "name (only current stay with that name, not verified)"
         elif hits:
             return {"found": False, "name_matches": len(hits),
                     "ask": "Name found. Ask for ONE detail to confirm: booking reference, arrival date or apartment."}
@@ -434,9 +479,33 @@ async def identify_caller(args: dict, ctx: CallContext) -> dict:
             verified = is_caller_id
             how = "caller id" if verified else "spoken phone number (not verified)"
             others = len(cands) - 1
+    if match is None and (args.get("apartment") or "").strip():
+        # a caller who only knows where they are staying: the guest in that apartment right now (not verified)
+        apt = store.fold(args["apartment"])
+        here = [r for r in store.all_reservations()
+                if store.stay_phase(r) in ("in_house", "arriving_today", "departing_today")
+                and len(apt) >= 3 and (apt in store.fold(store.unit_name(r["unitResourceId"]) or "")
+                                       or store.fold(store.unit_name(r["unitResourceId"]) or "?") in apt)]
+        inside = [r for r in here if r["lifecycleState"] == "during_stay"]  # turnover day: who is in there now
+        here = inside if len(inside) == 1 else here
+        if len(here) == 1:
+            match, how = here[0], "apartment (current stay, not verified)"
+        elif len(here) > 1:
+            return {"found": False, "ask": "Several stays match that apartment. Ask for the full name."}
+    confirm = None
+    if match is None and (name or (args.get("apartment") or "").strip()):
+        # Speech recognition mishears names and places ("Jensen Wang", "Sperrufer 4"): take the clearly most similar
+        # guest who is staying with us right now (not verified; Nam confirms the name with the caller).
+        match = _aehnlicher_aufenthalt(name, args.get("apartment") or "")
+        if match is not None:
+            how = "similar name or apartment (current stay, not verified)"
+            confirm = f"Heard '{name or args.get('apartment')}'. Confirm with the guest: {match['guest'].get('fullName')}?"
+    hint = getattr(ctx, "demo_hint", None)  # web phone demo caller: we know who is calling, only the name is asked
+    if match is None and hint and store.reservation(hint):
+        match, how = store.reservation(hint), "demo caller (not verified)"
     if match is None:
         return {"found": False,
-                "ask": "No booking found. Ask for the full name and the booking reference or arrival date."}
+                "ask": "No booking found. Ask for the full name and the apartment, booking reference or arrival date."}
 
     ctx.reservation_id = match["resourceId"]
     ctx.unit_id = match["unitResourceId"]
@@ -444,11 +513,14 @@ async def identify_caller(args: dict, ctx: CallContext) -> dict:
     ctx.verified = ctx.verified or verified
     lang = await ctx.set_language(match["guest"].get("preferredLanguage") or ctx.language)
     out = {"found": True, "verified": ctx.verified, "matched_by": how, "language": lang,
+           **({"confirm": confirm} if confirm else {}),
            "stay": _stay_summary(match), "messages_so_far": store.message_digest(match["resourceId"], limit=6)}
     if others > 0:
         out["other_bookings_with_same_contact"] = others
     if not ctx.verified:
-        out["ask"] = "Before sharing booking details, confirm the name and the booking reference or arrival date."
+        out["ask"] = ("Not verified: before sharing booking details or codes, confirm the name and the booking "
+                      "reference or arrival date. A problem in the apartment needs no verification: take the "
+                      "report and act on it now (create_job / handle_emergency).")
     return out
 
 
@@ -724,6 +796,52 @@ def _answer_by(team: str) -> str:
     if due.date() != n.date():
         due = n.replace(hour=23, minute=0)
     return store.hhmm(due)
+
+
+async def cancel_stay(args: dict, ctx: CallContext) -> dict:
+    """Guest leaves early: the pipeline shortens the booking, refunds the rest and cancels the urgent repair."""
+    if err := _need_booking(ctx):
+        return err
+    reason = (args.get("reason") or "").strip()
+    plan = bruecke.storno(ctx, reason)
+    if plan is None:
+        case = _case(ctx, "guest_request", "medium", f"Guest cancels the stay and leaves early: {reason}")
+        return {"ok": True, "case_id": case["id"],
+                "say": _t(ctx, "Die Stornierung ist aufgenommen, die Erstattung der Restnächte folgt.",
+                          "The cancellation is recorded, the unused nights will be refunded.")}
+    out: dict[str, Any] = {"ok": True, "cancelled": True}
+    if plan.get("abreise"):
+        out["new_departure"] = plan["abreise"]
+    if plan.get("naechte") is not None:
+        out["refunded_nights"] = plan["naechte"]
+    if plan.get("erstattung_eur") is not None:
+        out["refund_eur"] = plan["erstattung_eur"]
+        out["refund_status"] = "requested, guest service approves it today, then it goes back to the original payment"
+    if plan.get("eilauftrag_abgesagt"):
+        out["urgent_technician"] = "today's urgent visit is cancelled"
+    out["say_to_guest"] = _storno_satz(ctx, plan)
+    return out
+
+
+def _storno_satz(ctx: CallContext, plan: dict) -> str:
+    """What Nam tells the guest, only from what the pipeline really did (refund is requested, not paid yet)."""
+    betrag = plan.get("erstattung_eur")
+    n = plan.get("naechte")
+    ab = plan.get("abreise")
+    teile_de, teile_en = [], []
+    if ab:
+        teile_de.append(f"Ihr Aufenthalt endet am {ab}")
+        teile_en.append(f"your stay now ends on {ab}")
+    if betrag:
+        euro = f"{float(betrag):.0f}"
+        teile_de.append(f"die Erstattung von {euro} Euro für {n} Nächte ist beantragt, der Gästeservice gibt sie heute frei")
+        teile_en.append(f"we have requested a refund of {euro} euros for {n} nights, guest service approves it today")
+    if plan.get("eilauftrag_abgesagt"):
+        teile_de.append("der Handwerker-Termin heute ist abgesagt")
+        teile_en.append("today's technician visit is cancelled")
+    teile_de.append("repariert wird, nachdem Sie abgereist sind")
+    teile_en.append("the repair happens after you have left")
+    return _t(ctx, ", ".join(teile_de).capitalize() + ".", ", ".join(teile_en).capitalize() + ".")
 
 
 async def offer_goodwill(args: dict, ctx: CallContext) -> dict:
@@ -1159,6 +1277,7 @@ _HANDLERS: dict[str, Callable[[dict, CallContext], Awaitable[dict]]] = {
     "check_cleaning_plan": check_cleaning_plan,
     "move_cleaning": move_cleaning,
     "offer_goodwill": offer_goodwill,
+    "cancel_stay": cancel_stay,
     "check_availability": check_availability,
     "create_case": create_case_tool,
     "create_job": create_job,

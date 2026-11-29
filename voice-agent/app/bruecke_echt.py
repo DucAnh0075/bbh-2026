@@ -1229,6 +1229,10 @@ def antwort(vd: dict[str, Any]) -> dict[str, Any]:
         f = datetime.fromisoformat(fristen[0])
         bis = f"{f:%H:%M}" if f.date() == clock.now().date() else f"{f:%d.%m. %H:%M}"
     plan = WEG_SATZ.get(weg or "", "a colleague takes care of it")
+    lager = vd.get("lager_widget") or {}
+    if lager.get("teil"):  # replacement from our own stock: no technician, nothing to buy
+        plan = (f"a replacement ({lager['teil']}) from our {lager.get('region') or ''} stock is brought to the "
+                "apartment and set up").replace("  ", " ")
     say = f"Tell the guest in their language what happens next: {plan}"
     if bis:
         say += f", follow-up by {bis}"

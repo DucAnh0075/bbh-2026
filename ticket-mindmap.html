@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket-Mindmap · ArbioOS</title>
+<style>
+  :root {
+    --bg: oklch(0.985 0.002 90);
+    --card: oklch(1 0 0);
+    --ink: oklch(0.2 0.01 270);
+    --muted: oklch(0.52 0.01 270);
+    --line: oklch(0.9 0.004 270);
+    --shadow: 0 1px 2px oklch(0 0 0 / 6%), 0 8px 24px oklch(0 0 0 / 5%);
+    --c-eingang: oklch(0.62 0.13 250);
+    --c-verstehen: oklch(0.6 0.12 300);
+    --c-weg: oklch(0.66 0.13 60);
+    --c-abteilung: oklch(0.6 0.12 160);
+    --c-status: oklch(0.55 0.02 270);
+    --c-geld: oklch(0.62 0.13 140);
+    --c-rueckbau: oklch(0.62 0.17 24);
+    --c-abschluss: oklch(0.55 0.1 200);
+    --hero: linear-gradient(120deg, oklch(0.177 0.007 270), oklch(0.27 0.013 270) 60%, oklch(0.36 0.02 62));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: oklch(0.17 0.006 270); --card: oklch(0.22 0.008 270); --ink: oklch(0.95 0.004 90);
+      --muted: oklch(0.72 0.01 270); --line: oklch(0.32 0.01 270);
+      --shadow: 0 1px 2px oklch(0 0 0 / 40%), 0 8px 24px oklch(0 0 0 / 30%);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.5 ui-sans-serif, -apple-system, "Inter", "Segoe UI", system-ui, sans-serif; }
+  header { padding: 28px 32px 8px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; }
+  h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.5px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); max-width: 720px; }
+  .knopf { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
+    padding: 9px 16px; font: inherit; cursor: pointer; box-shadow: var(--shadow); }
+  .knopf.dunkel { background: var(--ink); color: var(--bg); border-color: transparent; }
+  .knopf:focus-visible { outline: 2px solid var(--c-eingang); outline-offset: 2px; }
+  .leiste { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .buehne { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; padding: 16px 32px 32px; }
+  .karte-map { position: relative; background: var(--card); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; min-height: 720px; }
+  svg#map { width: 100%; height: 100%; display: block; min-height: 720px; }
+  .kante { fill: none; stroke-width: 1.6; opacity: .55; transition: opacity .25s, stroke-width .25s; }
+  .knoten rect { fill: var(--card); stroke: var(--line); stroke-width: 1; transition: transform .2s, stroke .2s; }
+  .knoten text { fill: var(--ink); font-size: 12px; pointer-events: none; }
+  .knoten.ast rect { stroke-width: 0; }
+  .knoten.ast text { fill: #fff; font-weight: 600; font-size: 12.5px; }
+  .knoten { cursor: pointer; }
+  .knoten:hover rect, .knoten:focus rect { stroke: var(--ink); }
+  .knoten:focus { outline: none; }
+  .knoten.zentrum rect { fill: var(--ink); stroke: none; }
+  .knoten.zentrum text { fill: var(--bg); font-size: 15px; font-weight: 600; }
+  .gedimmt .kante { opacity: .1; }
+  .gedimmt .knoten { opacity: .22; }
+  .gedimmt .knoten.an, .gedimmt .kante.an { opacity: 1; }
+  .kante.an { stroke-width: 2.6; opacity: 1; }
+  .knoten.puls rect { animation: puls 1.1s ease-out; }
+  @keyframes puls { 0% { stroke-width: 6; } 100% { stroke-width: 1; } }
+
+  aside { display: flex; flex-direction: column; gap: 16px; }
+  .info { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: 20px; }
+  .info h2 { font-size: 15px; font-weight: 600; margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
+  .info .punkt { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .info p { margin: 0 0 8px; color: var(--muted); }
+  .info code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 1px 5px; border-radius: 6px; color: var(--ink); }
+  .fall { background: var(--hero); color: oklch(0.96 0 0); border-radius: 20px; padding: 20px; }
+  .fall h2 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
+  .fall .klein { color: oklch(0.78 0.01 270); font-size: 12.5px; margin: 0 0 12px; }
+  .schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 330px; overflow: auto; }
+  .schritte li { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: oklch(1 0 0 / 6%); color: oklch(0.8 0.01 270); transition: background .2s, color .2s; }
+  .schritte li.jetzt { background: oklch(1 0 0 / 18%); color: #fff; }
+  .schritte li.vorbei { color: oklch(0.9 0.01 270); }
+  .schritte b { font-weight: 600; color: #fff; }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); }
+  .legende span { display: inline-flex; gap: 6px; align-items: center; }
+  .legende i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  @media (max-width: 1100px) { .buehne { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) {
+    header { padding: 20px 16px 4px; }
+    .buehne { padding: 12px 16px 24px; }
+    .karte-map, svg#map { min-height: 560px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Wie sich ein Ticket in ArbioOS verhält</h1>
+    <p>Ein Gast meldet etwas, die Pipeline versteht es, wählt einen Weg und verteilt Tickets in alle Abteilungen.
+      Ändert sich die Lage, baut sie zurück. Klick auf einen Ast für Details, oder spiel den echten Fall von Jensen Huang ab.</p>
+  </div>
+  <div class="leiste">
+    <button class="knopf dunkel" id="abspielen" type="button">Fall abspielen</button>
+    <button class="knopf" id="weiter" type="button">Nächster Schritt</button>
+    <button class="knopf" id="alles" type="button">Alles zeigen</button>
+  </div>
+</header>
+
+<main class="buehne">
+  <section class="karte-map" aria-label="Mindmap">
+    <svg id="map" viewBox="0 0 1200 820" role="img" aria-label="Mindmap des Ticket-Verhaltens"></svg>
+  </section>
+  <aside>
+    <section class="info" id="info" aria-live="polite">
+      <h2><span class="punkt" style="background:var(--ink)"></span>Ticket</h2>
+      <p>Jede Meldung wird zu einem <b>Vorgang</b>. Der Vorgang erzeugt <b>Tickets</b> für Abteilungen. Die Pipeline rechnet bei
+        jeder neuen Tatsache den Soll-Stand neu: neue Tickets entstehen, geänderte werden angepasst, überflüssige
+        zurückgezogen. Niemand muss Tickets von Hand anlegen.</p>
+      <div class="legende" id="legende"></div>
+    </section>
+    <section class="fall" aria-label="Beispiel">
+      <h2>Beispiel: Jensen Huang, Spreeufer Apartment 4</h2>
+      <p class="klein">Echter Ablauf aus dem Pipeline-Protokoll (Sa 28.11., 10:00)</p>
+      <ol class="schritte" id="schritte"></ol>
+    </section>
+  </aside>
+</main>
+
+<script>
+const AESTE = [
+  { id: "eingang", name: "Eingang", farbe: "--c-eingang",
+    text: "Alles, was passiert, kommt als Signal herein. Jedes Signal wird gleich behandelt, egal ob ein Gast anruft oder ein Schloss meldet, dass die Batterie leer ist.",
+    kinder: [
+      ["Anruf (Nam · Gradium)", "Sprach-Agent Nam versteht den Gast und ruft Werkzeuge auf, z. B. create_job oder cancel_stay."],
+      ["Chat / Text", "Derselbe Agent, dieselben Werkzeuge. Anruf und Chat gelten als ein Gespräch."],
+      ["E-Mail / Postfach", "Mails von Hausverwaltung oder Eigentümern landen als Signal, der Wächter „Postfach“ schaut nach Unbeantwortetem."],
+      ["Wächter", "Laufen ständig: Akku, Doppelbuchung, Nachtankunft, offene Beträge, Reinigung, Zusagen, veraltetes Wissen, unbeantwortet."],
+      ["Gerät / Schloss", "Akku leer, Schloss offline, Code ohne Schloss: wird zu einem Zugangs-Vorgang."],
+      ["Abteilungen melden", "Handwerker: „Teil kommt später“, Reinigung: Scan bezugsfertig, Lager: Teil vorhanden."],
+    ]},
+  { id: "verstehen", name: "Verstehen & Zuordnen", farbe: "--c-verstehen",
+    text: "Aus dem Signal werden Tatsachen (Fakten). Die Pipeline entscheidet, ob es ein neuer Vorgang ist oder zu einem bestehenden gehört.",
+    kinder: [
+      ["Fakten", "Zum Beispiel defekt=ja, storno_zustimmung=ja, teil_im_lager=ja. Wer etwas meldet, steht immer dabei (Gast, Handwerker, Pipeline)."],
+      ["Neu oder bestehend","„Signal nennt den Vorgang“ oder Zuordnung über Gast, Wohnung und Symptom."],
+      ["Haus-Cluster", "Melden zwei Wohnungen im selben Haus dasselbe, wird daraus ein Gebäude-Vorgang für die Hausverwaltung statt Einzelaufträgen."],
+      ["Fallart", "defekt, gebäude, befall, zugang, doppelbuchung, verlängerung, entschädigung, hinweis, …"],
+    ]},
+  { id: "weg", name: "Dringlichkeit & Weg", farbe: "--c-weg",
+    text: "Stufe 2 ist die Lagebeurteilung: Wie dringend ist es für den Gast, gibt es eine Ausweichwohnung, wann kann repariert werden? Daraus wählt die Wegtabelle genau einen Weg, mit Kostenkarte und Entscheider.",
+    kinder: [
+      ["Reparatur jetzt", "Kein Ausweich, Handwerker heute möglich. Anfahrt plus Zuschlag. Entscheidet Objektbetreuung."],
+      ["Reparatur später", "Gast nicht betroffen oder Wohnung leer: bis zur nächsten Anreise, ohne Zuschlag."],
+      ["Umzug", "Gleichwertige Wohnung frei: Hold, Angebot an den Gast, Bezugscheck, Umbuchung, neue Codes."],
+      ["Storno", "Keine Reparatur möglich oder der Gast will abreisen: verkürzen, Restnächte erstatten, Wohnung sperren."],
+      ["Extern", "Ursache liegt beim Haus oder Eigentümer: Hausverwaltung informieren, nachfassen, Gast auf dem Laufenden halten."],
+      ["Entschädigen", "Gast hat sich selbst geholfen und Geld ausgelegt: Auslage prüfen und erstatten."],
+    ]},
+  { id: "abteilung", name: "Abteilungen", farbe: "--c-abteilung",
+    text: "Der gewählte Weg wird zu Soll-Tickets. Jede Abteilung bekommt genau das, was sie tun muss, mit Frist und Nachweis.",
+    kinder: [
+      ["Handwerker", "Auftrag mit Frist und Betrag, Nachweis „defekt=nein“."],
+      ["Objektbetreuung", "Vor-Ort-Behebung, Ersatz aus dem Lager bringen, Überbrückung organisieren."],
+      ["Reinigung", "Bezugscheck, Abreise-Reinigung vorziehen, Reinigung verschieben."],
+      ["Zentrale Planung", "Hold, Umbuchung, Buchung verkürzen, Wohnung sperren, Codes umziehen."],
+      ["Gästekommunikation", "Gast informieren: Handwerker kommt, behoben, Storno bestätigt."],
+      ["Gästeservice", "Erstattung, Entschädigung, Kulanz. Wartet auf Freigabe des Leads."],
+      ["Lager", "Teil reservieren und entnehmen statt kaufen (0 € Kauf)."],
+      ["Hausverwaltung", "Ein Auftrag für das ganze Haus statt vieler Einzelaufträge."],
+    ]},
+  { id: "status", name: "Ticket-Status", farbe: "--c-status",
+    text: "Jedes Ticket hat einen Status. Die Pipeline schiebt ihn weiter, sobald eine Abteilung etwas meldet oder eine Frist abläuft.",
+    kinder: [
+      ["offen", "Angelegt, noch nicht verschickt."],
+      ["wartet_freigabe", "Über der Freigabeschwelle (300 €) oder Geld an den Gast: ein Lead muss freigeben."],
+      ["wartet_beruhigung", "Kurz abwarten, ob sich die Lage von selbst klärt, bevor jemand losfährt."],
+      ["ausgeführt", "Verschickt und angenommen, Abteilung arbeitet daran."],
+      ["erledigt", "Nachweis da, z. B. Handwerker meldet defekt=nein."],
+      ["zurückgezogen", "Nicht mehr nötig: Gegenzug, nichts wird gelöscht, alles bleibt im Protokoll."],
+    ]},
+  { id: "geld", name: "Geld", farbe: "--c-geld",
+    text: "Geld bewegt sich nur über Tickets und steht im Finanzbuch. Jede Rücknahme ist eine Gegenbuchung neben dem Original.",
+    kinder: [
+      ["Freigabe durch Lead", "Ab 300 € oder bei Geld an den Gast entscheidet ein Mensch. Das ist die einzige Handarbeit."],
+      ["Obligo", "Vormerkung, sobald ein bezahlter Auftrag rausgeht."],
+      ["Gegenbuchung", "Wird der Auftrag zurückgezogen, kommt −Betrag dazu. Saldo 0 €."],
+      ["Erstattung", "Restnächte × Nachtpreis beim Storno, Auslagen beim Entschädigen."],
+      ["Lager statt Kauf", "Liegt das Teil im regionalen Lager, kostet es 0 € statt Neukauf."],
+    ]},
+  { id: "rueckbau", name: "Rückbau", farbe: "--c-rueckbau",
+    text: "Neue Tatsachen ändern den Soll-Stand. Was nicht mehr gebraucht wird, baut die Pipeline selbst zurück, in alle Richtungen.",
+    kinder: [
+      ["„Geht wieder“", "Gast meldet Entwarnung: Handwerker abgesagt, Termin gestrichen, Obligo storniert."],
+      ["Weg wechselt", "Z. B. Reparatur jetzt → Storno: Frist und Betrag ändern sich, neue Tickets kommen dazu."],
+      ["Frist abgelaufen", "Nachfassen-Ticket entsteht automatisch."],
+      ["Rückbau gescheitert", "Lässt sich etwas nicht zurücknehmen, landet es beim Lead Objektbetreuung."],
+    ]},
+  { id: "abschluss", name: "Abschluss", farbe: "--c-abschluss",
+    text: "Ein Vorgang schließt erst, wenn die Stufen erfüllt sind. Danach entstehen Folgevorgänge, damit nichts vergessen wird.",
+    kinder: [
+      ["Stufen 0–5", "Symptom beendet, Funktion ok, Nachweis, gelöst, Gast bestätigt."],
+      ["Gast bestätigt", "Nam fragt nach und ruft confirm_resolution auf. Schweigen ist kein Ja."],
+      ["Folgen", "Beim Gast nachfragen, ob es weiter funktioniert; bei der nächsten Reinigung prüfen."],
+      ["Nächster Gast", "Ist die Anreise gefährdet, entsteht ein eigener Vorgang „Anreise gefährdet“."],
+    ]},
+];
+
+const FALL = [
+  { knoten: ["eingang", "eingang:0"], text: "<b>Anruf:</b> „No hot water, I want to shower tonight.“ Nam fragt nach dem Namen." },
+  { knoten: ["verstehen", "verstehen:1"], text: "<b>identify_caller(name)</b> findet den Aufenthalt: Spreeufer Apartment 4, 26.11.–01.12." },
+  { knoten: ["verstehen", "verstehen:0"], text: "<b>Fakt</b> defekt=ja (Warmwasser) von Jensen Huang (Gast). Neuer Vorgang V1." },
+  { knoten: ["weg", "weg:0"], text: "<b>Weg:</b> kein Ausweich frei, Reparatur heute möglich → Reparatur jetzt. Anfahrt 180 € + Zuschlag 120 €." },
+  { knoten: ["abteilung", "abteilung:0", "status", "status:1", "geld", "geld:0"], text: "<b>Handwerker</b> Kowalczyk, Frist 10:15, <b>300 €</b> → wartet auf Freigabe durch Lead Objektbetreuung." },
+  { knoten: ["abteilung", "abteilung:4"], text: "<b>Gast informiert:</b> „We have booked a technician, they will come by 10:15.“" },
+  { knoten: ["eingang", "eingang:0", "verstehen", "verstehen:0"], text: "<b>Gast:</b> „Cancel my room, I'm going home.“ → <b>cancel_stay</b> → Fakt storno_zustimmung=ja." },
+  { knoten: ["weg", "weg:3", "rueckbau", "rueckbau:1"], text: "<b>Weg wechselt:</b> Reparatur jetzt → Storno („Gast reist vorzeitig ab“). Dringlichkeit: niedrig, Wohnung leer." },
+  { knoten: ["rueckbau", "rueckbau:1", "abteilung", "abteilung:0", "geld", "geld:1"], text: "<b>Eilauftrag zurückgebaut:</b> Frist 28.11. 10:15 → 29.11. 10:00, Betrag 300 € → 180 € (kein Zuschlag), Obligo angepasst." },
+  { knoten: ["abteilung", "abteilung:3"], text: "<b>Zentrale Planung:</b> Buchung auf den 29.11. verkürzen, Wohnung sperren bis zur Reparatur." },
+  { knoten: ["abteilung", "abteilung:2"], text: "<b>Reinigung:</b> Abreise-Reinigung auf den 29.11. vorziehen." },
+  { knoten: ["abteilung", "abteilung:5", "geld", "geld:3", "status", "status:1"], text: "<b>Gästeservice:</b> Restnächte erstatten: 2 × 105 € = <b>210 €</b>, wartet auf Freigabe." },
+  { knoten: ["abteilung", "abteilung:4", "abschluss", "abschluss:3"], text: "<b>Gast informiert:</b> Storno bestätigt. Der nächste Gast kommt in eine reparierte Wohnung." },
+];
+
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("map");
+const W = 1200, H = 820, CX = W / 2, CY = H / 2;
+const knoten = new Map();   // id -> {g, ast}
+const kanten = new Map();   // "a>b" -> path
+
+function farbe(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  (parent || svg).appendChild(e);
+  return e;
+}
+
+function box(id, x, y, text, cls, fill, anker = "mitte") {
+  const g = el("g", { class: `knoten ${cls}`, tabindex: "0", role: "button", "aria-label": text, "data-id": id });
+  const t = el("text", { x, y: y + 4, "text-anchor": "middle" }, g);
+  t.textContent = text;
+  const breite = Math.max(54, t.getComputedTextLength() + 24);
+  const hoehe = cls.includes("zentrum") ? 46 : cls.includes("ast") ? 32 : 26;
+  const mitte = anker === "links" ? x + breite / 2 : anker === "rechts" ? x - breite / 2 : x;
+  t.setAttribute("x", mitte);
+  const r = el("rect", { x: mitte - breite / 2, y: y - hoehe / 2, width: breite, height: hoehe, rx: hoehe / 2 }, g);
+  if (fill) r.style.fill = fill;
+  g.insertBefore(r, t);
+  knoten.set(id, g);
+  return g;
+}
+
+function kurve(id, x1, y1, x2, y2, stroke) {
+  const dx = (x2 - x1) * 0.5;
+  const p = el("path", { class: "kante", d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, stroke });
+  svg.insertBefore(p, svg.firstChild);
+  kanten.set(id, p);
+}
+
+// Klassische Mindmap: rechts Eingang → Verstehen → Weg → Abteilungen, links Status, Geld, Rückbau, Abschluss.
+const ZEILE = 29, LUECKE = 22;
+function seite(aeste, richtung) {
+  const blaetter = aeste.reduce((n, a) => n + a.kinder.length, 0);
+  const hoehe = blaetter * ZEILE + (aeste.length - 1) * LUECKE;
+  let y = (H - hoehe) / 2 + ZEILE / 2;
+  const astX = CX + richtung * 250, blattX = CX + richtung * 395;
+  aeste.forEach((ast) => {
+    const c = farbe(ast.farbe);
+    const ys = ast.kinder.map((_, j) => y + j * ZEILE);
+    const ay = (ys[0] + ys[ys.length - 1]) / 2;
+    kurve(`zentrum>${ast.id}`, CX + richtung * 40, CY, astX, ay, c);
+    ast.kinder.forEach((kind, j) => {
+      kurve(`${ast.id}>${ast.id}:${j}`, astX + richtung * 60, ay, blattX, ys[j], c);
+      const g = box(`${ast.id}:${j}`, blattX, ys[j], kind[0], "blatt", null, richtung > 0 ? "links" : "rechts");
+      g.addEventListener("click", () => zeige(ast, kind));
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zeige(ast, kind); } });
+    });
+    const g = box(ast.id, astX, ay, ast.name, "ast", c);
+    g.addEventListener("click", () => zeige(ast));
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zeige(ast); } });
+    y += ast.kinder.length * ZEILE + LUECKE;
+  });
+}
+
+function zeichnen() {
+  svg.innerHTML = "";
+  knoten.clear(); kanten.clear();
+  const rechts = AESTE.filter((a) => ["eingang", "verstehen", "weg", "abteilung"].includes(a.id));
+  const links = AESTE.filter((a) => !rechts.includes(a));
+  seite(rechts, 1);
+  seite(links, -1);
+  const z = box("zentrum", CX, CY, "Ticket", "zentrum");
+  z.addEventListener("click", alles);
+}
+
+function markiere(ids) {
+  svg.classList.toggle("gedimmt", ids.length > 0);
+  knoten.forEach((g, id) => g.classList.toggle("an", ids.includes(id) || id === "zentrum"));
+  kanten.forEach((p, id) => {
+    const [a, b] = id.split(">");
+    p.classList.toggle("an", (ids.includes(b) && (ids.includes(a) || a === "zentrum")));
+  });
+  ids.forEach((id) => { const g = knoten.get(id); if (g) { g.classList.remove("puls"); void g.getBBox(); g.classList.add("puls"); } });
+}
+
+const info = document.getElementById("info");
+function zeige(ast, kind) {
+  const ids = [ast.id, ...ast.kinder.map((_, j) => `${ast.id}:${j}`)];
+  if (kind) {
+    const j = ast.kinder.indexOf(kind);
+    markiere([ast.id, `${ast.id}:${j}`]);
+    info.innerHTML = `<h2><span class="punkt" style="background:var(${ast.farbe})"></span>${kind[0]}</h2><p>${kind[1]}</p><p style="font-size:12px">Ast: ${ast.name}</p>`;
+  } else {
+    markiere(ids);
+    info.innerHTML = `<h2><span class="punkt" style="background:var(${ast.farbe})"></span>${ast.name}</h2><p>${ast.text}</p>` +
+      `<p style="font-size:12px">${ast.kinder.map((k) => k[0]).join(" · ")}</p>`;
+  }
+}
+
+function alles() {
+  markiere([]);
+  info.innerHTML = `<h2><span class="punkt" style="background:var(--ink)"></span>Ticket</h2><p>Jede Meldung wird zu einem <b>Vorgang</b>. Der Vorgang erzeugt <b>Tickets</b> für Abteilungen. Die Pipeline rechnet bei jeder neuen Tatsache den Soll-Stand neu: neue Tickets entstehen, geänderte werden angepasst, überflüssige zurückgezogen. Niemand muss Tickets von Hand anlegen.</p><div class="legende">${legende()}</div>`;
+  schritt = -1; liste.querySelectorAll("li").forEach((li) => li.classList.remove("jetzt", "vorbei"));
+}
+
+function legende() {
+  return AESTE.map((a) => `<span><i style="background:var(${a.farbe})"></i>${a.name}</span>`).join("");
+}
+
+const liste = document.getElementById("schritte");
+FALL.forEach((s, i) => {
+  const li = document.createElement("li");
+  li.innerHTML = s.text;
+  li.addEventListener("click", () => geheZu(i));
+  liste.appendChild(li);
+});
+
+let schritt = -1, timer = null;
+function geheZu(i) {
+  schritt = i;
+  const s = FALL[i];
+  markiere(s.knoten);
+  liste.querySelectorAll("li").forEach((li, j) => {
+    li.classList.toggle("jetzt", j === i);
+    li.classList.toggle("vorbei", j < i);
+  });
+  liste.children[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const ast = AESTE.find((a) => a.id === s.knoten[0]);
+  info.innerHTML = `<h2><span class="punkt" style="background:var(${ast.farbe})"></span>Schritt ${i + 1} von ${FALL.length}</h2><p>${s.text}</p>`;
+}
+function weiter() { geheZu((schritt + 1) % FALL.length); }
+function abspielen() {
+  const knopf = document.getElementById("abspielen");
+  if (timer) { clearInterval(timer); timer = null; knopf.textContent = "Fall abspielen"; return; }
+  knopf.textContent = "Pause";
+  if (schritt >= FALL.length - 1) schritt = -1;
+  weiter();
+  timer = setInterval(() => {
+    if (schritt >= FALL.length - 1) { clearInterval(timer); timer = null; knopf.textContent = "Fall abspielen"; return; }
+    weiter();
+  }, 2600);
+}
+
+document.getElementById("abspielen").addEventListener("click", abspielen);
+document.getElementById("weiter").addEventListener("click", weiter);
+document.getElementById("alles").addEventListener("click", alles);
+document.getElementById("legende").innerHTML = legende();
+zeichnen();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", zeichnen);
+</script>
+</body>
+</html>

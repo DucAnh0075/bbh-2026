@@ -198,11 +198,11 @@ async def account_voices(timeout: float = 8.0) -> list[dict[str, str]]:
 
 
 PREVIEW_TEXT = {
-    "de": "Hallo, hier ist Clara von Arbio. Wie kann ich Ihnen helfen?",
-    "en": "Hi, this is Clara from Arbio. How can I help you today?",
-    "fr": "Bonjour, ici Clara d'Arbio. Comment puis-je vous aider ?",
-    "es": "Hola, le habla Clara de Arbio. ¿En qué puedo ayudarle?",
-    "pt": "Olá, aqui é a Clara da Arbio. Como posso ajudar?",
+    "de": "Hallo, hier ist Nam von Arbio. Wie kann ich Ihnen helfen?",
+    "en": "Hi, this is Nam from Arbio. How can I help you today?",
+    "fr": "Bonjour, ici Nam d'Arbio. Comment puis-je vous aider ?",
+    "es": "Hola, le habla Nam de Arbio. ¿En qué puedo ayudarle?",
+    "pt": "Olá, aqui é o Nam da Arbio. Como posso ajudar?",
 }
 
 

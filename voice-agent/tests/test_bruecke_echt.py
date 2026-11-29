@@ -230,9 +230,10 @@ def test_zuruecksetzen_mit_vorlauf_bringt_waechter(echt_an):
 def test_buchungen_haben_id(echt_an):
     """Wunsch Session 3: jede Buchung mit `id`, Gegenbuchungen zeigen per `bezug` darauf."""
     ctx = _anruf(HOFFMANN_PHONE)
-    _job(ctx, "repair", "TV does not work", "no picture")
+    _job(ctx, "repair", "Dishwasher does not work", "no water")  # a TV would come free from stock (no booking)
     vid = echt_an.vorgaenge_des_anrufs(ctx.call_id)[0]
-    echt_an.melden(ctx, {"fallart": "defekt", "meldungen": [["defekt", "nein"]], "_vorgang": vid}, "TV works again")
+    echt_an.melden(ctx, {"fallart": "defekt", "meldungen": [["defekt", "nein"]], "_vorgang": vid},
+                   "Dishwasher works again")
     buchungen = echt_an.finanzen()["buchungen"]
     assert buchungen and all(b["id"] for b in buchungen)
     ids = {b["id"] for b in buchungen}

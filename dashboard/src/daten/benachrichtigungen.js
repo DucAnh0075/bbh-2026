@@ -144,6 +144,17 @@ export function benachrichtigungenFuerVorgang(v, en = false) {
       titel = fertig
         ? (en ? "Access codes activated for new flat" : "Zugangscodes für neue Wohnung aktiviert")
         : (en ? "Access codes queued" : "Zugangscodes vorbereitet");
+    } else if (t.aktion === "verkuerzen") {
+      titel = en ? "Central Ops: stay shortened (guest leaves early)" : "Zentrale Planung: Aufenthalt verkürzt (Gast reist ab)";
+    } else if (t.aktion === "erstattung") {
+      const betrag = t.betrag_eur != null ? ` (${euro(t.betrag_eur)})` : "";
+      titel = wartet
+        ? (en ? `Guest Service: refund awaiting approval${betrag}` : `Gästeservice: Erstattung wartet auf Freigabe${betrag}`)
+        : (en ? `Guest Service: unused nights refunded${betrag}` : `Gästeservice: Restnächte erstattet${betrag}`);
+    } else if (t.aktion === "sperre") {
+      titel = en ? "Apartment blocked until repaired" : "Wohnung gesperrt bis zur Reparatur";
+    } else if (t.id.includes("/abreise_vorziehen")) {
+      titel = en ? "Cleaning: departure cleaning moved up" : "Reinigung: Abreise-Reinigung vorgezogen";
     } else if (abtKey === "reinigung") {
       titel = fertig
         ? (en ? "Cleaning confirmed ready" : "Reinigung bestätigt (Bezugscheck OK)")

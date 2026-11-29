@@ -121,16 +121,17 @@ function ticketKurz(id, art) {
   return teile.slice(-2).join("/");
 }
 
-export default function Buecher() {
+/** `nur`: "finanzen" oder "lager" zeigt nur diese Spalte (Reiter in „Schäden und Finanzen“). */
+export default function Buecher({ nur } = {}) {
   const t = useText();
   const fin = useSicht("finanzen", finanzenLesen);
   const lag = useSicht("lager", lagerLesen);
   return (
-    <div className="bu-rahmen">
-      <Bilanz buchungen={fin.daten?.buchungen} />
-      <div className="bu-seite">
-        <Finanzbuch t={t} zustand={fin} />
-        <Lager t={t} zustand={lag} />
+    <div className={`bu-rahmen ${nur ? "bu-eingebettet" : ""}`}>
+      {nur !== "lager" && <Bilanz buchungen={fin.daten?.buchungen} />}
+      <div className={`bu-seite ${nur ? "bu-eine" : ""}`}>
+        {nur !== "lager" && <Finanzbuch t={t} zustand={fin} />}
+        {nur !== "finanzen" && <Lager t={t} zustand={lag} />}
       </div>
     </div>
   );

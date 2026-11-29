@@ -61,7 +61,8 @@ export function apiQuelle() {
     ticket: (aktion, body) => senden(`/ticket/${aktion}`, body),
     fakt: (body) => senden("/fakt", body),
     uhr: (body) => senden("/uhr", body),
-    zuruecksetzen: (mitVorlauf = false) => senden("/zuruecksetzen", mitVorlauf ? { vorlauf: true } : {}),
+    // immer ausdrücklich: ohne das Feld nähme der Server seinen Standard (PIPELINE_VORLAUF=an) und alles käme wieder
+    zuruecksetzen: (mitVorlauf = false) => senden("/zuruecksetzen", { vorlauf: Boolean(mitVorlauf) }),
     /** Szenario (Bedarf an Session 2, OFFEN.md): GET /szenario -> {name, schritt, gesamt, naechster}; 404 = gibt es nicht. */
     szenario: () => holen(`${P}/szenario`).catch(() => null),
     schritt: (name = "dusche", neu = false) => senden("/szenario", { name, schritt: true, ...(neu ? { neu: true } : {}) }),
@@ -85,17 +86,31 @@ export function gespraechZuruecksetzen() {
 }
 
 /** Demo-Gäste und Bereit-Status für das eingebaute Web-Telefon und den Live-KI-Chat. */
+/** Kalender (Termine des Tages + Woche) und Zuständige aus Datenpaket und Pipeline. */
+export function opsKalender(tag) {
+  return holen(`/api/ops/kalender${tag ? `?tag=${encodeURIComponent(tag)}` : ""}`);
+}
+
+export function opsZustaendige() {
+  return holen("/api/ops/zustaendige");
+}
+
 export function telefonGaeste() {
   return holen("/api/phone/guests").catch(() => null);
 }
 
-/** Live-KI-Chat (Clara / Gemini + Tools + Pipeline-Brücke) direkt aus dem Dashboard. */
+/** Live-KI-Chat (Nam / Gemini + Tools + Pipeline-Brücke) direkt aus dem Dashboard. */
 export function chatStarten(body = {}) {
   return holen("/api/chat/start", { method: "POST", body: JSON.stringify(body) });
 }
 
 export function chatSenden(body) {
   return holen("/api/chat/send", { method: "POST", body: JSON.stringify(body) });
+}
+
+/** „Neuen Fall starten“: der nächste unbekannte Anrufer/Schreiber ist ein neuer Mensch ohne Vorgeschichte. */
+export function chatNeu() {
+  return holen("/api/chat/neu", { method: "POST", body: "{}" }).catch(() => null);
 }
 
 export function chatBeenden(call_id) {

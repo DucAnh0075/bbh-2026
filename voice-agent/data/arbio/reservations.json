@@ -6857,5 +6857,221 @@
       "invoiceTo": null
     },
     "cancellationPolicy": "moderate"
+  },
+  {
+    "resourceId": "rsv-6f1a8d3c9e27",
+    "isCurrent": true,
+    "externalId": "99081412",
+    "unitResourceId": "unt-3d9e7b5a2c18",
+    "organisationId": "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
+    "userResourceId": null,
+    "sourcePms": "channel_manager",
+    "sourceConnectionId": "cm-main",
+    "channelName": "direct",
+    "channelId": 0,
+    "channelReservationId": "DIR-90311",
+    "listingName": "Spreeufer Apartment 4",
+    "lifecycleState": "during_stay",
+    "paymentState": "paid",
+    "reservationCreatedAt": "2026-11-10T09:15:00+01:00",
+    "arrivalDate": "2026-11-26",
+    "departureDate": "2026-12-01",
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "totalPrice": 640.0,
+    "totalPaid": 640.0,
+    "guest": {
+      "firstName": "Jensen",
+      "lastName": "Huang",
+      "fullName": "Jensen Huang",
+      "email": "jensen.huang@mail.example",
+      "phone": "+1 000 555 0142",
+      "reservationPagePhone": null,
+      "country": "US",
+      "city": "Santa Clara",
+      "address": null,
+      "zipCode": null,
+      "composition": {
+        "numberOfGuests": 1,
+        "adults": 1,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "identity": {
+        "identityVerified": false,
+        "externalAccountId": null,
+        "customerUserId": null,
+        "checkinEmail": null
+      },
+      "trip": {
+        "purposeOfTravel": "business",
+        "estimatedArrivalTime": null,
+        "estimatedDepartureTime": null
+      },
+      "preferredLanguage": "en"
+    },
+    "pricing": {
+      "accommodation": 525,
+      "nightlyRate": 105,
+      "taxAmount": 45.0,
+      "cleaningFee": 70,
+      "securityDepositFee": 0,
+      "currency": "EUR",
+      "couponCode": null,
+      "extras": [],
+      "channelPricing": {
+        "commissionAmount": 0.0
+      }
+    },
+    "operationalData": {
+      "guestNotes": null,
+      "invoiceTo": null
+    },
+    "cancellationPolicy": "flexible_until_7_days"
+  },
+  {
+    "resourceId": "rsv-2b8e5d1f7a43",
+    "isCurrent": true,
+    "externalId": "99081414",
+    "unitResourceId": "unt-7a4c1e9b3d52",
+    "organisationId": "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
+    "userResourceId": null,
+    "sourcePms": "channel_manager",
+    "sourceConnectionId": "cm-main",
+    "channelName": "direct",
+    "channelId": 0,
+    "channelReservationId": "DIR-90312",
+    "listingName": "Spreeufer Apartment 2",
+    "lifecycleState": "during_stay",
+    "paymentState": "paid",
+    "reservationCreatedAt": "2026-11-10T09:15:00+01:00",
+    "arrivalDate": "2026-11-25",
+    "departureDate": "2026-12-02",
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "totalPrice": 640.0,
+    "totalPaid": 640.0,
+    "guest": {
+      "firstName": "Felix",
+      "lastName": "Brandt",
+      "fullName": "Felix Brandt",
+      "email": "felix.brandt@mail.example",
+      "phone": "+49 000 555 0217",
+      "reservationPagePhone": null,
+      "country": "DE",
+      "city": "Hamburg",
+      "address": null,
+      "zipCode": null,
+      "composition": {
+        "numberOfGuests": 1,
+        "adults": 1,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "identity": {
+        "identityVerified": false,
+        "externalAccountId": null,
+        "customerUserId": null,
+        "checkinEmail": null
+      },
+      "trip": {
+        "purposeOfTravel": "business",
+        "estimatedArrivalTime": null,
+        "estimatedDepartureTime": null
+      },
+      "preferredLanguage": "de"
+    },
+    "pricing": {
+      "accommodation": 525,
+      "nightlyRate": 105,
+      "taxAmount": 45.0,
+      "cleaningFee": 70,
+      "securityDepositFee": 0,
+      "currency": "EUR",
+      "couponCode": null,
+      "extras": [],
+      "channelPricing": {
+        "commissionAmount": 0.0
+      }
+    },
+    "operationalData": {
+      "guestNotes": null,
+      "invoiceTo": null
+    },
+    "cancellationPolicy": "flexible_until_7_days"
+  },
+  {
+    "resourceId": "rsv-9c3f6a2e8d15",
+    "isCurrent": true,
+    "externalId": "99081418",
+    "unitResourceId": "unt-5e2b8d7c1a96",
+    "organisationId": "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
+    "userResourceId": null,
+    "sourcePms": "channel_manager",
+    "sourceConnectionId": "cm-main",
+    "channelName": "direct",
+    "channelId": 0,
+    "channelReservationId": "DIR-90316",
+    "listingName": "Spreeufer Apartment 6",
+    "lifecycleState": "during_stay",
+    "paymentState": "paid",
+    "reservationCreatedAt": "2026-11-10T09:15:00+01:00",
+    "arrivalDate": "2026-11-26",
+    "departureDate": "2026-12-03",
+    "checkInTime": "15:00",
+    "checkOutTime": "11:00",
+    "totalPrice": 640.0,
+    "totalPaid": 640.0,
+    "guest": {
+      "firstName": "Emily",
+      "lastName": "Carter",
+      "fullName": "Emily Carter",
+      "email": "emily.carter@mail.example",
+      "phone": "+44 000 555 0388",
+      "reservationPagePhone": null,
+      "country": "GB",
+      "city": "Leeds",
+      "address": null,
+      "zipCode": null,
+      "composition": {
+        "numberOfGuests": 1,
+        "adults": 1,
+        "children": 0,
+        "infants": 0,
+        "pets": 0
+      },
+      "identity": {
+        "identityVerified": false,
+        "externalAccountId": null,
+        "customerUserId": null,
+        "checkinEmail": null
+      },
+      "trip": {
+        "purposeOfTravel": "business",
+        "estimatedArrivalTime": null,
+        "estimatedDepartureTime": null
+      },
+      "preferredLanguage": "en"
+    },
+    "pricing": {
+      "accommodation": 525,
+      "nightlyRate": 105,
+      "taxAmount": 45.0,
+      "cleaningFee": 70,
+      "securityDepositFee": 0,
+      "currency": "EUR",
+      "couponCode": null,
+      "extras": [],
+      "channelPricing": {
+        "commissionAmount": 0.0
+      }
+    },
+    "operationalData": {
+      "guestNotes": null,
+      "invoiceTo": null
+    },
+    "cancellationPolicy": "flexible_until_7_days"
   }
 ]

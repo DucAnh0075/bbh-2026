@@ -24,6 +24,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import threading
 from typing import Any, AsyncIterator, Callable
 
@@ -392,10 +393,9 @@ OBJEKT = {
 
 def _geraet_hinweis(text: str, kind: str = "") -> tuple[str | None, list[list[str]]]:
     """Erkennt spezifische Geräte (Fernseher / replace_item -> Lager-Ersatz; Fenster -> Handwerker + Termin)."""
-    if re.search(r"fernseher", text, re.I) or (kind == "replace_item" and re.search(r"\btv\b|television", text, re.I)):
+    if re.search(r"fernseher|\btv\b|television", text, re.I):
+        # Der Ersatz-Fernseher steht im Lager: die Pipeline prüft zuerst den Bestand (0 € statt Kauf/Handwerker).
         return "geraet:TV", [["teil_noetig", "Fernseher"]]
-    if re.search(r"\btv\b|television", text, re.I):
-        return "geraet:TV", []
     if re.search(r"fenster|window", text, re.I):
         return "geraet:Window", [["termin_gebucht", "ja"]]
     return None, []
@@ -499,6 +499,9 @@ def notfall(ctx: Any, args: dict[str, Any]) -> dict[str, Any] | None:
     symptom = symptom_aus(what, TRADE_SYMPTOM.get(trade, "geraet_defekt"))
     gebaeude = bool(args.get("building_wide")) and _workflow_da("gebaeude")
     meldungen = [["defekt", "ja"]] + ([["gefahr", "ja"]] if args.get("danger_to_life") else [])
+    if gebaeude:
+        # Ganzes Haus betroffen: die anderen Gäste im Haus sofort fragen, ob es bei ihnen auch so ist
+        meldungen.append(["proaktiv_geprueft", "ja"])
     verstanden: dict[str, Any] = {"fallart": "gebaeude" if gebaeude else "defekt", "symptom": symptom,
                                   "meldungen": meldungen, "merkmale": ["notfall"]}
     if not gebaeude and OBJEKT.get(symptom):
@@ -638,6 +641,58 @@ def zusage(ctx: Any, art: str, wert: str) -> None:
     _sicher(lambda: e.melden(ctx, {"fallart": "sonstiges", "meldungen": [],
                                    "_zusagen": [{"art": art, "wert": wert, "abteilung": "gaestekommunikation"}]},
                              f"Promised to the guest: {art} {wert}", HUB.senden))
+
+
+def storno(ctx: Any, reason: str) -> dict[str, Any] | None:
+    """cancel_stay: der Gast reist vorzeitig ab. Jeder offene Defekt-Vorgang des Gastes erfährt
+    `storno_zustimmung=ja` (Bezug Reservierung); die Pipeline wählt dann den Storno-Weg: Buchung verkürzen, Restnächte
+    erstatten, Wohnung sperren, Eilauftrag zurück, Reparatur bis zur nächsten Anreise. Ohne Defekt-Vorgang geht der
+    Wunsch als Anliegen `storno` an die Gastgeschichte. None ohne Pipeline."""
+    e = aktiv()
+    if e is None or not ctx.reservation_id:
+        return None
+    vids = [vid for vid in (_sicher(lambda: e.vorgaenge_fuer_gast(ctx.reservation_id, ctx.unit_id)) or [])
+            if (_sicher(lambda vid=vid: e.vorgang(vid)) or {}).get("fallart") in ("defekt", "gebaeude")]
+    weg_vorher = {vid: ((_sicher(lambda vid=vid: e.vorgang(vid)) or {}).get("weg") or {}).get("aktuell") for vid in vids}
+    for vid in vids:
+        _sicher(lambda vid=vid: e.melden(
+            ctx, {"fallart": "defekt", "symptom": None, "meldungen": [["storno_zustimmung", "ja", ctx.reservation_id]],
+                  "_vorgang": vid}, f"Guest cancels the stay and leaves early: {reason}", HUB.senden))
+    if not vids:
+        _melden(ctx, {"fallart": "sonstiges", "meldungen": [],
+                      "_anliegen": [{"art": "storno", "gegenstand": "aufenthalt", "wert": ""}]},
+                f"Guest cancels the stay and leaves early: {reason}")
+        return {"vorgaenge": [], "erstattung_eur": None, "naechte": None, "abreise": None}
+    out: dict[str, Any] = {"vorgaenge": vids, "erstattung_eur": None, "naechte": None, "abreise": None,
+                           "eilauftrag_abgesagt": False}
+    for vid in vids:
+        vd = _sicher(lambda vid=vid: e.vorgang(vid)) or {}
+        if (vd.get("weg") or {}).get("aktuell") != "storno_angebot":
+            continue
+        for t in _alle_tickets(vd.get("tickets") or []):
+            tid = str(t.get("id") or "")
+            if "/gaesteservice/erstattung/" in tid:
+                out["erstattung_eur"] = t.get("betrag_eur")
+                m = re.search(r"(\d+)", str(t.get("ergebnis") or ""))
+                out["naechte"] = int(m.group(1)) if m else None
+            elif "/zentrale_planung/verkuerzen/" in tid:
+                m = re.search(r"(\d{2}\.\d{2}\.)", str(t.get("ergebnis") or ""))
+                out["abreise"] = m.group(1) if m else None
+            elif "/handwerker/auftrag" in tid and t.get("status") not in ("zurueckgezogen",):
+                out["reparatur_bis"] = t.get("frist")
+        if weg_vorher.get(vid) == "reparatur_jetzt":  # only then there was an urgent visit today to cancel
+            out["eilauftrag_abgesagt"] = True
+    return out
+
+
+def _alle_tickets(tickets: list[Any]) -> list[dict[str, Any]]:
+    """Tickets eines Vorgangs flach (auch Kinder)."""
+    flach: list[dict[str, Any]] = []
+    for t in tickets:
+        if isinstance(t, dict):
+            flach.append(t)
+            flach += _alle_tickets(t.get("kinder") or [])
+    return flach
 
 
 def umzug(ctx: Any, neue_wohnung: str) -> None:

@@ -1,0 +1,78 @@
+/* Schäden und Finanzen – Aufbau und Maße aus dem ArbioOS-Dashboard (styles.css: page-header, kpi-card, ai-card,
+   cost-row, channel-list, donut, city-table), hier unter .sf-seite gekapselt. */
+.sf-seite { --chart-pink: oklch(0.8 0.08 10); }
+.sf-seite .dashboard-card { padding: 18px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow-card); min-width: 0; }
+.sf-seite .ton-green { --tone: var(--chart-green); }
+.sf-seite .ton-amber { --tone: var(--chart-amber); }
+.sf-seite .ton-darkGreen { --tone: var(--chart-darkGreen); }
+.sf-seite .ton-pink { --tone: var(--chart-pink); }
+
+.sf-kopf { padding: 23px 28px; border-bottom: 1px solid var(--border); }
+.sf-kopf h1 { font-size: 20px; font-weight: 500; margin: 0 0 5px; line-height: 1.4; letter-spacing: -0.5px; }
+.sf-kopf p { font-size: 13px; color: var(--muted-foreground); margin: 0; }
+.sf-inhalt { padding: 24px 28px 80px; }
+.sf-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+
+.sf-ueberblick { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+.sf-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sf-kpi { min-height: 149px; display: flex; flex-direction: column; }
+.sf-kpi-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; font-size: 12.5px; color: var(--muted-foreground); }
+.sf-kpi-wert { font-size: 30px; line-height: 1.5; font-weight: 400; white-space: nowrap; letter-spacing: -1.5px; }
+.sf-kpi-detail { font-size: 11.5px; color: var(--muted-foreground); }
+.sf-badge { font-family: var(--font-mono); font-size: 9px; padding: 4px 8px; border-radius: 9999px; color: var(--badge-text); background: var(--badge-surface); text-transform: uppercase; letter-spacing: .04em; }
+.sf-seite .positiv { color: var(--positive); }
+
+.sf-ai { border-radius: 24px; padding: 26px 28px; background: var(--ai-gradient); color: var(--ai-foreground); display: flex; flex-direction: column; min-width: 0; }
+.sf-ai h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 400; margin: 0 0 21px; }
+.sf-ai-a { background: var(--ai-avatar); border-radius: 9999px; display: grid; place-items: center; width: 28px; height: 28px; font-size: 14px; flex-shrink: 0; }
+.sf-ai-zeilen { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 14px 20px; font-size: 14.5px; line-height: 1.5; }
+.sf-ai-zeilen > span:nth-child(odd) { color: var(--ai-muted); white-space: nowrap; }
+
+.sf-reihe { display: grid; grid-template-columns: 62fr 38fr; gap: 12px; margin-bottom: 12px; }
+.sf-karte { display: flex; flex-direction: column; }
+.sf-kartenkopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 15px; }
+.sf-kartenkopf h2 { margin: 0; font-size: 15px; font-weight: 400; line-height: 1.5; }
+.sf-kartenkopf p { margin: 3px 0 0; color: var(--muted-foreground); font-size: 11.5px; line-height: 1.5; }
+.sf-summe { text-align: right; }
+.sf-summe span { font-size: 10px; color: var(--muted-foreground); display: block; }
+.sf-summe strong { font-size: 20px; font-weight: 400; letter-spacing: -0.6px; }
+.sf-anzahl { font-size: 11px; color: var(--muted-foreground); }
+.sf-leer { color: var(--muted-foreground); font-size: 12.5px; margin: 18px 0 6px; }
+
+.sf-kostenzeilen { display: grid; margin-top: 14px; }
+.sf-kostenzeile { display: grid; grid-template-columns: minmax(120px, 190px) minmax(45px, 1fr) 64px; gap: 12px; align-items: center; min-height: 32px; font-size: 11.5px; }
+.sf-kostenzeile > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.sf-balken { height: 6px; background: var(--secondary); border-radius: 9999px; overflow: hidden; }
+.sf-balken span { display: block; height: 100%; border-radius: inherit; transition: width 400ms ease; }
+
+.sf-donut { position: relative; height: 220px; display: grid; place-items: center; }
+.sf-donut svg { height: 100%; }
+.sf-donut-mitte { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 25px; letter-spacing: -1px; white-space: nowrap; }
+.sf-zahler { display: grid; gap: 14px; margin-top: 12px; font-size: 12px; }
+.sf-zahler > div { display: flex; align-items: center; gap: 7px; }
+.sf-punkt { width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+.sf-rechts { margin-left: auto; white-space: nowrap; }
+
+.sf-scroll { overflow-x: auto; }
+.sf-tabelle { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sf-tabelle th { font-size: 10px; font-weight: 400; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .04em; }
+.sf-tabelle th, .sf-tabelle td { padding: 14px 9px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+.sf-tabelle .rechts { text-align: right; }
+.sf-tabelle .umbruch { white-space: normal; min-width: 130px; }
+.sf-tabelle tbody tr:hover { background: var(--sidebar); }
+.sf-tabelle strong { font-weight: 500; display: block; }
+.sf-tabelle small { display: block; font-size: 10.5px; color: var(--muted-foreground); margin-top: 2px; }
+.sf-tabelle small.positiv { color: var(--positive); }
+
+@media (max-width: 1100px) {
+  .sf-ueberblick, .sf-reihe { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .sf-kopf { padding: 18px 16px; }
+  .sf-inhalt { padding: 16px 16px 60px; }
+  .sf-kpis { grid-template-columns: minmax(0, 1fr); }
+}
+
+.sf-klein { font-size: 15px; color: var(--muted-foreground); letter-spacing: -0.3px; }
+.zu-reihe { grid-template-columns: 38fr 62fr; }
+@media (max-width: 1100px) { .zu-reihe { grid-template-columns: minmax(0, 1fr); } }

@@ -51,6 +51,9 @@ UNIT_MAP: dict[str, str] = {
     "unt-7c8c5824772c": "t7",   # Hofgarten Family 7
     "unt-f7264edf7620": "t12",  # Hofgarten Penthouse
     "unt-cab3955b7c25": "sb",   # Stadtbahn Studio
+    "unt-3d9e7b5a2c18": "sp4",  # Spreeufer Apartment 4 (Demo-Anrufer Jensen Huang)
+    "unt-7a4c1e9b3d52": "sp2",  # Spreeufer Apartment 2 (Nachbar im selben Haus)
+    "unt-5e2b8d7c1a96": "sp6",  # Spreeufer Apartment 6 (Nachbarin im selben Haus)
 }
 UNKNOWN_UNIT = "__unknown"
 

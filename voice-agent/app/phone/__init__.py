@@ -1,7 +1,7 @@
 """Web phone: call the agent from any phone's browser, no telephony provider. Owner: Team A.
 
     GET  /phone              phone UI (mobile first): pick who is calling, tap the green button, talk
-    GET  /phone/qr.svg       QR code of the phone page's public URL (PUBLIC_URL, else the request host)
+    GET  /phone/qr.svg       QR code of the phone page's public URL (PUBLIC_URL, else the tunnel, else the host)
     GET  /api/phone/guests   the demo callers
     WS   /ws/phone?guest=…   the call itself
 
@@ -32,16 +32,18 @@ from loguru import logger
 from pipecat.frames.frames import AudioRawFrame, CancelFrame, EndFrame, Frame, InputAudioRawFrame, InterruptionFrame
 from pipecat.serializers.base_serializer import FrameSerializer
 
-from app.config import settings
+from app import faden
+from app.config import RUNTIME_DIR, settings
 
 router = APIRouter()
 
 PHONE_HTML = Path(__file__).with_name("phone.html")
 IN_RATE = 16000   # what the page sends; same as the browser pipeline's input rate
 OUT_RATE = 24000  # what the page plays; same as the browser pipeline's output rate
+TUNNEL_FILE = RUNTIME_DIR / "public_url.txt"  # written by scripts/tunnel.sh while the tunnel runs
 
 SCENARIO_HINTS = {
-    "NEU": "Leerer Chat · im Haus, noch kein Defekt",
+    "NEU": "Demo-Anrufer · im Haus bis 01.12., keine bekannten Probleme",
     "S01": "Heizung / Therme F.28, Kind im Haus",
     "S02": "Spät angekommen, kommt nicht in die Wohnung",
     "S03": "Schimmel, Kind mit Asthma",
@@ -84,8 +86,18 @@ class PhonePCMSerializer(FrameSerializer):
         return InputAudioRawFrame(audio=audio, num_channels=1, sample_rate=self._sample_rate)
 
 
+def _tunnel_url() -> str:
+    """The https address of the running tunnel, read per request so a new tunnel needs no server restart."""
+    try:
+        url = TUNNEL_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    return url if url.startswith("https://") else ""
+
+
 def phone_url(request: Request) -> str:
-    base = settings.public_url or f"{request.url.scheme}://{request.headers.get('host', 'localhost:7860')}"
+    base = settings.public_url or _tunnel_url() or (
+        f"{request.url.scheme}://{request.headers.get('host', 'localhost:7860')}")
     return base.rstrip("/") + "/phone"
 
 
@@ -119,7 +131,10 @@ def phone_guests(request: Request) -> dict[str, Any]:
                        if unknown else f'{g["listing"] or ""} · {SCENARIO_HINTS.get(g["scenario"], g["scenario"])}'),
         })
     host = urlparse(phone_url(request)).netloc
-    return {"guests": guests, "ready": keys_ready(), "url": phone_url(request), "host": host}
+    from app.server import DEMO_ANRUFER
+
+    anrufer = next((g for g in guests if g["id"] == DEMO_ANRUFER), None)  # der einzige Anrufer auf dem Handy
+    return {"guests": guests, "anrufer": anrufer, "ready": keys_ready(), "url": phone_url(request), "host": host}
 
 
 @router.websocket("/ws/phone")
@@ -141,6 +156,7 @@ async def ws_phone(websocket: WebSocket, guest: str = "", sim_now: str | None = 
         except Exception as e:  # noqa: BLE001
             logger.warning(f"web phone: bad sim_now {sim_now!r}: {e}")
     ctx = browser_context(guest)
+    faden.aufnehmen(ctx)  # one conversation across phone and chat until "Neuen Fall starten"
     logger.info(f"web phone call {ctx.call_id} as guest={guest or 'none'} caller={ctx.caller_number}")
     await websocket.send_text(json.dumps({"type": "hello", "call_id": ctx.call_id, "in_rate": IN_RATE,
                                           "out_rate": OUT_RATE}))

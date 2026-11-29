@@ -29,6 +29,10 @@ VORLAGEN: dict[str, dict[str, str]] = {
         "en": "Unfortunately the move is no longer possible. We are having {wohnung} "
               "repaired as quickly as possible.",
     },
+    "ersatz_kommt": {
+        "de": "Wir bringen Ihnen einen Ersatz ({teil}) aus unserem Lager nach {wohnung}, bis {termin}.",
+        "en": "We are bringing you a replacement ({teil}) from our stock to {wohnung} by {termin}.",
+    },
     "handwerker_kommt": {
         "de": "Wir haben einen Handwerker für {wohnung} beauftragt. Er kommt bis {termin}.",
         "en": "We have booked a technician for {wohnung}. They will come by {termin}.",

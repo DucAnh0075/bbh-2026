@@ -42,7 +42,7 @@ def test_chat_start_and_send_known_guest(monkeypatch, at):
     assert r1.status_code == 200, r1.json()
     d1 = r1.json()
     assert d1["ok"] and d1["verified"] and d1["guest"] == "Markus Hoffmann"
-    assert "Clara von Arbio" in d1["greeting"]
+    assert "Nam von Arbio" in d1["greeting"]
 
     r2 = c.post("/api/chat/send", json={"call_id": d1["call_id"], "text": "Die Heizung ist aus."})
     assert r2.status_code == 200, r2.json()

@@ -255,8 +255,13 @@ def soll(v, k) -> list[SollTicket]:
         )
     )
 
+    ersatz_teil = None
     if direkt_lager and T:
         auftrag_key = f"objektbetreuung/ersatz/{T}#{r}"
+        ersatz_teil = T
+        # Ersatz liegt im regionalen Lager: Field Ops bringt ihn noch heute (spätestens in 4 Std.), nicht erst
+        # zur Reparatur-Frist.
+        frist = min(frist, v.stufe_seit + timedelta(hours=4)) if v.stufe_seit else frist
         termin_frist = frist
         out.append(SollTicket(
             schluessel=auftrag_key, abteilung="objektbetreuung", aktion="auftrag",
@@ -399,8 +404,12 @@ def soll(v, k) -> list[SollTicket]:
             out.append(_info(v, k, res, "wir_klaeren", frist6))
         else:
             termin = f"{termin_frist:%d.%m. %H:%M}"
-            out.append(_info(v, k, res, "handwerker_kommt", frist6,
-                             {"termin": termin_frist.isoformat()}, termin=termin))
+            if ersatz_teil:
+                out.append(_info(v, k, res, "ersatz_kommt", frist6,
+                                 {"termin": termin_frist.isoformat()}, termin=termin, teil=ersatz_teil))
+            else:
+                out.append(_info(v, k, res, "handwerker_kommt", frist6,
+                                 {"termin": termin_frist.isoformat()}, termin=termin))
     return out
 
 

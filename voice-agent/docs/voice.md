@@ -18,9 +18,9 @@ The server starts without keys. Without `ELEVENLABS_API_KEY` and `GEMINI_API_KEY
 `/phone` is a phone UI for mobile browsers: pick who is calling (S06 Hoffmann, S02 Okafor, unknown caller), tap
 the green button, talk. It runs the same pipeline as a real phone call, so `/dashboard` shows it live.
 
-1. Start the server, then a tunnel that gives you https (the microphone needs it):
-   `cloudflared tunnel --url http://localhost:7860` (no account needed). Put the `https://….trycloudflare.com`
-   address into `PUBLIC_URL` and restart the server, so the QR code points at it.
+1. Start the server, then the https tunnel (the microphone needs https): `scripts/tunnel.sh` (no account needed,
+   fetches `cloudflared` into `runtime/bin` if it is missing). It writes the `https://….trycloudflare.com` address
+   to `runtime/public_url.txt`; the QR code reads that file on every request, so no restart and no `PUBLIC_URL`.
 2. On the laptop open `/dashboard`, click **📱 Anrufen** (bottom left) and scan the QR code with the phone, or
    open `https://….trycloudflare.com/phone` on the phone. *Hier am Laptop anrufen* opens the same phone in a
    small window on the laptop.

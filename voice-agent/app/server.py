@@ -34,9 +34,13 @@ from app.context import SUPPORTED_LANGUAGES, CallContext
 
 # --------------------------------------------------------------------------------------------- demo guests
 
+# Der Demo-Anrufer fürs Handy: Jensen Huang, Spreeufer Apartment 4 (Berlin), im Haus 26.11.–01.12., keine bekannten
+# Probleme. Er ruft ohne Rufnummer an: Nam fragt nach dem Namen und findet darüber Aufenthalt und Wohnung.
+DEMO_ANRUFER = "rsv-6f1a8d3c9e27"
+
 # (scenario, reservation id, simulated time that fits the scenario) — NEU + alle 14 Arbio-Situationen S01–S14
 DEMO_RESERVATIONS = [
-    ("NEU", "rsv-844fbcc19919", "2026-11-28T10:00:00+01:00"),
+    ("NEU", DEMO_ANRUFER, "2026-11-28T10:00:00+01:00"),
     ("S01", "rsv-3eeb36b503f1", "2026-11-28T10:00:00+01:00"),
     ("S02", "rsv-198d6c3f0eda", "2026-11-28T23:50:00+01:00"),
     ("S03", "rsv-02979f46a940", "2026-11-28T10:00:00+01:00"),
@@ -101,6 +105,12 @@ def demo_guests() -> list[dict[str, Any]]:
 def browser_context(guest_id: str | None) -> CallContext:
     """CallContext for a browser call where `guest_id` (reservation id or unknown-xx) is 'calling'."""
     guest_id = guest_id or ""
+    if guest_id == DEMO_ANRUFER:  # nicht vorab erkannt: Nam fragt nach dem Namen (identify_caller(name=…))
+        r = lookup_reservation(guest_id) or {}
+        lang = ((r.get("guest") or {}).get("preferredLanguage") or "en")[:2]
+        ctx = CallContext(channel="browser", language=lang if lang in SUPPORTED_LANGUAGES else "en")
+        ctx.demo_hint = guest_id  # type: ignore[attr-defined]  identify_caller falls back to him, whatever was heard
+        return ctx
     if guest_id.startswith(UNKNOWN_PREFIX):
         lang = guest_id[len(UNKNOWN_PREFIX):]
         return CallContext(channel="browser", language=lang if lang in SUPPORTED_LANGUAGES else "en")
@@ -251,6 +261,10 @@ app.include_router(phone_router)
 from app.chat import router as chat_router  # noqa: E402  live AI text chat in the unified dashboard
 
 app.include_router(chat_router)
+
+from app.ops_ansichten import router as ops_router  # noqa: E402  Kalender und Zuständige im Owner-Dashboard
+
+app.include_router(ops_router)
 
 try:  # Session 2: /api/pipeline/* (Ticket-Pipeline, INTEGRATION.md §5); a broken bridge must not take the phone down
     from app.bruecke import router as pipeline_router

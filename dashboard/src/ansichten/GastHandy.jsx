@@ -363,7 +363,7 @@ export default function GastHandy({ gehe, waehlePerspektive }) {
         <div className="zeile" style={{ marginTop: 10 }}>
           {liveServer && !telefonAktiv && (
             <button className="knopf klein dunkel" onClick={anrufenKlick}>
-              {en ? "Call Clara" : "Clara anrufen"}
+              {en ? "Call Nam" : "Nam anrufen"}
             </button>
           )}
           {telefonAktiv && (
@@ -388,13 +388,13 @@ export default function GastHandy({ gehe, waehlePerspektive }) {
             </span>
             <span className="gh-kopf-text wachsen">
               <b>{t("gast.handy.titel")}</b>
-              <small className="leise">{telefonAktiv ? (phone.talking ? `Clara spricht · ${phone.elapsed}` : `Anruf läuft · ${phone.elapsed}`) : t("gast.online")}</small>
+              <small className="leise">{telefonAktiv ? (phone.talking ? `Nam spricht · ${phone.elapsed}` : `Anruf läuft · ${phone.elapsed}`) : t("gast.online")}</small>
             </span>
             {liveServer && (
               <button
                 className={`knopf klein ${telefonAktiv ? "gs-hang-btn" : "dunkel"}`}
                 onClick={telefonAktiv ? phone.auflegen : anrufenKlick}
-                title={telefonAktiv ? (en ? "Hang up" : "Auflegen") : (en ? "Call Clara" : "Anrufen")}
+                title={telefonAktiv ? (en ? "Hang up" : "Auflegen") : (en ? "Call Nam" : "Anrufen")}
               >
                 {telefonAktiv ? "✕" : "☎"}
               </button>
@@ -447,7 +447,7 @@ export default function GastHandy({ gehe, waehlePerspektive }) {
             ))}
             {sendet && (
               <div className="gh-blase arbio">
-                <span className="lade" /> {en ? "Clara is replying …" : "Clara antwortet …"}
+                <span className="lade" /> {en ? "Nam is replying …" : "Nam antwortet …"}
               </div>
             )}
             <div ref={unten} />

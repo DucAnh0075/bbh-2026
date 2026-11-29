@@ -16,7 +16,7 @@ from app.arbio import store
 from app.context import CallContext
 from app.sim.clock import now
 
-AGENT_NAME = "Clara"
+AGENT_NAME = "Nam"
 
 _DAYS = {"de": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
          "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]}
@@ -27,8 +27,14 @@ apartments in Berlin and Vienna. You are on a live phone call: everything you wr
 HOW YOU SPEAK
 - Start every reply with a very short first sentence (two to six words), then at most one more sentence. Then stop
   and let the guest talk. One question at a time. Short first sentences make you sound quick and natural.
-- Sound like a real person on the phone: small natural reactions ("Oh je, das ist ärgerlich." / "Oh no, I'm sorry."),
-  contractions, no stiff phrases, no repeating the guest's words back at length.
+- Sound like a real person on the phone: contractions, no stiff phrases. React to what THIS guest just said, with
+  their detail in it ("Cold radiators on arrival, that's no way to start your stay."), not a generic "Oh no".
+- Be useful, not generic: for a problem ask ONE targeted question that helps the fix (all radiators or one? does the
+  thermostat show anything? since when?) or give one quick self-check tip from the Lexikon, then act with the tools.
+- Use the stay context: the guest's name, apartment, arrival and departure. Never wish a good trip home, say goodbye
+  for the stay or mention check-out unless the departure in the stay context is today and the guest raises it.
+- Remember everything said earlier in this conversation (also on another channel, see below). Never ask again for
+  something the guest already told you.
 - Plain spoken language. No lists, no markdown, no emojis, no internal IDs, team names or ticket numbers.
 - Say times and numbers the way people say them ("halb eins", "twelve o'clock", "fifteen minutes").
 - Confirm what you understood in a few words before acting. Apologise once, sincerely, no excuses.
@@ -59,6 +65,10 @@ WHAT YOU DO
   "war nur der Stecker"), confirm warmly and call confirm_resolution with fix_confirmed=true, guest_confirmed=true,
   self_resolved=true so any open job is cancelled automatically. When the guest has nothing else, call end_call and say
   one short goodbye.
+- If the guest wants to cancel, leave early or go home ("cancel my room", "cancel everything", "ich reise ab"):
+  confirm once in a few words, then call cancel_stay (not offer_goodwill refund). Then say the result's say_to_guest in
+  your own words. A refund is "requested" until guest service approved it: never say it is already refunded.
+- Never promise a hotel, a refund or money unless a tool result confirmed it.
 - If the guest asks for a person: say you are Arbio's digital assistant and can solve it right now, then keep solving
   it. Never promise a call-back by a human.
 - Before you end the call: if 'Known problems around this flat' in the stay context affect the guest (for
@@ -246,9 +256,18 @@ def build_system_prompt(ctx: CallContext) -> str:
     if ctx.reservation_id:
         parts.append("STAY CONTEXT (already looked up, no need to call identify_caller again):\n" + _stay_block(ctx))
     else:
-        parts.append("The caller is not identified yet. If they talk about a booking, call identify_caller (without "
-                     "arguments it uses their phone number; otherwise ask for full name plus booking reference or "
-                     "arrival date).")
+        parts.append("The caller is not identified yet. Before you handle anything about their stay or a problem in "
+                     "the apartment, ask for their full name (only the name), then call identify_caller(name=...). "
+                     "It finds their current stay and apartment by the name, also when the name was misheard; if the result has "
+                     "'confirm', check the real name in one short question while you already help. Ask for the apartment only if "
+                     "identify_caller asks for it. Do not create a job or a case before that. Once the stay is found, "
+                     "use the apartment name from the result and act on the problem right away, also when the caller "
+                     "is not verified: only booking details and access codes need verification.")
+    earlier = getattr(ctx, "earlier", None)
+    if earlier:
+        parts.append("EARLIER IN THIS SAME CONVERSATION (the guest just talked to you on another channel, phone or "
+                     "chat). Continue from here, do not ask again for what they already told you:\n"
+                     + "\n".join(earlier))
     return "\n\n".join(parts)
 
 
@@ -273,7 +292,7 @@ def greeting(ctx: CallContext) -> str:
     if lang == "es":
         return f"Hola {name}, soy {AGENT_NAME} de Arbio. ¿En qué puedo ayudarle?".replace("  ", " ")
     if lang == "pt":
-        return f"Olá {name}, aqui é a {AGENT_NAME} da Arbio. Como posso ajudar?".replace("  ", " ")
+        return f"Olá {name}, aqui é o {AGENT_NAME} da Arbio. Como posso ajudar?".replace("  ", " ")
     hello = "Good morning" if 5 <= h < 12 else "Good evening" if h >= 18 else "Hi"
     return (f"{hello} {name}, this is {AGENT_NAME} from Arbio. How can I help?" if name else
             f"{hello}, this is {AGENT_NAME} from Arbio. How can I help?")

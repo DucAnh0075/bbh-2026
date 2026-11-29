@@ -88,7 +88,8 @@ def test_identify_by_name_requires_a_detail(at):
     at(S02_NOW)
     ctx = CallContext(channel="text")
     res = call("identify_caller", {"name": "Daniel Okafor"}, ctx)
-    assert not res["found"] and ctx.reservation_id is None and not ctx.verified
+    # the name alone finds his current stay, but only a detail verifies him (codes, booking details)
+    assert res["found"] and ctx.reservation_id == OKAFOR and not ctx.verified
     res = call("identify_caller", {"name": "Daniel Okafor", "apartment": "Studio 11"}, ctx)
     assert res["found"] and ctx.verified and ctx.reservation_id == OKAFOR and ctx.language == "en"
 
@@ -356,11 +357,11 @@ def test_prompt_s02_knows_lock_and_building(at):
 
 def test_greetings(at):
     ctx = hoffmann_call(at)
-    assert prompt.greeting(ctx).startswith("Guten Morgen Markus Hoffmann, hier ist Clara von Arbio")
+    assert prompt.greeting(ctx).startswith("Guten Morgen Markus Hoffmann, hier ist Nam von Arbio")
     ctx2 = okafor_call(at)
-    assert prompt.greeting(ctx2) == "Good evening Daniel, this is Clara from Arbio. How can I help?"
+    assert prompt.greeting(ctx2) == "Good evening Daniel, this is Nam from Arbio. How can I help?"
     anon = CallContext(channel="text", language="de")
-    assert "Clara von Arbio" in prompt.greeting(anon) and "Herr" not in prompt.greeting(anon)
+    assert "Nam von Arbio" in prompt.greeting(anon) and "Herr" not in prompt.greeting(anon)
     assert "not identified" in prompt.build_system_prompt(anon)
 
 

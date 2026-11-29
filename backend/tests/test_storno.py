@@ -194,3 +194,25 @@ def test_storno_awaiting_charge_stoppt_abbuchung():
     assert status(p, f"finanzen/abbuchung_stoppen/{R1}#1") == "erledigt"
     assert f"gaesteservice/erstattung/{R1}#1" not in v.tickets
     assert any(k.startswith(f"gaestekommunikation/info/{R1}/abbuchung_gestoppt#1") for k in v.tickets)
+
+
+def test_gast_storniert_waehrend_reparatur_jetzt():
+    """Gast meldet einen Defekt (Reparatur heute möglich) und will dann abreisen: der Weg wird Storno, die Buchung
+    wird verkürzt und erstattet, der Eilauftrag samt Zuschlag geht zurück, repariert wird ohne Zuschlag."""
+    p = neu()
+    r1 = p.kalender.reservierung(R1)
+    r1.zahlstatus, r1.bezahlt = "paid", 480
+    buchung_m2(p)  # kein Ausweich frei
+    sag(p, "2026-12-03T09:00", "gast", "Die Dusche ist kaputt.", DUSCHE)
+    v = p.vorgaenge[1]
+    assert v.wert("weg") == "reparatur_jetzt"
+    eil = {k: tk for k, tk in v.tickets.items() if k.startswith("handwerker/auftrag")}
+    assert eil
+    annahme(p)  # „Ja, bitte stornieren.“
+    v = p.vorgaenge[1]
+    assert v.wert("weg") == "storno"
+    assert v.tickets[f"zentrale_planung/verkuerzen/{R1}#1"].status in ("ausgefuehrt", "erledigt", "versendet", "offen")
+    assert f"gaesteservice/erstattung/{R1}#1" in v.tickets
+    assert not any(n == "Zuschlag" for n, _ in v.weg.kosten)
+    for k, tk in eil.items():  # der Eilauftrag von heute ist zurückgezogen oder ohne Zuschlag neu geplant
+        assert tk.status == "zurueckgezogen" or "Zuschlag" not in str(tk.soll.betrag_eur)

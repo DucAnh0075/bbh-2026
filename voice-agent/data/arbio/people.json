@@ -654,6 +654,21 @@
     "status": "active"
   },
   {
+    "_id": "6213096e4461829f8814f0a1",
+    "type": "Owner",
+    "name": "Spreeufer Wohnen GmbH",
+    "description": "Owner of Spreeufer. Contact person Frau Vogt.",
+    "parent": null,
+    "attributes": {
+      "languages": [
+        "de",
+        "en"
+      ]
+    },
+    "contacts": [],
+    "status": "active"
+  },
+  {
     "_id": "8b9973347247df3125834540",
     "type": "Tool",
     "name": "Auto-reply",

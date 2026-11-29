@@ -202,3 +202,33 @@ async def test_run_call_wiring(monkeypatch):
     await transport._call_event_handler("on_client_disconnected", None)
     await asyncio.wait_for(task, 10)
     assert saved and saved[0] is ctx
+
+
+@pytest.mark.asyncio
+async def test_stt_ignores_turn_signal_right_after_connect(monkeypatch):
+    """Gradium's end-pointing reports a phantom turn in the first steps of a stream. It must not open a user turn:
+    that interrupted the greeting, so the caller heard silence and then an apology for nothing."""
+    import dataclasses
+
+    monkeypatch.setattr(pl, "settings", dataclasses.replace(pl.settings, gradium_api_key="gsk-test"))
+    monkeypatch.setenv("TURN_DETECTION", "gradium")
+    stt = pl.make_stt("de")
+    started = []
+
+    async def fake_start():
+        started.append(1)
+
+    monkeypatch.setattr(stt, "_start_turn", fake_start)
+    horizon = stt._settings.eot_horizon_s
+
+    def step(p):
+        return {"vad": [{"horizon_s": horizon, "inactivity_prob": p}]}
+
+    stt.begin_warmup()  # what a (re)connect does
+    await stt._handle_step(step(0.99))
+    await stt._handle_step(step(0.01))  # the phantom: "inactive" then "active" within the first 100 ms
+    assert not started
+    for _ in range(pl.STT_WARMUP_STEPS):
+        await stt._handle_step(step(0.99))
+    await stt._handle_step(step(0.01))  # real speech later in the call still opens a turn
+    assert started == [1]
