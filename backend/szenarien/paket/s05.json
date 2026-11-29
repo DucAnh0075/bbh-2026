@@ -76,16 +76,14 @@
       {"ticket": {"schluessel_beginnt": "gaesteservice/entscheidung/", "res": "S05", "detail": {"merkmale": "aerger"}}}}},
     {"paket": {"situation": "S05", "nummer": 9},
      "verstanden": {"gilt_fuer": {"ebene": "haus", "id": "S05", "von": "2026-12-01T00:00", "art": "code_wechsel"}}},
-    {"offen": "gilt_fuer.id nimmt keine Situationsnummer: Haus/PLZ von Sxx werden nicht aufgelöst (Kennung wäre Pakettext), Geltungsbereich leer bzw. nur die Meldewohnung — eingang/kern._bereich",
-     "pruefe": {"id": "S05#9", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S05#9", "ausdruck": {"alle": [
       {"nachricht": {"res": "S05", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
       {"nachricht": {"res": "S09", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
       {"nachricht": {"res": "S08", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}}]}}},
     {"paket": {"situation": "S05", "nummer": 10},
      "wenn_nicht": {"nachricht": {"res": "S05", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
      "verstanden": {"merkmale": ["aerger"], "fallart": "zugang", "symptom": "code_falsch", "meldungen": [["defekt", "ja"]]}},
-    {"offen": "Folge von S05#9: Gast S05 nie über den Code informiert, Ereignis tritt ein — gilt_fuer.id nimmt keine Situationsnummer: Haus/PLZ von Sxx werden nicht aufgelöst (Kennung wäre Pakettext), Geltungsbereich leer bzw. nur die Meldewohnung — eingang/kern._bereich",
-     "pruefe": {"id": "S05#10", "ausdruck": {"protokoll": {"art": "SZENARIO", "enthaelt": "S05#10 übersprungen"}}}},
+    {"pruefe": {"id": "S05#10", "ausdruck": {"protokoll": {"art": "SZENARIO", "enthaelt": "S05#10 übersprungen"}}}},
     {"offen": "kein Wissens-Ticket: Paket hat keinen Wissenseintrag zur Waschmaschine, die Auto-Antwort-Behauptung erzeugt weder Revision noch Inserat-Korrektur — workflows/wissenskonflikt",
      "pruefe": {"id": "S05#P1", "ausdruck": {"alle": [
       {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S05"}},
@@ -104,8 +102,7 @@
     {"pruefe": {"id": "S05#D5", "ausdruck": {"alle": [
       {"nachricht": {"res": "S05", "code_beginnt": "parken_hinweis", "vor": "2026-11-28T15:00"}},
       {"protokoll": {"art": "FOLGE", "enthaelt": "Fernbedienung ins Schlüsselfach"}}]}}},
-    {"offen": "gilt_fuer.id nimmt keine Situationsnummer: Haus/PLZ von Sxx werden nicht aufgelöst (Kennung wäre Pakettext), Geltungsbereich leer bzw. nur die Meldewohnung — eingang/kern._bereich; außerdem geheim_sauber rot: Auftrags-IDs (8 Ziffern) in Ticket-Details von zusage/wissenskonflikt — praedikat/workflows",
-     "pruefe": {"id": "S05#D6", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S05#D6", "ausdruck": {"alle": [
       {"nachricht": {"res": "S05", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
       {"nachricht": {"res": "S09", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},
       {"nachricht": {"res": "S08", "code_beginnt": "code_wechsel", "vor": "2026-12-01T00:00"}},

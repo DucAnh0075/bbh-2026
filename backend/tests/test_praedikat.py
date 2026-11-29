@@ -183,3 +183,15 @@ def test_dusche_ganz_geheim_sauber():
     p = szenario.pipeline_fuer(sz, "mini")
     szenario.abspielen(sz, p)
     assert praedikat.pruefen({"geheim_sauber": True}, p, p.welt) == (True, "kein Code im Klartext")
+
+
+def test_geheim_sauber_auftrags_ids():
+    """K5: Auftrags-IDs der Welt (jobId) sind Kennungen, kein Code; andere Ziffern bleiben Verstoß."""
+    p = _lauf([])
+    job = p.welt.auftraege[0]["id"]
+    assert praedikat.ziffern_verstoesse(f"Auftrag {job}", frozenset({job})) == []
+    assert praedikat.ziffern_verstoesse(f"Auftrag {job}")
+    assert praedikat.ziffern_verstoesse("Code 4711", frozenset({job}))
+    p.protokoll.schreiben("SZENARIO", f"Auftrag {job}")
+    ok, grund = praedikat.pruefen({"geheim_sauber": True}, p, p.welt)
+    assert ok, grund
