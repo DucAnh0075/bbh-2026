@@ -93,3 +93,9 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 - Notfall: `/dashboard?quelle=offline` spielt die Dusche ohne Server (Miniwelt).
 - Nicht geprüft: echter Anruf über `/phone` und Textmodus (kein Gemini- bzw. ElevenLabs-Schlüssel in dieser Umgebung). Die Mitschrift-Anzeige ist mit simulierten Ereignissen getestet (`/api/events/stream`).
 - Wächter: In der Dusche gibt es keine Funde, der Bildschirm zeigt dann den Leerzustand. Sobald `/waechter` Funde liefert, erscheinen sie.
+
+## Stand Session 1, Kern-Patch K1 (gepusht)
+
+- Eingebaut: Sonderweg-Haken (T20, genau an der genannten Stelle), `runde.planen(p, jetzt)` nach dem Fixpunkt (T38), Scan-Nacharbeit R41 (Fakt `nachscan=ja` mit Raum als Bezug, `allgemein` ohne Raum; veralteter Scan → `IGNORIERT … veraltet`), Codewechsel aus Mail in den Tresor (T28), Zugang (`code_bestaetigt` mit Bezug `ersatz:<wohnung>`, `ankunft_eta` als Fakt, `geraet_ereignis` als Fakt; offline wie Akku).
+- Offen für Session 2: `nicht_sauber` baut aus Fakt `nachscan` noch kein `reinigung/nachscan/<raum>#r`.
+- `praedikat.geheim_sauber` nimmt Objekt-IDs wie `8002.8103` aus.
