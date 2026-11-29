@@ -39,8 +39,7 @@
       {"ticket": {"schluessel_beginnt": "reinigung/nachkontrolle", "wohnung": "S05", "vor": "2026-11-28T15:00"}}]}}},
     {"paket": {"situation": "S05", "nummer": 4},
      "verstanden": {"anliegen": [{"art": "parken", "wert": "Auto"}], "sprache": "en"}},
-    {"offen": "Rückfrage nach erledigtem Parken-Wunsch eröffnet einen neuen Wunsch-Vorgang mit neuem Stellplatz-Hold und Zahlungslink statt nur zu antworten — workflows/wunsch, zuordnen",
-     "pruefe": {"id": "S05#4", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S05#4", "ausdruck": {"alle": [
       {"nachricht": {"res": "S05", "code_beginnt": "parken_hinweis", "anzahl_min": 2}},
       {"kein": {"ticket": {"schluessel_beginnt": "zentrale_planung/", "wohnung": "S05", "status": ["offen", "ausgefuehrt"]}}}]}}},
     {"paket": {"situation": "S05", "nummer": 5},
@@ -89,8 +88,7 @@
       {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S05"}},
       {"nachricht": {"res": "S05", "code_beginnt": "gaestekommunikation/korrektur", "vor": "2026-11-28T15:00"}},
       {"ticket": {"schluessel_beginnt": "zentrale_planung/inserat_korrektur", "wohnung": "S05"}}]}}},
-    {"offen": "Anliegen parken landet am Objekt wohnung statt zugang:garage (probleme mit objekt trennt Anliegen und Zahlung) — zuordnen, workflows/wunsch",
-     "pruefe": {"id": "S05#P2", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S05#P2", "ausdruck": {"alle": [
       {"vorgang": {"fallart": "wunsch", "wohnung": "S05", "objekt_beginnt": "zugang:garage"}},
       {"nachricht": {"res": "S05", "code_beginnt": "parken_hinweis", "vor": "2026-11-28T15:00"}},
       {"protokoll": {"art": "FOLGE", "enthaelt": "Fernbedienung ins Schlüsselfach"}},

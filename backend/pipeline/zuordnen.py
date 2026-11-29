@@ -28,6 +28,9 @@ from pipeline.modell import Signal, Verstaendnis, Vorgang
 HAUS_SYMPTOME = {"kein_warmwasser", "keine_heizung", "kein_strom", "kein_internet"}
 NEU_GRUND = "neuer Vorgang"
 FENSTER = timedelta(days=7)
+# Anliegen mit eigenem Zugangspunkt (Spec §17.1 Objekte, ABDECKUNG S05#P2): Parken ist ein
+# eigener Vorgang am Objekt `zugang:garage`, getrennt von Gerät, Sauberkeit und Haustür.
+ANLIEGEN_OBJEKT: dict[str, str] = {"parken": "zugang:garage"}
 
 
 def _zuletzt(v: Vorgang) -> datetime:
@@ -46,14 +49,40 @@ def _nach_haeusern(wohnungen: list[str], welt) -> dict[str, list[str]]:
     return gruppen
 
 
+def _anliegen_objekt(vs: Verstaendnis, objekt: str) -> str:
+    """Wunsch-Anliegen mit eigenem Objekt (`ANLIEGEN_OBJEKT`) statt `wohnung`."""
+    if objekt != "wohnung" or vs.fallart != "wunsch":
+        return objekt
+    ziele = {ANLIEGEN_OBJEKT.get(m.bezug, "wohnung") for m in vs.meldungen if m.fakt == "anliegen"}
+    return ziele.pop() if len(ziele) == 1 else objekt
+
+
+def _ohne_anliegen(vs: Verstaendnis, objekt: str) -> bool:
+    """Wunsch-Meldung ohne Anliegen und ohne Objekt (z. B. `bezahlt`, `gast_selbsthilfe`):
+    gehört zum Wunsch-Vorgang der Wohnung, gleich an welchem Objekt."""
+    return (vs.fallart == "wunsch" and objekt == "wohnung"
+            and not any(m.fakt == "anliegen" for m in vs.meldungen))
+
+
 def _bestehender(vs: Verstaendnis, vorgaenge: dict[int, Vorgang], erste: str, jetzt: datetime,
-                 objekt: str) -> Vorgang | None:
-    """Gleiche Wohnung, Fallart und Objekt (R33), offen oder jung genug."""
+                 objekt: str, res: str | None = None) -> Vorgang | None:
+    """Gleiche Wohnung, Fallart und Objekt (R33), offen oder jung genug. Ein Vorgang an einem
+    eigenen Objekt (nicht `wohnung`) derselben Buchung (Gastgeschichte) gilt ohne Fenster:
+    eine Nachfrage zum erledigten Wunsch ist kein neuer Wunsch (ABDECKUNG S05#4)."""
+    def gleich(v: Vorgang) -> bool:
+        return v.objekt == objekt or (_ohne_anliegen(vs, objekt) and (
+            v.status == "offen" or (res is not None and v.geschichte == res)))
+
+    def frisch(v: Vorgang) -> bool:
+        return (v.status == "offen" or jetzt - _zuletzt(v) <= FENSTER
+                or (res is not None and v.objekt != "wohnung" and v.geschichte == res))
+
     passend = [
         v for v in vorgaenge.values()
-        if erste in v.wohnung_ids and v.fallart == vs.fallart and v.objekt == objekt
-        and (v.status == "offen" or jetzt - _zuletzt(v) <= FENSTER)
+        if erste in v.wohnung_ids and v.fallart == vs.fallart and gleich(v) and frisch(v)
     ]
+    if _ohne_anliegen(vs, objekt) and any(v.objekt == objekt for v in passend):
+        passend = [v for v in passend if v.objekt == objekt]
     if not passend:
         return None
     offen = [v for v in passend if v.status == "offen"]
@@ -155,12 +184,13 @@ def trennen(v: Vorgang) -> None:
 
 def _gruppe(vs: Verstaendnis, vorgaenge: dict[int, Vorgang], welt, jetzt: datetime,
             neu: Callable[..., Vorgang], objekt: str, haus: str,
-            wohnungen: list[str]) -> list[tuple[Vorgang, str, bool]]:
+            wohnungen: list[str], res: str | None = None) -> list[tuple[Vorgang, str, bool]]:
     """Die Wohnungen eines Hauses (Regel 7: jede Gruppe für sich)."""
     if vs.fallart == "gebaeude" and haus:
         return _haus_regel4(vs, vorgaenge, welt, neu, haus, wohnungen)
 
-    v = _bestehender(vs, vorgaenge, wohnungen[0], jetzt, objekt)
+    objekt = _anliegen_objekt(vs, objekt)
+    v = _bestehender(vs, vorgaenge, wohnungen[0], jetzt, objekt, res)
     if v is not None:
         grund, ist_neu = f"gleiche Wohnung, Fallart {v.fallart}, Objekt {v.objekt}", False
     else:
@@ -200,8 +230,9 @@ def zuordnen_mit_grund(signal: Signal, vs: Verstaendnis, vorgaenge: dict[int, Vo
         return [(v, f"{NEU_GRUND} „Sonstiges“: {grund}", True)]
 
     ergebnis: list[tuple[Vorgang, str, bool]] = []
+    res = signal.reservierung_id
     for haus, ws in _nach_haeusern(wohnungen, welt).items():
-        ergebnis += _gruppe(vs, vorgaenge, welt, jetzt, neu, objekt, haus, ws)
+        ergebnis += _gruppe(vs, vorgaenge, welt, jetzt, neu, objekt, haus, ws, res)
     return ergebnis
 
 

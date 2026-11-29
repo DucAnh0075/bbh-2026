@@ -172,8 +172,13 @@ def test_zwei_wuensche_eine_geschichte():
     p = neu("2026-12-03T09:00")
     sag(p, "2026-12-03T09:00", "Hochstuhl und Parken?",
         [{"art": "gegenstand", "gegenstand": "High chair"}, {"art": "parken"}], R1)
-    v = wunsch_vorgang(p)
-    assert "lager/kauf/High chair#1" in v.tickets and "zentrale_planung/stellplatz#1" in v.tickets
+    # K6 (ABDECKUNG S05#P2): Parken ist ein eigener Vorgang am Objekt `zugang:garage`,
+    # beide Vorgänge gehören zur selben Gastgeschichte.
+    liste = {v.objekt: v for v in p.vorgaenge.values() if v.fallart == "wunsch"}
+    assert set(liste) == {"wohnung", "zugang:garage"}
+    assert "lager/kauf/High chair#1" in liste["wohnung"].tickets
+    assert "zentrale_planung/stellplatz#1" in liste["zugang:garage"].tickets
+    assert liste["wohnung"].geschichte == liste["zugang:garage"].geschichte == R1
 
 
 def test_keine_codes_und_ziffern_im_protokoll():
@@ -185,3 +190,24 @@ def test_keine_codes_und_ziffern_im_protokoll():
         "\n".join(z.text for z in p.protokoll.zeilen)) == []
     assert [z for z in p.protokoll.zeilen if z.art == "BLOCKER"] == []
     assert M1 in p.welt.wohnungen
+
+
+def test_parken_eigenes_objekt_und_nachfrage():
+    """K6, S05#P2/#4: Parken am Objekt `zugang:garage`; die Zahlung landet dort; eine spätere
+    Nachfrage derselben Buchung (auch nach Ablauf des 7-Tage-Fensters) wird beantwortet,
+    ohne neuen Hold und ohne neuen Zahlungslink."""
+    p = neu("2026-12-01T09:00")
+    sag(p, "2026-12-01T09:00", "Wir kommen mit dem Auto.", [{"art": "parken", "wert": "Auto"}], R1)
+    v = wunsch_vorgang(p)
+    assert v.objekt == "zugang:garage"
+    p.vorspulen(t("2026-12-01T09:30"))
+    p.einliefern(eingang.nachricht(t("2026-12-01T09:30"), "team", "Team", "bezahlt", p.welt,
+                                   reservierung=R1,
+                                   verstanden={"fallart": "wunsch", "meldungen": [["bezahlt", "ja"]]}))
+    assert wunsch_vorgang(p) is v and v.wert("bezahlt") == "ja"
+    sag(p, "2026-12-09T15:12", "Wo ist die Fernbedienung?", [{"art": "parken", "wert": "Auto"}], R1)
+    assert wunsch_vorgang(p) is v
+    hinweise = [s for s in v.tickets if "parken_hinweis" in s]
+    assert len(hinweise) == 2 and any(":nachfrage1#" in s for s in hinweise)
+    assert [s for s in v.tickets if s.startswith("zentrale_planung/")] == ["zentrale_planung/stellplatz#1"]
+    assert len([s for s in v.tickets if "zahlungslink" in s]) == 1

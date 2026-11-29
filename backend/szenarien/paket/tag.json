@@ -3254,7 +3254,6 @@
    "herkunft": "s05#17"
   },
   {
-   "offen": "Rückfrage nach erledigtem Parken-Wunsch eröffnet einen neuen Wunsch-Vorgang mit neuem Stellplatz-Hold und Zahlungslink statt nur zu antworten — workflows/wunsch, zuordnen",
    "pruefe": {
     "id": "TAG:S05#4",
     "ausdruck": {
@@ -6602,7 +6601,6 @@
    "herkunft": "s05#33"
   },
   {
-   "offen": "Anliegen parken landet am Objekt wohnung statt zugang:garage (probleme mit objekt trennt Anliegen und Zahlung) — zuordnen, workflows/wunsch",
    "pruefe": {
     "id": "TAG:S05#P2",
     "ausdruck": {

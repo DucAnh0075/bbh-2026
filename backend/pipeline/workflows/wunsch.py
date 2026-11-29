@@ -106,6 +106,13 @@ def _anliegen(v) -> list[dict]:
     return list(gesehen.values())
 
 
+def _nachfragen(v, art: str) -> list:
+    """Spätere Meldungen desselben Anliegens (nach der ersten): Nachfragen des Gastes."""
+    eintraege = sorted((e for e in v.tagebuch if e.fakt == "anliegen" and e.bezug == art),
+                       key=lambda e: (e.gemeldet_um, e.nr))
+    return eintraege[1:]
+
+
 def _res(v, k):
     rid = v.geschichte or (v.dringlichkeit.reservierung_id if v.dringlichkeit else None)
     if rid is None:
@@ -371,6 +378,11 @@ def _parken(v, k, res, w: str, a: dict, r: int) -> list[SollTicket]:
     fern = _fernbedienung(k, w)
     if fern is not None:
         out.append(_nachricht(v, k, res, "parken_hinweis", seit, wohnung=wohnung, ort=fern[3]))
+        # Nachfrage zum selben Anliegen (z. B. an der Garage): nur antworten, kein neuer Hold,
+        # kein neuer Zahlungslink (ABDECKUNG S05#4).
+        for n, e in enumerate(_nachfragen(v, "parken"), start=1):
+            out.append(_nachricht(v, k, res, "parken_hinweis", e.gemeldet_um,
+                                  slug=f"nachfrage{n}", wohnung=wohnung, ort=fern[3]))
     if betrag <= 0 or _bezahlt(v, res, zahlungslink):
         tipp = _tipp(v, {"parking", "garage"}, ("garage", "tor "))
         out.append(_nachricht(v, k, res, "parken_zufahrt", seit, wohnung=wohnung,
