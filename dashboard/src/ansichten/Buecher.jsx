@@ -278,11 +278,11 @@ function BuchungZeile({ t, b, titel, gegen, hinweis, frisch, verwaist }) {
         {gegen && <span className="bu-pfeil" aria-hidden>↳</span>}
         {t.w("buchung", b.art)}
         {verwaist && <span className="leise klein"> · {t("buecher.verwaist")}</span>}
+        {hinweis && <span className="bu-null">{hinweis}</span>}
       </td>
       <td className={`mono rechts nowrap ${betrag < 0 ? "negativ" : ""}`}>{euro(betrag)}</td>
       <td className="mono klein leise abschneiden bu-ticket" title={ohneCodes(b.ticket || b.ticket_id || "")}>
         {ohneCodes(ticketKurz(b.ticket || b.ticket_id, b.art))}
-        {hinweis && <span className="bu-null">{hinweis}</span>}
       </td>
       <td className="mono klein nowrap" title={ohneCodes(titel[b.vorgang_id] || "")}>{b.vorgang_id != null ? `V${b.vorgang_id}` : "–"}</td>
     </tr>

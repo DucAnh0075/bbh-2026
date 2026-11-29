@@ -32,7 +32,7 @@
 .bu-tabelle .negativ { color: var(--fg-stark); }
 .bu-tabelle tr.gegen td:nth-child(2) { padding-left: 22px; }
 .bu-pfeil { color: var(--muted); margin-right: 6px; margin-left: -14px; display: inline-block; width: 10px; }
-.bu-ticket { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bu-ticket { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bu-null { margin-left: 8px; font-family: var(--font-sans); font-size: 11px; color: var(--fg); background: var(--flaeche-2); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
 
 .bu-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 18px; }
