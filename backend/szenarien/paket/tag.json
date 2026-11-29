@@ -5302,7 +5302,6 @@
    "herkunft": "s02#27"
   },
   {
-   "offen": "Auf die Nachfrage mit Merkmal `kurz` geht keine neue Gastnachricht raus; Länge ≤ 300 Zeichen ist zudem im Prädikat nicht prüfbar (workflows/zugang, formulieren, praedikat)",
    "pruefe": {
     "id": "TAG:S02#8",
     "ausdruck": {
@@ -6775,7 +6774,6 @@
    "herkunft": "s08#13"
   },
   {
-   "offen": "Code-Wechsel ab 01.12. kommt nur über die Mail mit Geltung Haus (gilt_fuer ebene haus braucht die Haus-ID; das Szenario kann sie nicht als Sxx nennen), und praedikat kann die Anreise am 04.12. (keine Situationsbuchung) nicht nennen — kern._bereich/information.code_schluessel, praedikat",
    "pruefe": {
     "id": "TAG:S08#3",
     "ausdruck": {
@@ -6861,7 +6859,6 @@
     }
    },
    "titel": "Antwort auf die ETA (vor dem Ereignis 4 Nachrichten an S14: Bringen, Parken, Kauf, Guide)",
-   "offen": "keine Gastantwort auf die ETA-Frage: workflows/zugang reagiert nur auf Schlossprobleme, kein Info-Ticket zu ankunft_eta (Italienisch braucht Stufe-4-Aufnahme) — workflows/zugang",
    "zeit": "2026-12-02T19:15",
    "herkunft": "s14#9"
   },
