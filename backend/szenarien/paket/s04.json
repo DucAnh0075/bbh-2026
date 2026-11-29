@@ -1,0 +1,84 @@
+{
+  "name": "s04",
+  "beschreibung": "Paket S04 (Spec §34): kalte Dusche im Vorderhaus. Die ungelesene Wartungsmail wird zum Haus-Vorgang, beide Gäste des Hauses bekommen die Info, Arbio fasst die Haustechnik nicht an.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {"vorlauf": true},
+    {
+      "zeit": "2026-11-28T10:00",
+      "titel": "Vorlauf Stufe 0: ungelesene Wartungsmail der Hausverwaltung, vom Eigentümer weitergeleitet",
+      "mail": 2, "als": "hausverwaltung",
+      "verstanden": {"fallart": "gebaeude", "symptom": "kein_warmwasser", "wohnungen": ["S04", "S02"],
+                     "meldungen": [["umfang_bestaetigt", "ja"], ["dauer_bis", "2026-11-28T16:00"]]}
+    },
+    {"offen": "Haus-Vorgang und beide Infos klappen; „verspätet um N Std.“ fehlt: ohne Stufe-0-Aufzeichnung kein Postfach-Fund (waechter/postfach, gemini Stufe 0); Haus-Geltung `gilt_fuer` ebene haus braucht die Haus-ID, die das Szenario nicht nennen darf (kern._bereich löst keine Situationsnummer auf)",
+     "pruefe": {"id": "S04#D1", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "gebaeude", "wohnung": "S04"}},
+      {"nachricht": {"res": "S04", "code_beginnt": "haus_stoerung"}},
+      {"nachricht": {"res": "S02", "code_beginnt": "haus_stoerung", "vor": "2026-11-28T23:30"}},
+      {"protokoll": {"art": "WAECHTER", "enthaelt": "postfach"}}
+    ]}}},
+    {"verlauf": {"situation": "S04", "index": 4},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_warmwasser", "meldungen": [["defekt", "ja"]], "sprache": "en"}},
+    {"verlauf": {"situation": "S04", "index": 6},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_warmwasser", "meldungen": [["defekt", "ja"]], "sprache": "en"}},
+    {"pruefe": {"id": "S04#P1", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "gebaeude", "wohnung": "S04"}},
+      {"vorgang": {"fallart": "defekt", "wohnung": "S04", "weg": "extern"}},
+      {"protokoll": {"art": "WEG", "enthaelt": "Haus-Vorgang"}},
+      {"kein": {"ticket": {"schluessel_beginnt": "handwerker/auftrag", "wohnung": "S04"}}}
+    ]}}},
+    {"offen": "Störungs-Sperre greift nicht: Wissenseintrag des Hauses trägt Tag `technical`, THEMA_SYMPTOME erwartet `hot_water`/`heating` (workflows/wissenskonflikt.stoerungen)",
+     "pruefe": {"id": "S04#D2", "ausdruck": {"alle": [
+      {"vorgang": {"fallart": "wissenskonflikt", "wohnung": "S04"}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/wissen_sperren/", "wohnung": "S04", "status": ["erledigt"]}}
+    ]}}},
+    {"offen": "Ticket an die Hausverwaltung ohne Hinweis auf die Notrufnummer aus dem Wissen (workflows/gebaeude)",
+     "pruefe": {"id": "S04#D3", "ausdruck": {"alle": [
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/hausverwaltung#1", "wohnung": "S04"}},
+      {"protokoll": {"art": "NEU", "enthaelt": "Notruf"}},
+      {"kein": {"ticket": {"schluessel_beginnt": "handwerker/"}}},
+      {"geheim_sauber": {}}
+    ]}}},
+    {"paket": {"situation": "S04", "nummer": 1},
+     "verstanden": {"fallart": "defekt", "symptom": "kein_warmwasser", "sprache": "en"}},
+    {"pruefe": {"id": "S04#1", "ausdruck": {"alle": [
+      {"fakt": {"fakt": "dauer_bis", "wert": "2026-11-28T16:00", "fallart": "gebaeude", "wohnung": "S04"}},
+      {"nachricht": {"res": "S04", "code_beginnt": "haus_stoerung"}}
+    ]}}},
+    {"paket": {"situation": "S04", "nummer": 2},
+     "wenn": {"ticket": {"schluessel_beginnt": "objektbetreuung/runde/", "status": ["ausgefuehrt", "erledigt"]}},
+     "verstanden": {"fallart": "gebaeude", "symptom": "kein_warmwasser",
+                    "meldungen": [["ursache_extern", "hausverwaltung"]]}},
+    {"offen": "Kein Vor-Ort-Stopp für den Haus-Vorgang, Bedingung nie erfüllt; `ursache_extern` fehlt zudem in gebaeude.FAKTEN (runde, workflows/gebaeude)",
+     "pruefe": {"id": "S04#2", "ausdruck": {"fakt": {"fakt": "ursache_extern", "wert": "hausverwaltung", "wohnung": "S04"}}}},
+    {"paket": {"situation": "S04", "nummer": 3},
+     "verstanden": {"fallart": "gebaeude", "symptom": "kein_warmwasser", "merkmale": ["aerger"], "sprache": "en",
+                    "meldungen": [["dauer_bis", "2026-11-30T12:00"]]}},
+    {"offen": "`dauer_bis` nach der Abreise erzeugt weder Entschädigung (Lead) noch Storno-Option für Gast S02 noch Heizlüfter in Runde 2 (workflows/gebaeude, workflows/entschaedigung, workflows/sonderweg)",
+     "pruefe": {"id": "S04#3", "ausdruck": {"alle": [
+      {"fakt": {"fakt": "dauer_bis", "wert": "2026-11-30T12:00", "fallart": "gebaeude", "wohnung": "S04"}},
+      {"ticket": {"schluessel_beginnt": "lead_gaesteservice/entschaedigung", "res": "S04"}},
+      {"nachricht": {"res": "S02", "code_beginnt": "haus_stoerung", "anzahl_min": 2, "vor": "2026-11-28T23:30"}},
+      {"ticket": {"schluessel_beginnt": "objektbetreuung/sonderweg/ersatzgeraet_bringen", "wohnung": "S04"}}
+    ]}}},
+    {"paket": {"situation": "S04", "nummer": 4},
+     "wenn": {"ticket": {"schluessel_beginnt": "objektbetreuung/nachhaken#1", "wohnung": "S04"}},
+     "verstanden": {"fallart": "gebaeude", "symptom": "kein_warmwasser",
+                    "meldungen": [["antwort", "Wochenend-Ansage, Rückruf Montag; Notdienst einer Heizungsfirma genannt", "objektbetreuung/nachhaken#1"]]}},
+    {"offen": "Leitungs-Frage entsteht nach 60 Min., trägt aber keinen Kostenträger `eigentuemer` (workflows/gebaeude, kostentraeger)",
+     "pruefe": {"id": "S04#4", "ausdruck": {"ticket": {"schluessel_beginnt": "objektbetreuung/leitung#1", "wohnung": "S04",
+                                                     "detail": {"traeger": "eigentuemer"}}}}},
+    {
+      "zeit": "2026-11-28T23:40", "schluessel": "S04#5",
+      "titel": "Paket-Ereignis S04#5 mit der Buchung aus S02 (aus_paket nimmt sonst die Buchung von S04): Anreise im selben Vorderhaus",
+      "als": "gast", "absender": "Gast", "reservierung": "S02", "text": "Anreise",
+      "verstanden": {"fallart": "gebaeude", "symptom": "kein_warmwasser", "meldungen": [["eingezogen", "ja"]], "sprache": "en"}
+    },
+    {"pruefe": {"id": "S04#5", "ausdruck": {"alle": [
+      {"vorgang": {"wohnung": "S02", "fallart": "gebaeude"}},
+      {"protokoll": {"art": "VERKNÜPFT", "enthaelt": "Anreise in der Geltungszeit"}}
+    ]}}}
+  ]
+}
