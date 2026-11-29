@@ -1,0 +1,168 @@
+{
+  "name": "s01",
+  "beschreibung": "Paket-Situation S01 (Spec §34): Therme fällt am Samstag aus, Kind im Haus, Techniker nur im Notdienst, Eigentümer abwesend; gemeinsame Ursache mit S12.",
+  "start": "2026-11-28T10:00",
+  "stufe2": true,
+  "schritte": [
+    {"vorlauf": true},
+    {
+      "verlauf": {"situation": "S01", "index": 4},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung",
+                     "meldungen": [["defekt", "ja"]], "merkmale": ["kind"], "sprache": "en"}
+    },
+    {
+      "verlauf": {"situation": "S01", "index": 6},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung",
+                     "meldungen": [["defekt", "nein"]], "sprache": "en"}
+    },
+    {
+      "verlauf": {"situation": "S01", "index": 8},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung",
+                     "meldungen": [["ueberbrueckung", "Heizlüfter"]],
+                     "zusagen": [{"art": "rueckmeldung", "abteilung": "gaestekommunikation"}]}
+    },
+    {
+      "verlauf": {"situation": "S01", "index": 9},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung",
+                     "meldungen": [["sonderweg", "[\"ersatzgeraet_bringen\"]"]], "sprache": "en"}
+    },
+
+    {"zeit": "2026-11-28T10:01", "pruefe": {"id": "S01#P1", "ausdruck": {"alle": [
+      {"vorgang": {"wohnung": "S01", "fallart": "defekt", "reparatur": "dringend"}},
+      {"fakt": {"wohnung": "S01", "fakt": "gast_meldet_behoben", "wert": "ja"}},
+      {"fakt": {"wohnung": "S01", "fakt": "defekt", "wert": "ja"}},
+      {"protokoll": {"art": "WIDERSPR", "enthaelt": "Entwarnung durch den Gast zählt hier nicht"}},
+      {"protokoll": {"art": "PRIO", "enthaelt": "{name:S03} eigener offener Vorgang"}},
+      {"protokoll": {"art": "PRIO", "enthaelt": "{name:S04} "}}
+    ]}}},
+    {"zeit": "2026-11-28T10:01", "offen": "Ersatzgerät kommt erst über den Storno-Weg (sonderweg.ergaenzen nur mit Überbrückungs-Ticket), ohne Detail vor_ort und ohne Lager-Entnahme; workflows/sonderweg, lager", "pruefe": {"id": "S01#P2", "ausdruck": {"alle": [
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/sonderweg/ersatzgeraet_bringen#1",
+                  "detail": {"vor_ort": "ja"}}},
+      {"protokoll": {"art": "LAGER", "enthaelt": "-1"}}
+    ]}}},
+    {"zeit": "2026-11-28T10:01", "offen": "Kern ruft ursache.pruefen nicht (Belegliste, Angebot holen); Angebotsbetrag käme nur aus Stufe 0 auf Mails; kern/ursache, gemini Stufe 0", "pruefe": {"id": "S01#D1", "ausdruck": {"alle": [
+      {"vorgang": {"wohnung": "S01", "fallart": "ursache"}},
+      {"fakt": {"wohnung": "S01", "fallart": "ursache", "fakt": "beleg"}},
+      {"fakt": {"wohnung": "S01", "fallart": "ursache", "fakt": "angebot_eur"}},
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#1"}}
+    ]}}},
+    {"zeit": "2026-11-28T10:01", "offen": "Ursache-Vorgang aus Wächter fruehere wird nicht verknüpft, Kern-Haken ursache.pruefen fehlt; kern/ursache", "pruefe": {"id": "S01#D2", "ausdruck": {"alle": [
+      {"protokoll": {"art": "WAECHTER", "enthaelt": "1 frühere Meldung"}},
+      {"fakt": {"wohnung": "S01", "fallart": "defekt", "fakt": "fruehere_meldungen", "wert": "1"}},
+      {"vorgang": {"wohnung": "S01", "fallart": "ursache"}},
+      {"protokoll": {"art": "VERKNÜPFT", "enthaelt": ": Ursache heizung"}}
+    ]}}},
+    {"zeit": "2026-11-28T10:01", "offen": "Karte nennt die Stunden nicht als offenen Posten, Auftrag hat festen Betrag statt betrag_offen; wegwahl, workflows/defekt", "pruefe": {"id": "S01#D5", "ausdruck": {"alle": [
+      {"vorgang": {"wohnung": "S01", "fallart": "defekt", "weg": "reparatur_jetzt"}},
+      {"protokoll": {"art": "WEG", "enthaelt": "Zuschlag"}},
+      {"protokoll": {"art": "WEG", "enthaelt": "Stunden offen"}},
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "handwerker/auftrag#1", "status": ["wartet_freigabe"]}}
+    ]}}},
+
+    {
+      "paket": {"situation": "S01", "nummer": 1},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung", "merkmale": ["aerger"], "sprache": "en"}
+    },
+    {"zeit": "2026-11-28T10:21", "offen": "Ärger-Nachricht ohne neuen Stand erzeugt keine neue Gastnachricht mit Stand und Uhrzeit; workflows/gast_info", "pruefe": {"id": "S01#1", "ausdruck": {"alle": [
+      {"nachricht": {"res": "S01", "anzahl_min": 2}},
+      {"kein": {"protokoll": {"art": "NEU", "enthaelt": "aerger"}}}
+    ]}}},
+
+    {
+      "zeit": "2026-11-28T10:30", "annahme": true,
+      "titel": "Lead Objektbetreuung gibt den Notdienst-Auftrag frei",
+      "freigeben": "V21/handwerker/auftrag#1", "absender": "Lead Objektbetreuung"
+    },
+
+    {
+      "paket": {"situation": "S01", "nummer": 2},
+      "wenn": {"ticket": {"wohnung": "S01", "schluessel_beginnt": "handwerker/auftrag#",
+                          "status": ["ausgefuehrt", "erledigt"]}},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung",
+                     "meldungen": [["handwerker_unterwegs", "ja"], ["techniker_eta_h", "4.5"]]}
+    },
+    {"zeit": "2026-11-28T11:41", "offen": "Kostenkarte kennt keine Terminoptionen (heute mit Zuschlag / Montag normal); wegwahl.karte", "pruefe": {"id": "S01#2", "ausdruck": {"alle": [
+      {"kein": {"protokoll": {"art": "SZENARIO", "enthaelt": "S01#2 übersprungen"}}},
+      {"protokoll": {"art": "WEG", "enthaelt": "heute mit Zuschlag"}},
+      {"protokoll": {"art": "WEG", "enthaelt": "Montag"}}
+    ]}}},
+
+    {
+      "paket": {"situation": "S01", "nummer": 3},
+      "wenn": {"eines": [
+        {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#"}},
+        {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/sonderweg/eigentuemer_fragen#"}}
+      ]},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung",
+                     "meldungen": [["eigentuemer_erreichbar", "nein"]]}
+    },
+    {"zeit": "2026-11-28T12:11", "offen": "Bedingung nie erfüllt: kein Eigentümer-Kontakt, weil Eigentümer-Limit und Kosten nicht aus den Daten kommen; fakten, workflows/defekt", "pruefe": {"id": "S01#3", "ausdruck": {"alle": [
+      {"fakt": {"wohnung": "S01", "fakt": "eigentuemer_erreichbar", "wert": "nein"}},
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "handwerker/auftrag#", "detail": {"freigabe": "leitung"}}},
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/eigentuemer_info#1"}}
+    ]}}},
+
+    {
+      "paket": {"situation": "S01", "nummer": 4},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung",
+                     "merkmale": ["gesundheit", "kind"], "sprache": "en",
+                     "anliegen": [{"art": "hotel"}]}
+    },
+    {"zeit": "2026-11-28T13:31", "offen": "LAGE braucht Stufe 2 mit KI (Test ohne Aufnahme: KeineKI); Anliegen hotel erzeugt kein Sonderweg-Ticket hotel_nacht; lage/gemini, workflows/sonderweg", "pruefe": {"id": "S01#4", "ausdruck": {"alle": [
+      {"protokoll": {"art": "LAGE"}},
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "zentrale_planung/sonderweg/hotel_nacht#1",
+                  "status": ["wartet_freigabe"]}}
+    ]}}},
+
+    {
+      "paket": {"situation": "S01", "nummer": 5},
+      "wenn": {"ticket": {"wohnung": "S01", "schluessel_beginnt": "handwerker/auftrag#",
+                          "status": ["ausgefuehrt", "erledigt"]}},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung",
+                     "meldungen": [["teil_noetig", "Zündelektrode"],
+                                   ["reparatur_fruehestens", "2026-11-30"],
+                                   ["handwerker_vor_ort", "ja"]]}
+    },
+    {"zeit": "2026-11-28T16:46", "pruefe": {"id": "S01#5", "ausdruck": {"alle": [
+      {"protokoll": {"art": "WEG", "enthaelt": "reparatur_jetzt → storno"}},
+      {"ticket": {"wohnung": "S01", "res": "S01", "schluessel_beginnt": "gaestekommunikation/storno_angebot/"}},
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/ueberbrueckung#"}},
+      {"vorgang": {"wohnung": "S01", "fallart": "anreise_gefaehrdet"}}
+    ]}}},
+    {"zeit": "2026-11-28T16:46", "pruefe": {"id": "S01#D3", "ausdruck": {"alle": [
+      {"vorgang": {"wohnung": "S01", "fallart": "anreise_gefaehrdet"}},
+      {"protokoll": {"art": "VERKNÜPFT", "enthaelt": ": anreise_gefaehrdet"}}
+    ]}}},
+
+    {
+      "paket": {"situation": "S01", "nummer": 6},
+      "verstanden": {"fallart": "defekt", "symptom": "therme_stoerung", "merkmale": ["aerger"],
+                     "sprache": "en", "anliegen": [{"art": "umzug"}, {"art": "storno"}]}
+    },
+    {"zeit": "2026-11-28T17:11", "offen": "Anliegen umzug/storno landen am Vorgang anreise_gefaehrdet (jüngster der Gastgeschichte) statt am Defekt; keine neue Gastnachricht mit Storno-Angebot und Hotel-Stand; kern._anliegen, workflows/gast_info", "pruefe": {"id": "S01#6", "ausdruck": {"alle": [
+      {"kein": {"ticket": {"wohnung": "S01", "schluessel_beginnt": "zentrale_planung/hold#"}}},
+      {"protokoll": {"art": "NACHRICHT", "enthaelt": "/storno_angebot/", "anzahl": 1}},
+      {"nachricht": {"res": "S01", "anzahl_min": 3}}
+    ]}}},
+    {"zeit": "2026-11-28T20:01", "pruefe": {"id": "S01#D4", "ausdruck": {"alle": [
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "handwerker/teilkauf/Zündelektrode#1"}},
+      {"protokoll": {"art": "FRIST", "enthaelt": "teilkauf/Zündelektrode#1: Frist 28.11. 20:00"}}
+    ]}}},
+
+    {
+      "paket": {"situation": "S01", "nummer": 7},
+      "wenn": {"eines": [
+        {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#"}},
+        {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/sonderweg/eigentuemer_fragen#"}}
+      ]},
+      "verstanden": {"fallart": "ursache", "symptom": "therme_stoerung",
+                     "meldungen": [["termin", "2026-11-30T12:00"]]}
+    },
+    {"zeit": "2026-11-30T09:16", "offen": "Bedingung nie erfüllt: kein Eigentümer-Anruf-Ticket am Ursache-Vorgang (siehe S01#D1, S01#3); kern/ursache", "pruefe": {"id": "S01#7", "ausdruck": {"alle": [
+      {"vorgang": {"wohnung": "S01", "fallart": "ursache"}},
+      {"ticket": {"wohnung": "S01", "schluessel_beginnt": "objektbetreuung/eigentuemer_anruf#"}},
+      {"fakt": {"wohnung": "S01", "fallart": "ursache", "fakt": "termin", "wert": "2026-11-30T12:00"}},
+      {"fakt": {"wohnung": "S01", "fallart": "ursache", "fakt": "angebot_eur"}}
+    ]}}}
+  ]
+}
