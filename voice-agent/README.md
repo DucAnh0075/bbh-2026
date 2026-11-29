@@ -114,7 +114,7 @@ The agent can hand every reported problem to the ticket pipeline in `../backend`
 `../backend/docs/INTEGRATION.md` (§2 bridge, §5 API). Code: `app/bruecke.py` (router, switch, tool hooks),
 `app/bruecke_echt.py` (real pipeline, mirror into the case store), `app/bruecke_beispiel.py` (example mode).
 
-- Install once: `.venv\Scripts\python -m pip install -e ..ackend --config-settings editable_mode=compat`
+- Install once: `.venv\Scripts\python -m pip install -e ..\backend --config-settings editable_mode=compat`
 - `PIPELINE=an` in `.env` (default `aus`): `create_job`, `handle_emergency`, `confirm_resolution`, `relocate_guest`
   and money from `offer_goodwill` go to the pipeline as pre-understood signals (no extra Gemini call in the call).
   Departments' tickets show up on the call's case on `/ops` (withdrawn tickets stay visible as *failed* with the
