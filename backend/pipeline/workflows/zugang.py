@@ -55,8 +55,10 @@ def _objekt(v) -> str:
 
 
 def _runde_seit(v) -> datetime:
-    """Beginn der laufenden Runde: letzter Wechsel `defekt` nein → ja."""
-    beginn, vorher, obj = v.eroeffnet_um, None, _objekt(v)
+    """Beginn der laufenden Runde: letzter Wechsel `defekt` nein → ja, sonst der erste
+    Eintrag (Wächter-Vorgänge sind nach R55 erst nach ihrem ersten Eintrag eröffnet)."""
+    beginn = min([v.eroeffnet_um, *(e.gemeldet_um for e in v.tagebuch)])
+    vorher, obj = None, _objekt(v)
     for e in sorted((e for e in v.tagebuch if e.fakt == "defekt" and e.bezug == obj),
                     key=lambda e: (e.gemeldet_um, e.nr)):
         if e.wert == "ja" and vorher == "nein":
@@ -110,10 +112,13 @@ def _akku_ok(v) -> bool:
 
 
 def _fehlschlaege(v) -> list:
-    """`defekt=ja` am Zugangspunkt, das kein Akkustand ist: Gerät ohne Akkustand im selben
-    Signal („Code eingegeben, Schloss nicht erreichbar“) oder eine Meldung eines Menschen."""
+    """`defekt=ja` am Zugangspunkt, das kein Akkustand ist: Gerät mit Ereignis
+    `code_ohne_schloss` (kein Akkustand, kein `akku`/`offline` im selben Signal) oder eine
+    Meldung eines Menschen."""
     obj = _objekt(v)
-    mit_akku = {e.signal_id for e in v.tagebuch if e.fakt == "akku_prozent"}
+    mit_akku = {e.signal_id for e in v.tagebuch
+                if e.fakt == "akku_prozent"
+                or (e.fakt == "geraet_ereignis" and e.wert in ("akku", "offline"))}
     return sorted((e for e in _runde(v)
                    if e.fakt == "defekt" and e.wert == "ja" and e.bezug == obj
                    and not (e.rolle == "geraet" and e.signal_id in mit_akku)

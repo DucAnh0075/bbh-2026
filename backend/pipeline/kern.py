@@ -105,6 +105,10 @@ GERAET_PROBLEM: dict[str, tuple[str, str | None]] = {
     "haustuer": ("zugang_fehlgeschlagen", "zugang:building_door"),
 }
 KALENDER_ARTEN = frozenset({"kalender", "hold", "sperre"})
+# Live-Nachrichten, die in den Gesprächsverlauf gehören (W3), und Rollen, die keine sind.
+GESPRAECH_QUELLEN = frozenset({"chat", "voice", "mail", "telefon"})
+KEIN_GESPRAECH = frozenset({"system", "aussenwelt", "geraet", "kalender", "scan", "gemini",
+                            "handwerker", "lager", "reinigung", "hausverwaltung"})
 
 
 def _modul(name: str):
@@ -169,6 +173,8 @@ class Pipeline:
         self._still = False                      # Wächter nicht in verschachtelten Aufrufen
         self._scan_um: dict[str, datetime] = {}  # Wohnung → Aufnahmezeit des letzten gültigen Scans
         self._in_runde = False                   # runde.planen nicht verschachtelt
+        self.vorlauf_um: datetime | None = None   # gesetzt von vorlauf.vorlauf; Wächter ab hier
+        self._widerspr: set[tuple[int, str]] = set()   # Workflow-Widersprüche (§19 Schritt 7)
 
     # ------------------------------------------------------------------ Hilfen
 
@@ -268,8 +274,10 @@ class Pipeline:
         def neu(fallart: str, symptom: str | None, wohnung_ids: list[str], haus_id: str,
                 objekt: str = "wohnung") -> Vorgang:
             vid = max(self.vorgaenge, default=0) + 1
+            # R55: Wächter-Vorgänge zählen ab der Entdeckung; das Tagebuch behält signal.zeit.
+            eroeffnet = self.uhr.jetzt() if signal.quelle == waechter.QUELLE else signal.zeit
             v = Vorgang(id=vid, fallart=fallart, symptom=symptom, wohnung_ids=list(wohnung_ids),
-                        haus_id=haus_id, eroeffnet_um=signal.zeit, objekt=objekt or "wohnung",
+                        haus_id=haus_id, eroeffnet_um=eroeffnet, objekt=objekt or "wohnung",
                         geschichte=signal.reservierung_id or signal.res_bezug)
             self.vorgaenge[vid] = v
             return v
@@ -334,6 +342,7 @@ class Pipeline:
             return self.protokoll.zeilen[start:]
         self.verarbeitet.add(signal.id)
         self._schreiben("EINGANG", self._eingang_text(signal), signal.vorgang_id)
+        self._gespraech_merken(signal)
         still, self._still = self._still, True
         try:
             self._verarbeiten(signal)
@@ -342,6 +351,25 @@ class Pipeline:
         if not still:                       # §18: nach jedem Signal die Wächter
             self._waechter(self.uhr.jetzt())
         return self.protokoll.zeilen[start:]
+
+    def _gespraech_merken(self, signal: Signal) -> None:
+        """Live-Nachricht von Gast oder Team an `welt.gespraeche[res]` (W3 sieht sie).
+        Was schon im Verlauf steht (Vorlauf, Szenario-Index), kommt nicht doppelt."""
+        res = signal.reservierung_id or signal.res_bezug
+        if (signal.quelle not in GESPRAECH_QUELLEN or signal.rolle in KEIN_GESPRAECH
+                or not res or not signal.text):
+            return
+        gespraeche = getattr(self.welt, "gespraeche", None)
+        if gespraeche is None:
+            return
+        text = geheim.schutz(signal.text)
+        liste = gespraeche.setdefault(res, [])
+        if any(n.get("zeit") == signal.zeit and n.get("rolle") == signal.rolle
+               and n.get("text") in (signal.text, text) for n in liste):
+            return
+        liste.append({"zeit": signal.zeit, "rolle": signal.rolle,
+                      "absender": signal.absender, "text": text})
+        liste.sort(key=lambda n: n.get("zeit") or signal.zeit)
 
     def _verarbeiten(self, signal: Signal) -> None:
         if signal.quelle == "kalender":
@@ -554,7 +582,7 @@ class Pipeline:
                                                ensure_ascii=False), a.art)
             fallart = ANLIEGEN_FALLART.get(a.art, "sonstiges")
             if fallart is None:
-                ziel = self._geschichte(res, w, ausser=frozenset({"zusage"}))
+                ziel = self._geschichte(res, w, ausser=frozenset({"zusage", "hinweis"}))
                 if ziel is not None:
                     self._schreiben("ZUORDNEN", f"V{ziel.id}: Anliegen {a.art} an den Vorgang "
                                                 "der Gastgeschichte", ziel.id)
@@ -1105,6 +1133,10 @@ class Pipeline:
                 self._schreiben("WEG", zahlenschutz(" · ".join(teile)), v.id)
 
         # 5. Soll und Abgleich
+        for text in getattr(w, "widersprueche", lambda v, k: [])(v, k):
+            if (v.id, text) not in self._widerspr:
+                self._widerspr.add((v.id, text))
+                self._schreiben("WIDERSPR", zahlenschutz(text), v.id)
         soll = list(w.soll(v, k)) + self._kern_soll(v)
         soll += self._sonderweg(v, k, soll)
         erledigt = set(w.erledigt(v, k)) | self._kern_erledigt(v)
@@ -1178,8 +1210,9 @@ class Pipeline:
             details=(("res", self._nachfragen_res[v.id] or ""),), nachweis="gast_bestaetigt")]
 
     def _runde_seit(self, v: Vorgang) -> datetime:
-        """Beginn der laufenden Runde: letzter Wechsel von `defekt` nein → ja (sonst Eröffnung)."""
-        beginn, vorher = v.eroeffnet_um, None
+        """Beginn der laufenden Runde: letzter Wechsel von `defekt` nein → ja (sonst Eröffnung
+        oder, bei Wächter-Vorgängen nach R55, der erste Tagebuch-Eintrag davor)."""
+        beginn, vorher = min([v.eroeffnet_um, *(e.gemeldet_um for e in v.tagebuch)]), None
         bezug = self._objekt_bezug(v)
         for e in sorted((e for e in v.tagebuch if e.fakt == "defekt" and e.bezug == bezug),
                         key=lambda e: (e.gemeldet_um, e.nr)):

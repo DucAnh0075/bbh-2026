@@ -4,7 +4,8 @@ Strukturiert (immer): Aufträge → Archiv, Schlösser → Gerätestand, Gesprä
 Mit `text=True` zusätzlich Stufe 0: Nachrichten laufender und künftiger Aufenthalte der
 letzten 21 Tage und ungelesene Mails gehen durch `einliefern`; Nachrichten abgeschlossener
 Aufenthalte gehen ins Archiv. Ohne Text (Tests, Szenarien) steht im Archiv nur die
-Zeitreihe ohne Inhalt. Danach laufen die Wächter.
+Zeitreihe ohne Inhalt. Danach der Wissensabgleich (Stufe 5, §22 Quelle 3) und die Wächter;
+ab `p.vorlauf_um` sind die Wächter scharf.
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from datetime import datetime, time, timedelta
 from pipeline import eingang
 from pipeline.einstellungen import TZ
 from pipeline.protokoll import Zeile
+from pipeline.workflows import wissenskonflikt
 
 TEXT_FENSTER = timedelta(days=21)
 
@@ -96,5 +98,8 @@ def vorlauf(p, text: bool) -> list[Zeile]:
         "EINGANG", f"vorlauf: {auftraege} Aufträge und {archiviert} Nachrichten im Archiv, "
                    f"{schloesser} Schlösser im Gerätestand, {verstanden} Nachrichten und "
                    f"{mails} Mails verstanden")
+    p.vorlauf_um = jetzt
+    for s in wissenskonflikt.abgleich(p, jetzt):
+        p.einliefern(s)
     p._waechter(jetzt)
     return p.protokoll.zeilen[start:]
