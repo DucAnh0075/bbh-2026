@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
 import { useT } from "../i18n.js";
 import { waechterLesen } from "../daten/normalisieren.js";
-import { dauer, ohneCodes, zeitpunkt } from "../format.js";
+import { dauer, lesbar as ohneCodes, zeitpunkt } from "../format.js";
 import "./waechter.css";
 
 const LOKAL = {

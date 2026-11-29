@@ -71,3 +71,13 @@ export function kurzId(id) {
   const teile = s.split("/");
   return teile[teile.length - 1] || s;
 }
+
+/** Fließtext lesbar machen: Wörter mit Unterstrich (snake_case) ohne Unterstrich, Backticks weg.
+ *  Ticket-IDs (mit / oder #) und Fakt=Wert-Paare bleiben, wie sie sind. */
+export function lesbar(text) {
+  return ohneCodes(text)
+    .replace(/`/g, "")
+    .split(/(\s+)/)
+    .map((w) => (/[/#=]/.test(w) ? w : w.replace(/([A-Za-zÄÖÜäöüß])_(?=[A-Za-zÄÖÜäöüß])/g, "$1 ")))
+    .join("");
+}

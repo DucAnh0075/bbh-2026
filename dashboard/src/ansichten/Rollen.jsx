@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
 import { useT } from "../i18n.js";
 import { abteilungLesen, alleTickets, ENDGUELTIG, freigabenAus } from "../daten/normalisieren.js";
-import { euro, ohneCodes, uhrzeit, zeitpunkt } from "../format.js";
+import { euro, lesbar as ohneCodes, uhrzeit, zeitpunkt } from "../format.js";
 import GastHandy from "./GastHandy.jsx";
 import "./rollen.css";
 

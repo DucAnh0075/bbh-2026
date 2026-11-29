@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ohneCodes, uhrzeit, zeitpunkt, euro, dauer } from "../src/format.js";
+import { ohneCodes, uhrzeit, zeitpunkt, euro, dauer, lesbar } from "../src/format.js";
 
 test("keine Codes auf dem Bildschirm", () => {
   assert.equal(ohneCodes("Code ist 4711, Tür 12345678"), "Code ist ••••, Tür ••••");
@@ -18,4 +18,10 @@ test("Zeiten und Beträge", () => {
   assert.equal(euro(null), "");
   assert.equal(dauer("2026-12-03T09:00:00+01:00", "2026-12-03T11:10:00+01:00"), "2 Std. 10 Min.");
   assert.equal(dauer("2026-12-01T09:00:00+01:00", "2026-12-03T11:10:00+01:00"), "2 T. 2 Std.");
+});
+
+test("lesbar: snake_case weg, IDs und Fakten bleiben", () => {
+  assert.equal(lesbar("dusche_defekt in Haus 3 beheben und `defekt=nein` melden"), "dusche defekt in Haus 3 beheben und defekt=nein melden");
+  assert.equal(lesbar("Gast informieren: umzug_abgesagt"), "Gast informieren: umzug abgesagt");
+  assert.equal(lesbar("V1/zentrale_planung/hold#1: Hold aufgehoben"), "V1/zentrale_planung/hold#1: Hold aufgehoben");
 });

@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useArbio } from "../daten/store.jsx";
 import { useT } from "../i18n.js";
 import { ENDGUELTIG, freigabenAus, nachAbteilung, stabilSortieren, zeileLesen, zeilenTon } from "../daten/normalisieren.js";
-import { datum, euro, ohneCodes as ohneCodesRoh, uhrzeit, zeitpunkt } from "../format.js";
+import { datum, euro, lesbar, uhrzeit, zeitpunkt } from "../format.js";
 
 /** Freitext für den Bildschirm: ohne Codes und ohne Markdown-Backticks. */
-const ohneCodes = (x) => ohneCodesRoh(x).replace(/`/g, "");
+const ohneCodes = lesbar;
 
 export default function Live() {
   const { s } = useArbio();
