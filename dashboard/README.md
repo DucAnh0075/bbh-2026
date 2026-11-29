@@ -16,6 +16,10 @@ cd dashboard
 npm install
 npm run dev                              # http://localhost:5173  (ARBIO_API=http://host:port für einen anderen Server)
 
+# Anruf ohne Sprachmodell (Plan B, prüft Tools -> Brücke -> Oberfläche)
+cd voice-agent
+.venv/bin/python ../dashboard/scripts/anruf_simulieren.py   # Server :7860 mit PIPELINE=an, Enter startet den Anruf
+
 # 3. Bündel bauen und ins Repo kopieren (danach committen)
 npm run build                            # schreibt ../arbioos-dashboard_1.html
 npm test                                 # reine Funktionen und Offline-Demo

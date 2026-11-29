@@ -30,7 +30,7 @@ Sonderstück, wenn Zeit und Netz da sind (statt 0:00–0:25): **am Handy über `
 ## Plan B
 
 - **Server läuft nicht oder die Pipeline hängt:** `/dashboard?quelle=offline` öffnen, oder `arbioos-dashboard_1.html` direkt im Browser. Die Offline-Demo spielt dieselbe Dusche in 10 Schritten mit erfundenen Miniwelt-Daten, inklusive Kulanz-Freigabe (40 €) in Schritt 8. Gleiche Klicks: Demo → Nächster Schritt.
-- **Anruf klappt nicht** (WLAN, Mikrofon): links in der Live-Ansicht „Als Gast schreiben“.
+- **Anruf klappt nicht** (WLAN, Mikrofon, Schlüssel): Server stoppen und stattdessen `cd voice-agent && .venv/bin/python ../dashboard/scripts/anruf_simulieren.py` starten (startet den Server mit `PIPELINE=an` selbst). `/dashboard` öffnen, im Terminal Enter drücken: Ein Anruf läuft über die echten Tools und die Brücke, ohne Sprachmodell. Links erscheint die Mitschrift, rechts der Vorgang. Oder links in der Live-Ansicht „Als Gast schreiben“.
 - **Etwas hängt mitten im Ablauf:** Demo → Szenario von vorn, dann mit „Nächster Schritt“ bis zur Stelle vorspulen. Jeder Schritt dauert unter einer Sekunde.
 
 ## Was man nie zeigt

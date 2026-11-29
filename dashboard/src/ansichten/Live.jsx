@@ -376,12 +376,20 @@ const TOOL_TEXT = {
     create_case: "Vorgang gemeldet", move_cleaning: "Reinigung verschoben", relocate_guest: "Umzug geprüft",
     handle_emergency: "Notfall gemeldet", offer_goodwill: "Kulanz angefragt", inform_next_guest: "Nächsten Gast informiert",
     update_lexikon: "Wissen ergänzt", confirm_resolution: "Lösung bestätigt", send_access_code: "Zugang per SMS",
+    create_job: "Auftrag an die Pipeline", check_availability: "Freie Wohnungen geprüft", check_cleaning_plan: "Reinigungsplan gelesen",
+    get_lock_status: "Schloss geprüft", get_stay_context: "Aufenthalt gelesen", notify_person: "Person benachrichtigt",
+    remote_unlock: "Tür aus der Ferne geöffnet", send_access_instructions_sms: "Zugang per SMS geschickt",
+    switch_language: "Sprache gewechselt", end_call: "Gespräch beendet",
   },
   en: {
     identify_caller: "Caller identified", search_knowledge: "Looked up knowledge", get_reservation: "Read booking",
     create_case: "Case reported", move_cleaning: "Cleaning moved", relocate_guest: "Move checked",
     handle_emergency: "Emergency reported", offer_goodwill: "Goodwill requested", inform_next_guest: "Next guest informed",
     update_lexikon: "Knowledge added", confirm_resolution: "Fix confirmed", send_access_code: "Access by SMS",
+    create_job: "Job sent to the pipeline", check_availability: "Checked free flats", check_cleaning_plan: "Read cleaning plan",
+    get_lock_status: "Checked lock", get_stay_context: "Read stay", notify_person: "Notified person",
+    remote_unlock: "Unlocked remotely", send_access_instructions_sms: "Sent access by SMS",
+    switch_language: "Switched language", end_call: "Call ended",
   },
 };
 
