@@ -40,8 +40,7 @@
     {"paket": {"situation": "S02", "nummer": 1},
      "verstanden": {"probleme": [{"fallart": "zugang", "symptom": "schloss_akku", "objekt": "zugang:apartment_door",
                                   "meldungen": [["akku_prozent", "5"], ["geraet_ereignis", "akku"]]}]}},
-    {"offen": "Folgt aus S02#D1: kein Batterie-Ticket um 10:00, daher NEU statt GEÄNDERT um 18:30 (kern._schloesser_zuordnen, waechter/akku)",
-     "pruefe": {"id": "S02#1", "ausdruck": {"alle": [
+    {"pruefe": {"id": "S02#1", "ausdruck": {"alle": [
       {"fakt": {"fakt": "akku_prozent", "wert": "5", "wohnung": "S02"}},
       {"protokoll": {"art": "GEÄNDERT", "enthaelt": "objektbetreuung/batterien/"}}
     ]}}},

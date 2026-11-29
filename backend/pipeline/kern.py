@@ -201,14 +201,17 @@ class Pipeline:
         finder = getattr(self.welt, "check_in_schritte", None)
         if finder is None:
             return
+        hinter = self.zugangscodes.schloss_wohnungen
         for w in getattr(self.welt, "wohnungen", {}) or {}:
             for schritt in finder(w):
                 schloss = (schritt.get("lock") or {}).get("smartLockResourceId")
                 if schloss and w not in self.zugangscodes.schloesser:
                     self.zugangscodes.schloesser[w] = schloss
+                if schloss and w not in hinter.setdefault(schloss, []):   # K5: jedes Schloss
+                    hinter[schloss].append(w)
 
     def _wohnung_des_schlosses(self, schloss: str) -> str | None:
-        return next((w for w, s in self.zugangscodes.schloesser.items() if s == schloss), None)
+        return self.zugangscodes.wohnung_des_schlosses(schloss)
 
     def _zugangspunkt(self, schloss: str, wohnung: str | None) -> str:
         finder = getattr(self.welt, "check_in_schritte", None)
