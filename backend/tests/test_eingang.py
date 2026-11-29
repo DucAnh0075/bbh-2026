@@ -238,3 +238,16 @@ def test_gilt_fuer_situationsnummer(welt):
     s = eingang.nachricht(t("2026-12-03T09:00"), "hausverwaltung", "HV", "x", welt, quelle="mail",
                           verstanden={"gilt_fuer": {"ebene": "haus", "id": w.haus}})
     assert s.vorverstanden.gilt_fuer["id"] == w.haus
+
+
+def test_aus_paket_refs_buchung(welt, monkeypatch):
+    """K5: Nennt das Ereignis eine Buchung (`refs.reservationResourceId`), gehört es zu ihr."""
+    original = welt.ereignis
+    ereignis = {**original("S04", 0), "refs": {"reservationResourceId": R4}}
+    monkeypatch.setattr(welt, "ereignis", lambda s, i: ereignis)
+    s = eingang.aus_paket(welt, "S04", 0)
+    assert s.reservierung_id == R4
+    assert s.wohnung_id == welt.reservierung(R4).wohnung_id
+    ereignis["refs"] = {"reservationResourceId": "rsv-unbekannt"}
+    s = eingang.aus_paket(welt, "S04", 0)
+    assert s.reservierung_id == R9 and s.wohnung_id == N2

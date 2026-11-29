@@ -418,8 +418,7 @@
             "wohnung": "S06"
           }
         }
-      },
-      "offen": "workflows/wunsch: Abruf-Artikel nur auf Anliegen mit exaktem Artikelnamen (Paket-Text), nicht aus Belegung/Buchungsnotiz; dazu eingang.aus_paket/szenario: Ereignis mit refs.reservationResourceId der zweiten Buchung landet bei der ersten Buchung der Situation; zweite Buchung im Szenario nicht benennbar"
+      }
     },
     {
       "pruefe": {

@@ -258,10 +258,17 @@ def aus_paket(welt, situation: str, index: int) -> Signal:
     """Freitext-Signal aus `whatCanStillHappen[index]` einer Situation."""
     ereignis = welt.ereignis(situation, index)
     gast = ereignis.get("by") == "guest"
+    wohnung, reservierung = situation, situation
+    res = (ereignis.get("refs") or {}).get("reservationResourceId")
+    if res:   # K5: das Ereignis nennt seine Buchung (z. B. die zweite Buchung der Situation)
+        try:
+            wohnung, reservierung = welt.reservierung(res).wohnung_id, res
+        except KeyError:
+            pass
     return nachricht(
         ereignis["at"], "gast" if gast else "objektbetreuung",
         "Gast" if gast else str(ereignis.get("by") or "Objektbetreuung"),
-        ereignis.get("text", ""), welt, wohnung=situation, reservierung=situation,
+        ereignis.get("text", ""), welt, wohnung=wohnung, reservierung=reservierung,
     )
 
 
