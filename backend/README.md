@@ -39,19 +39,20 @@ Wie genau übergeben wird (Datei oder HTTP), entscheiden wir am Ende. Das lässt
 
 ## Stand
 
-Architektur und Pipeline sind abgestimmt und von einem unabhängigen Review geprüft. Der Code wird als Nächstes nach dem Bauplan gebaut.
+**Fertig gebaut und integriert** (Fassung 4, K1–K5, alle 14 Paket-Szenarien `s01`–`s14` und der gemeinsame Samstag `tag.json`, verbunden mit Voice-Agent-Brücke und Dashboard).
 
-Hinweis: Dieses Repo ist öffentlich. Hier liegen keine Inhalte aus dem privaten Arbio-Datenpaket. Die Pipeline liest das Paket zur Laufzeit über `ARBIO_PACK_DIR`.
+Hinweis: Dieses Repo ist öffentlich. Hier liegen keine Inhalte aus dem privaten Arbio-Datenpaket (`tests/test_repo_sauber.py` prüft das automatisch). Die Pipeline liest das Paket zur Laufzeit über `ARBIO_PACK_DIR`.
 
 ## Fassung 4: Mechanismen, Storyline, Start
 
 ### Starten
 
 ```bash
-# Pipeline allein (Konsole, Szenario Schritt für Schritt)
+# Pipeline allein (Konsole, Szenario Schritt für Schritt + Pitch-Zahlenleiste)
 cd backend
 uv venv --python 3.12 && uv pip install -e ".[dev,ki]"
 .venv/bin/python -m pipeline szenario dusche --schritt
+ARBIO_PACK_DIR=../voice-agent/data/arbio .venv/bin/python werkzeug/pitch.py
 
 # Alles zusammen: Voice-Agent mit Pipeline, HTTP-Schnittstelle und Oberfläche
 cd voice-agent

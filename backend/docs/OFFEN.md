@@ -27,7 +27,17 @@ Gemeinsame Notizdatei der drei Sessions. Nur anhängen. Session 1 (Kern) liest r
 
 ## Zurückgestellt
 
-(leer)
+Stand nach Abschluss von K5 und T49 (29.11., 03:05; **906 Tests grün**, 0 Fehler; alle 14 Paket-Szenarien `s01`–`s14` sowie der gemeinsame Samstag `tag.json` grün auf allen aktiven Prüfpunkten):
+
+- **T37 Ursache-Haken:** erledigt in K4 (`2a26feb`, alle 16 Tests in `tests/test_ursache.py` aktiv und grün).
+- **Paket-Prüfpunkte `s01`–`s14`:** **99 aktiv grün**, **67 als `offen` (xfail)** zurückgestellt (im gemeinsamen Samstag `tag.json`: **106/169 grün**, **102/102 aktiv grün**, `geheim_sauber = JA`):
+  - **KI-Aufnahmen (Stufen 0/2/4/5) nicht im Offline-Testlauf (`KeineKI`):** ca. 20 Prüfpunkte (z. B. `LAGE`-Zitate, Stufe-5-Wissensabgleiche/Zitate, Stufe-0-Postfach-Auswertung, italienische Antwort in `S14#2`). Live-Pipeline nutzt Gemini; Tests bleiben netzwerkfrei.
+  - **S06 Reinigungsdauer-Median (`3,55 Std.` statt `3 Std.`, 7 Prüfpunkte: `S06#P2, P3, D1, D2, #1–#3`):** K5.3 behält bewusst Spec §19 (Median der abgeschlossenen Abreise-Reinigungen).
+  - **Eigentümer-Limit/Kosten nicht im Paket, Termin-Optionen in Karte, Sonderweg ohne KI (`S01`, `S03`, `S04`, `S11`):** z. B. Notfall-Freigabe ohne Eigentümer (`S01#3`, `S03#2`), Termin-Optionen in Kostenkarte (`S01#2`), Befall-Wegwahl/Vorab-Umzug (`S11#P1, #2, #3, D2, D4`), Heizlüfter-Stopp im Haus-Vorgang (`S02#10`, `S04#2, #3`).
+  - **Sonstige Feinarbeit:** `S02#D1` (Runde braucht ≥ 2 Stopps derselben Anlage), `S02#D3` (Geräte-Schrittform), `S02#8/#9` (kurz/erneute Code-Nachricht), `S05#P1/P2/#4/#5/#6/D4/D7/D9`, `S06#P1` (`rauchmelder` → `objektbetreuung/behebung`), `S07#D4/#4`, `S08#D3/#3`, `S09#P1/#1/D2/D3`, `S10#D2/D3`, `S12#P2/D1/D3/#1`.
+- **Offene fachliche Entscheidungen (bei Jonas):**
+  1. `awaiting_charge` bei Storno (T33 vs. T18b `test_annahme_kette` — siehe Abschnitt Session 2 unten).
+  2. `S04#4` Kostenträger: `ABDECKUNG.md` nennt `eigentuemer`, T37 nutzt `hausverwaltung`.
 
 ## Entscheidungen Session 2 (Voice und Brücke)
 
