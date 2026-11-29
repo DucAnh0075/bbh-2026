@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import statistics
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
@@ -116,7 +117,7 @@ def _tag_text(z: date) -> str:
 def _dauer_text(d: timedelta, sprache: str) -> str:
     stunden = d.total_seconds() / 3600
     zahl = f"{stunden:g}".replace(".", ",") if sprache == "de" else f"{stunden:g}"
-    return f"{zahl} Std." if sprache == "de" else f"{zahl} hours"
+    return f"{zahl} Stunden" if sprache == "de" else f"{zahl} hours"
 
 
 def _text(code: str, sprache: str, **werte) -> str:
@@ -127,19 +128,24 @@ def _text(code: str, sprache: str, **werte) -> str:
 # ---------------------------------------------------------------- Daten
 
 
-def dauer(k, w: str) -> timedelta:
-    """§19 Schritt 1."""
+def dauer(k, w: str, tag: date | None = None) -> timedelta:
+    """§19 Schritt 1: Median der abgeschlossenen Abreise-Reinigungen, ohne die Reinigungen
+    am Tag der Anfrage (sonst ändert die eigene, gerade verschobene Reinigung die Dauer)."""
     plan = k.reinigungsplan
-    d = plan.dauer_median(w) if plan is not None else None
-    return d or DAUER_STANDARD
+    if plan is None:
+        return DAUER_STANDARD
+    dauern = sorted(j["fertig"] - j["geplant"] for j in plan.alle()
+                    if j.get("wohnung") == w and j.get("status") == "finished"
+                    and plan.ist_abreise(j) and j.get("fertig") is not None
+                    and j.get("geplant") is not None and j["fertig"] > j["geplant"]
+                    and (tag is None or j["geplant"].date() != tag))
+    return statistics.median(dauern) if dauern else DAUER_STANDARD
 
 
 def _ankunft(r: Reservierung) -> datetime:
-    """Frühester Einzug: Check-in-Zeit; eine spätere ETA gibt mehr Zeit, eine frühere
-    nicht (vor der Check-in-Zeit kommt niemand rein, §17.2)."""
-    check_in = _uhr(r.anreise_zeit, r.anreise)
-    eta = _uhr(r.eta, r.anreise)
-    return max(check_in, eta) if eta is not None else check_in
+    """Check-in-Zeit der Buchung. Die ETA zählt nicht: Eine frühere kommt nicht vor der
+    Check-in-Zeit rein, auf eine spätere verlassen wir uns nicht."""
+    return _uhr(r.anreise_zeit, r.anreise)
 
 
 def _abreise(r: Reservierung) -> datetime:
@@ -244,11 +250,36 @@ def nachricht(v, res: Reservierung, code: str, stand: dict, text: str) -> SollTi
         details=(("res", res.id), ("text", text), ("stand", json.dumps(stand, sort_keys=True))))
 
 
+def _nr(key: str, basis: str) -> int:
+    rest = key[len(basis) + 1:]
+    return int(rest) if rest.isdigit() else 1
+
+
+def _bisherige(v, praefixe: tuple[str, ...]) -> list[SollTicket]:
+    """Soll der vorhandenen Tickets mit diesen Schlüssel-Anfängen (eingefrorener Plan)."""
+    return [t.soll for key, t in v.tickets.items()
+            if key.startswith(praefixe) and t.status != "zurueckgezogen"]
+
+
+def _gesendet(v, res_id: str, code: str) -> dict | None:
+    """Mitteilungsstand der zuletzt gesendeten Nachricht `code` an `res_id`."""
+    praefix = f"gaestekommunikation/info/{res_id}/{code}#"
+    stand = None
+    for key, t in v.tickets.items():
+        if key.startswith(praefix) and t.status in ("ausgefuehrt", "erledigt"):
+            try:
+                stand = json.loads(t.soll.detail("stand") or "{}")
+            except ValueError:
+                stand = None
+    return stand
+
+
 def _versioniert(v, basis: str, passt) -> str:
     """Schlüssel eines endgültigen Tickets, dessen Ziel sich ändern kann: die jüngste
     Version, wenn sie passt oder noch änderbar ist, sonst `basis.<n>` (alte bleiben erledigt)."""
-    vorhanden = [(key, t) for key, t in v.tickets.items()
-                 if key == basis or key.startswith(basis + ".")]
+    vorhanden = sorted(((key, t) for key, t in v.tickets.items()
+                        if key == basis or key.startswith(basis + ".")),
+                       key=lambda kt: _nr(kt[0], basis))
     if not vorhanden:
         return basis
     key, t = vorhanden[-1]
@@ -282,7 +313,7 @@ def spaet(v, k, res: Reservierung, wunsch_text: str, gegeben: bool) -> Plan:
     """§19 Schritte 1–7 für den Spät-Checkout von `res`."""
     w, tag = res.wohnung_id, res.abreise
     standard = _abreise(res)
-    p = Plan("spaet_checkout", res, w, tag, gegeben, dauer(k, w))
+    p = Plan("spaet_checkout", res, w, tag, gegeben, dauer(k, w, tag))
     p.wunsch = _uhr(wunsch_text, tag)
     p.job = _job(k, res.id)
     ursprung = _ursprung(k, p.job) if p.job else None
@@ -297,6 +328,9 @@ def spaet(v, k, res: Reservierung, wunsch_text: str, gegeben: bool) -> Plan:
         p.angebot = p.wunsch or standard
     else:                                                               # Schritt 4
         p.angebot = max(standard, min(p.wunsch or p.spaetester, p.spaetester))
+        gesendet = _gesendet(v, res.id, "spaet_checkout")
+        if gesendet and _uhr(gesendet.get("angebot"), tag) is not None:
+            p.angebot = _uhr(gesendet["angebot"], tag)        # gesagt ist gesagt
     spaeter = p.angebot > standard
     p.sperre = spaeter and p.ankunft is None
     if (not gegeben and p.sperre and not _belastet(v, k, res.id)):      # A2
@@ -310,6 +344,18 @@ def spaet(v, k, res: Reservierung, wunsch_text: str, gegeben: bool) -> Plan:
 
     r = v.runde
     out = p.tickets
+    fertig = p.job is not None and p.job.get("status") == "finished"
+    if _ausgezogen(v, k, p) or fertig:
+        # Eingefroren: Gast ist raus oder die Reinigung fertig. Keine neuen Versionen,
+        # vorhandene Tickets bleiben im Soll (sonst würden sie zurückgezogen).
+        praefixe = tuple(f"{a}/{res.id}#" for a in (
+            "reinigung/verschieben", "reinigung/zusatzkraft", "zentrale_planung/sperre",
+            "finanzen/zusatz", "gaestekommunikation/zahlungslink", "reinigung/plan_beachten"))
+        praefixe += (f"gaestekommunikation/info/{res.id}/spaet_checkout#",)
+        if p.ankunft is not None:
+            praefixe += (f"gaestekommunikation/info/{p.ankunft.id}/bezugszeit#",)
+        out += _bisherige(v, praefixe)
+        return p
     if p.job is not None:                                               # Schritt 5
         basis = f"reinigung/verschieben/{res.id}#{r}"
         ziel_iso = p.ziel.isoformat()
@@ -423,7 +469,7 @@ def _plan_beachten(v, k, p: Plan, standard: datetime) -> SollTicket | None:
 def frueh(v, k, res: Reservierung, wunsch_text: str, gegeben: bool) -> Plan:
     """Früh-Check-in: frühestens Reinigungsende plus bestätigte Bezugsbereitschaft."""
     w, tag = res.wohnung_id, res.anreise
-    p = Plan("frueh_checkin", res, w, tag, gegeben, dauer(k, w))
+    p = Plan("frueh_checkin", res, w, tag, gegeben, dauer(k, w, tag))
     p.wunsch = _uhr(wunsch_text, tag)
     ende_wert, _ = _fakt_wohnung(v, k, "reinigung_ende", w)
     ende = _uhr(ende_wert, tag)
@@ -444,7 +490,13 @@ def frueh(v, k, res: Reservierung, wunsch_text: str, gegeben: bool) -> Plan:
         p.angebot = max(ende, p.wunsch) if p.wunsch is not None else ende
     out = p.tickets
     tag_text = _tag_text(tag)
-    if not gegeben:
+    ende_gemeldet = _uhr(_fakt_wohnung(v, k, "reinigung_ende", w)[0], tag)
+    if ende_gemeldet is not None and ende_gemeldet.date() == tag:
+        # Nach dem Reinigungsende keine neue Antwort mehr: „bereit“ bringt die Nachricht.
+        out += _bisherige(v, (f"gaestekommunikation/info/{res.id}/frueh_checkin#",
+                              f"gaestekommunikation/info/{res.id}/bezugszeit#",
+                              f"reinigung/zusatzkraft/{res.id}#"))
+    elif not gegeben:
         tipp = _wissen_tipp(v, "luggage")
         code = ("frueh_ja" if p.wunsch is None or p.angebot <= p.wunsch else "frueh_spaeter")
         text = _text(code, res.sprache, tag=tag_text, zeit=_hm(p.angebot),

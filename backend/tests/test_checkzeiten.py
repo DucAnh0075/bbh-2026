@@ -69,7 +69,8 @@ def test_spaet_checkout_gegenangebot():
     v = anliegen(p, "2026-12-01T08:00", R3, "spaet_checkout", "13:00")
     [text] = texte(p, R3)
     assert "13:00" in text and "bis 12:00 Uhr" in text
-    assert "15:00" in text and "3 Std." in text                # Grund: Anreise und Dauer
+    assert "15:00" in text and "3 Stunden." in text            # Grund: Anreise und Dauer
+    assert ".." not in text
     assert p.reinigungsplan.job(JOB_M2)["geplant"] == t("2026-12-01T12:00")
     assert keys(v, "finanzen/zusatz") == []
 
@@ -215,3 +216,20 @@ def test_anfrage_nach_zusage_doppelt_nichts():
     [c] = vorgaenge(p, "checkzeiten")
     assert c.tickets == {}                                     # die Zusage trägt es
     assert c.wohnung_ids == [N1]
+
+
+def test_kein_nachrechnen_nach_reinigung_fertig():
+    """Fix-Runde 1: Nach `reinigung_fertig` ändert sich der Median; das darf weder neue
+    Angebote noch neue Verschiebungen eines fertigen Auftrags auslösen."""
+    p = neu("2026-12-01T07:00")
+    v = anliegen(p, "2026-12-01T08:00", R3, "spaet_checkout", "13:00")
+    assert anliegen(p, "2026-12-01T08:05", R18, "frueh_checkin", "09:00") is v
+    vorher_r3, vorher_r18 = len(texte(p, R3)), len(texte(p, R18))
+    p.vorspulen(t("2026-12-01T14:00"))
+    zeilen = p.einliefern(eingang.plan(t("2026-12-01T14:00"), "reinigung_fertig", p.welt,
+                                       job=JOB_M2))
+    assert not [z for z in zeilen if z.art in ("NACHRICHT", "NEU")]
+    assert len(texte(p, R3)) == vorher_r3 and len(texte(p, R18)) == vorher_r18
+    assert keys(v, "reinigung/verschieben") == [f"reinigung/verschieben/{R3}#1"]
+    assert p.reinigungsplan.job(JOB_M2)["geplant"] == t("2026-12-01T12:00")
+    assert not [z for z in zeilen if z.art in ("ZURÜCK", "GEGENZUG")]
